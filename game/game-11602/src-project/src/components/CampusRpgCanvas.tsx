@@ -23,6 +23,7 @@ interface CampusRpgCanvasProps {
 const TILE_PX = 48; // 16px * 3x crisp pixel scale
 const CANVAS_W = 24 * TILE_PX; // 1152
 const CANVAS_H = 15 * TILE_PX; // 720
+const MINI_SCALE = 5; // 24*5 = 120px, 15*5 = 75px
 
 const DIR_TO_COL: Record<Direction, number> = {
   left: 23,
@@ -153,6 +154,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   onLockedNotice,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const miniCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapCfg = CAMPUS_MAPS[zoneId];
 
   const zoneMissions = useMemo(
@@ -721,8 +723,62 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         }
       }
 
-      // Sync live player coordinates to external docked mini-map ref
+      // Sync live player coordinates
       playerPosRef.current = { x: p.x, y: p.y };
+
+      // Render Always-Visible Top-Right Mini-Map Canvas (Outside Playable Map!)
+      const mini = miniCanvasRef.current;
+      if (mini) {
+        const mctx = mini.getContext('2d');
+        if (mctx) {
+          mctx.clearRect(0, 0, mapCfg.width * MINI_SCALE, mapCfg.height * MINI_SCALE);
+          for (let y = 0; y < mapCfg.height; y++) {
+            for (let x = 0; x < mapCfg.width; x++) {
+              mctx.fillStyle = getMiniTileColor(mapCfg.groundGrid[y][x]);
+              mctx.fillRect(x * MINI_SCALE, y * MINI_SCALE, MINI_SCALE, MINI_SCALE);
+            }
+          }
+          for (const prop of mapCfg.props) {
+            if (prop.solid) {
+              mctx.fillStyle = '#6b4423';
+              mctx.fillRect(prop.x * MINI_SCALE, prop.y * MINI_SCALE, MINI_SCALE, MINI_SCALE);
+            }
+          }
+          for (const pt of mapCfg.portals) {
+            mctx.fillStyle = '#facc15';
+            mctx.fillRect(pt.x * MINI_SCALE - 1, pt.y * MINI_SCALE - 1, MINI_SCALE + 2, MINI_SCALE + 2);
+          }
+          for (const m of zoneMissions) {
+            const st = getMissionStatus(m, records, teacherConfig);
+            mctx.fillStyle = st.completed
+              ? '#16a34a'
+              : m.type === 'SIDE'
+              ? '#f59e0b'
+              : st.isCurrentRecommended
+              ? '#dc2626'
+              : '#2563eb';
+            mctx.beginPath();
+            mctx.arc(
+              m.mapX * MINI_SCALE + MINI_SCALE / 2,
+              m.mapY * MINI_SCALE + MINI_SCALE / 2,
+              2.6,
+              0,
+              Math.PI * 2
+            );
+            mctx.fill();
+          }
+          const px = p.x * MINI_SCALE + MINI_SCALE / 2;
+          const py = p.y * MINI_SCALE + MINI_SCALE / 2;
+          mctx.fillStyle = '#ffffff';
+          mctx.beginPath();
+          mctx.arc(px, py, 4, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.fillStyle = '#16a34a';
+          mctx.beginPath();
+          mctx.arc(px, py, 2.7, 0, Math.PI * 2);
+          mctx.fill();
+        }
+      }
 
       rafId = requestAnimationFrame(tick);
     };
@@ -819,39 +875,117 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     walkToTile(clickX, clickY);
   };
 
+  const handleMiniMapClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isModalOpen) return;
+    const mini = miniCanvasRef.current;
+    if (!mini) return;
+    const rect = mini.getBoundingClientRect();
+    const scaleX = (mapCfg.width * MINI_SCALE) / rect.width;
+    const scaleY = (mapCfg.height * MINI_SCALE) / rect.height;
+    const clickX = Math.floor(((e.clientX - rect.left) * scaleX) / MINI_SCALE);
+    const clickY = Math.floor(((e.clientY - rect.top) * scaleY) / MINI_SCALE);
+    walkToTile(clickX, clickY);
+  };
+
   const zoneInfo = ZONE_INFO[zoneId];
 
   return (
     <div
-      className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none p-2 md:px-4 md:py-2.5 gap-2"
+      className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none p-2 md:px-4 md:py-2 gap-2"
       style={{
         backgroundColor: '#e6d3b3',
         backgroundImage:
           'radial-gradient(circle at 50% 50%, rgba(255, 250, 240, 0.45) 0%, rgba(180, 138, 88, 0.25) 100%)',
       }}
     >
-      {/* Dedicated Top Info Strip OUTSIDE Playable Map (Zero Map Occlusion!) */}
-      <div className="w-full max-w-[1152px] flex items-center justify-between gap-3 px-3.5 py-1.5 rounded-xl bg-[#563219] border-2 border-[#c89256] shadow shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1 rounded-md bg-[#d97706] border border-[#fef3c7] text-white shrink-0">
-            <Compass className="w-3.5 h-3.5" />
+      {/* Dedicated Top Bar OUTSIDE Playable Map: Left = Zone Title, Right = Always-Visible Campus Mini-Map! */}
+      <div className="w-full max-w-[1152px] flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl bg-[#563219] border-2 border-[#c89256] shadow-md shrink-0">
+        {/* Left: Zone Title & Controls Hint */}
+        <div className="flex flex-col justify-center min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1 rounded-md bg-[#d97706] border border-[#fef3c7] text-white shrink-0">
+              <Compass className="w-3.5 h-3.5" />
+            </div>
+            <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#b8824c] shrink-0">
+              {zoneInfo.chapterBadge}
+            </span>
+            <h2 className="text-xs sm:text-sm md:text-base font-black text-[#fffbeb] tracking-wide truncate">
+              {zoneInfo.name}
+            </h2>
           </div>
-          <span className="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#b8824c] shrink-0">
-            {zoneInfo.chapterBadge}
-          </span>
-          <h2 className="text-xs sm:text-sm font-black text-[#fffbeb] tracking-wide truncate">
-            {zoneInfo.name}
-          </h2>
-          <span className="text-[11px] text-[#f5dec0] hidden xl:inline truncate">
-            — {zoneInfo.description}
-          </span>
+          <p className="text-[11px] text-[#f5dec0] truncate mt-0.5 hidden sm:block">
+            {zoneInfo.description}（支援 <span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或直接點擊地板移動）
+          </p>
         </div>
 
-        <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[#f5dec0] font-bold shrink-0">
-          <span className="px-1.5 py-0.5 bg-[#3c210f] rounded border border-[#b8824c] font-mono text-[#fde68a]">
-            WASD / 方向鍵
-          </span>
-          <span>或點擊地板／NPC 移動</span>
+        {/* Top-Right (Always Visible at ALL window widths & Outside Playable Map!): Campus Topology + Live Radar Mini-Map */}
+        <div className="flex items-center gap-2 bg-[#fdf6e7] px-2.5 py-1.5 rounded-lg border-2 border-[#d9a066] shadow-inner shrink-0 text-[#3b2314]">
+          {/* 4-Building Campus Topology Switcher */}
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[10px] font-black text-[#5c381e] flex items-center gap-1">
+                <MapIcon className="w-3 h-3 text-[#b45309]" />
+                <span>校園縮圖</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.play('portal');
+                  onChangeZone('principal_tower', 11, 11);
+                }}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold border transition cursor-pointer ${
+                  zoneId === 'principal_tower'
+                    ? 'bg-[#16a34a] border-[#14532d] text-white'
+                    : 'bg-[#f5e6c8] border-[#b88b58] text-[#5c381e] hover:bg-[#fde68a]'
+                }`}
+                title="點擊前往：校長室中央真相核心塔"
+              >
+                {zoneId === 'principal_tower' ? '📍' : '🏰'}核心塔
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: 'admin_lab', short: '行政室' },
+                  { id: 'library_counseling', short: '媒體館' },
+                  { id: 'boardgame_arena', short: '桌遊館' },
+                ] as Array<{ id: CampusZoneId; short: string }>
+              ).map((b) => {
+                const active = zoneId === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('portal');
+                      const def = CAMPUS_MAPS[b.id].defaultSpawn;
+                      onChangeZone(b.id, def.x, def.y);
+                    }}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold border text-center transition cursor-pointer ${
+                      active
+                        ? 'bg-[#16a34a] border-[#14532d] text-white'
+                        : 'bg-[#f5e6c8] border-[#b88b58] text-[#5c381e] hover:bg-[#fde68a]'
+                    }`}
+                    title={`點擊前往：${ZONE_INFO[b.id].name}`}
+                  >
+                    {active ? '📍' : ''}
+                    {b.short}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Live 24x15 Room Radar Thumbnail */}
+          <canvas
+            ref={miniCanvasRef}
+            width={mapCfg.width * MINI_SCALE}
+            height={mapCfg.height * MINI_SCALE}
+            onClick={handleMiniMapClick}
+            className="w-[96px] h-[60px] sm:w-[112px] sm:h-[70px] rounded border-2 border-[#8b5a2b] pixelated cursor-pointer shrink-0"
+            title="即時區域縮圖（綠點=你的位置，點擊任意位置可自動尋路）"
+          />
         </div>
       </div>
 

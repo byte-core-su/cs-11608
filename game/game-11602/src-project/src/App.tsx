@@ -375,16 +375,14 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {/* Desktop Persistent Wooden Noticeboard Sidebar (with Top-Right Docked Mini-Map!) */}
+        {/* Desktop Persistent Wooden Noticeboard Sidebar */}
         <div className="hidden lg:block w-84 xl:w-92 h-full shrink-0">
           <MissionHandbook
             currentZone={currentZone}
-            playerPosRef={playerPosRef}
             records={records}
             teacherConfig={teacherConfig}
             onTeleportToMission={handleTeleportToMission}
             onSwitchZone={(z) => handleSwitchZone(z)}
-            onWalkToTile={(tx, ty) => setExternalWalkRequest({ x: tx, y: ty, nonce: Date.now() })}
           />
         </div>
 
@@ -393,15 +391,10 @@ export const App: React.FC = () => {
           <div className="lg:hidden absolute inset-y-0 right-0 z-40 w-80 max-w-full shadow-2xl">
             <MissionHandbook
               currentZone={currentZone}
-              playerPosRef={playerPosRef}
               records={records}
               teacherConfig={teacherConfig}
               onTeleportToMission={handleTeleportToMission}
               onSwitchZone={(z) => handleSwitchZone(z)}
-              onWalkToTile={(tx, ty) => {
-                setExternalWalkRequest({ x: tx, y: ty, nonce: Date.now() });
-                setMobileHandbookOpen(false);
-              }}
             />
           </div>
         )}

@@ -3,27 +3,22 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, MissionMeta, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
 import { soundFX } from '../utils/soundManager';
-import { CampusMiniMap } from './CampusMiniMap';
-import { CheckCircle2, Lock, Navigation, Play, Star, Zap } from 'lucide-react';
+import { CheckCircle2, Lock, MapPin, Navigation, Play, Star, Zap } from 'lucide-react';
 
 interface MissionHandbookProps {
   currentZone: CampusZoneId;
-  playerPosRef: React.MutableRefObject<{ x: number; y: number }>;
   records: RecordsMap;
   teacherConfig: TeacherConfig;
   onTeleportToMission: (mission: MissionMeta, startImmediately: boolean) => void;
   onSwitchZone: (zone: CampusZoneId) => void;
-  onWalkToTile: (tileX: number, tileY: number) => void;
 }
 
 export const MissionHandbook: React.FC<MissionHandbookProps> = ({
   currentZone,
-  playerPosRef,
   records,
   teacherConfig,
   onTeleportToMission,
   onSwitchZone,
-  onWalkToTile,
 }) => {
   const [activeTab, setActiveTab] = useState<'MAIN' | 'SIDE'>('MAIN');
   const [chapterFilter, setChapterFilter] = useState<'ALL' | 'L04' | 'L05' | 'L06' | 'BOSS'>('ALL');
@@ -45,16 +40,6 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
 
   return (
     <aside className="w-full h-full flex flex-col bg-[#f5e7cb] border-l-4 border-[#5c381e] shadow-inner select-none text-[#3b2314]">
-      {/* Top-Right Docked Campus Mini-Map (Never blocks playable 2D map!) */}
-      <CampusMiniMap
-        currentZone={currentZone}
-        playerPosRef={playerPosRef}
-        records={records}
-        teacherConfig={teacherConfig}
-        onSwitchZone={onSwitchZone}
-        onWalkToTile={onWalkToTile}
-      />
-
       {/* Wooden Noticeboard Header */}
       <div className="p-3 border-b-2 border-[#c89d6c] bg-[#ead5b0]">
         <div className="flex items-center justify-between mb-2">
@@ -67,6 +52,32 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
           <span className="text-xs font-extrabold text-[#6e4624]">
             主線 {mainDoneCount}/20 ｜ 支線 {sideDoneCount}/6
           </span>
+        </div>
+
+        {/* 4 Campus Zone Quick Pills */}
+        <div className="grid grid-cols-2 gap-1.5 mb-2">
+          {(Object.keys(ZONE_INFO) as CampusZoneId[]).map((zid) => {
+            const z = ZONE_INFO[zid];
+            const active = currentZone === zid;
+            return (
+              <button
+                key={zid}
+                type="button"
+                onClick={() => {
+                  soundFX.play('portal');
+                  onSwitchZone(zid);
+                }}
+                className={`px-2 py-1 rounded-lg text-left text-[11px] font-extrabold border-2 transition cursor-pointer flex items-center gap-1 ${
+                  active
+                    ? 'bg-[#6b3e26] border-[#3c210f] text-[#fffbeb] shadow-xs'
+                    : 'bg-[#fffaf0] border-[#cfa977] text-[#5c381e] hover:bg-[#fcf0d8]'
+                }`}
+              >
+                <MapPin className={`w-3 h-3 shrink-0 ${active ? 'text-[#fcd34d]' : 'text-[#b45309]'}`} />
+                <span className="truncate">{z.shortName}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Main vs Side Tabs */}

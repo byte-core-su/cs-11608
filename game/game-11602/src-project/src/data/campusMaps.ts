@@ -119,12 +119,17 @@ function addOuterWalls(
   props: PropPlacement[],
   wallTop: TileSpriteRef,
   wallMid: TileSpriteRef,
-  openings: { left?: number; right?: number; top?: number; bottom?: number }
+  openings: { left?: number[]; right?: number[]; top?: number[]; bottom?: number[] }
 ) {
+  const topOpen = new Set(openings.top || []);
+  const botOpen = new Set(openings.bottom || []);
+  const leftOpen = new Set(openings.left || []);
+  const rightOpen = new Set(openings.right || []);
+
   for (let x = 0; x < W; x++) {
-    if (openings.top !== x) {
+    if (!topOpen.has(x)) {
       props.push({ x, y: 0, sprite: wallTop, solid: true });
-      if (x % 4 === 2 && x !== openings.top) {
+      if (x % 4 === 2) {
         props.push({ x, y: 1, sprite: T.windowTile, solid: true });
       } else {
         props.push({ x, y: 1, sprite: wallMid, solid: true });
@@ -132,7 +137,7 @@ function addOuterWalls(
     } else {
       props.push({ x, y: 0, sprite: T.portalDoor, solid: false });
     }
-    if (openings.bottom !== x) {
+    if (!botOpen.has(x)) {
       props.push({ x, y: H - 1, sprite: wallTop, solid: true });
     } else {
       props.push({ x, y: H - 1, sprite: T.portalDoor, solid: false });
@@ -140,12 +145,12 @@ function addOuterWalls(
   }
 
   for (let y = 1; y < H - 1; y++) {
-    if (openings.left !== y) {
+    if (!leftOpen.has(y)) {
       props.push({ x: 0, y, sprite: wallTop, solid: true });
     } else {
       props.push({ x: 0, y, sprite: T.glassDoor, solid: false });
     }
-    if (openings.right !== y) {
+    if (!rightOpen.has(y)) {
       props.push({ x: W - 1, y, sprite: wallTop, solid: true });
     } else {
       props.push({ x: W - 1, y, sprite: T.glassDoor, solid: false });
@@ -170,7 +175,7 @@ function buildAdminLabMap(): ZoneMapConfig {
   grid[12][21] = T.grassFlower;
 
   const props: PropPlacement[] = [];
-  addOuterWalls(props, T.redWallTop, T.redWallMid, { right: 7 });
+  addOuterWalls(props, T.redWallTop, T.redWallMid, { right: [7, 8] });
 
   // Admin counters (M01 at 5,5)
   props.push({ x: 2, y: 3, sprite: T.officeCounter, solid: true });
@@ -214,8 +219,16 @@ function buildAdminLabMap(): ZoneMapConfig {
         x: 23,
         y: 7,
         targetZone: 'library_counseling',
-        targetX: 2,
+        targetX: 3,
         targetY: 7,
+        label: '前往【圖書媒體館與輔導室】➔',
+      },
+      {
+        x: 23,
+        y: 8,
+        targetZone: 'library_counseling',
+        targetX: 3,
+        targetY: 8,
         label: '前往【圖書媒體館與輔導室】➔',
       },
     ],
@@ -246,7 +259,7 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
   grid[11][20] = T.carpetCyanR;
 
   const props: PropPlacement[] = [];
-  addOuterWalls(props, T.brownWallTop, T.brownWallMid, { left: 7, right: 7 });
+  addOuterWalls(props, T.brownWallTop, T.brownWallMid, { left: [7, 8], right: [7, 8] });
 
   // Top Library Media Corridor & Bulletin Boards (M07 at 4,4; M08 at 11,4; M09 at 18,4)
   props.push({ x: 2, y: 2, sprite: T.bookshelf1, solid: true });
@@ -284,7 +297,7 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
     id: 'library_counseling',
     width: W,
     height: H,
-    defaultSpawn: { x: 2, y: 7 },
+    defaultSpawn: { x: 3, y: 7 },
     groundGrid: grid,
     props,
     portals: [
@@ -292,16 +305,32 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
         x: 0,
         y: 7,
         targetZone: 'admin_lab',
-        targetX: 21,
+        targetX: 20,
         targetY: 7,
+        label: '⬅ 返回【行政大樓與研發室】',
+      },
+      {
+        x: 0,
+        y: 8,
+        targetZone: 'admin_lab',
+        targetX: 20,
+        targetY: 8,
         label: '⬅ 返回【行政大樓與研發室】',
       },
       {
         x: 23,
         y: 7,
         targetZone: 'boardgame_arena',
-        targetX: 2,
+        targetX: 3,
         targetY: 7,
+        label: '前往【桌遊社與演算法館】➔',
+      },
+      {
+        x: 23,
+        y: 8,
+        targetZone: 'boardgame_arena',
+        targetX: 3,
+        targetY: 8,
         label: '前往【桌遊社與演算法館】➔',
       },
     ],
@@ -341,7 +370,7 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
   paintRect(grid, 17, 7, 22, 13, T.techFloor);
 
   const props: PropPlacement[] = [];
-  addOuterWalls(props, T.redWallTop, T.redWallMid, { left: 7, top: 12 });
+  addOuterWalls(props, T.redWallTop, T.redWallMid, { left: [7, 8], top: [11, 12] });
 
   // Bus Stop Signs (M13 at 4,4)
   props.push({ x: 3, y: 2, sprite: T.signBlueTop, solid: true });
@@ -377,7 +406,7 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
     id: 'boardgame_arena',
     width: W,
     height: H,
-    defaultSpawn: { x: 2, y: 7 },
+    defaultSpawn: { x: 3, y: 7 },
     groundGrid: grid,
     props,
     portals: [
@@ -385,16 +414,32 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
         x: 0,
         y: 7,
         targetZone: 'library_counseling',
-        targetX: 21,
+        targetX: 20,
         targetY: 7,
         label: '⬅ 返回【圖書媒體館與輔導室】',
+      },
+      {
+        x: 0,
+        y: 8,
+        targetZone: 'library_counseling',
+        targetX: 20,
+        targetY: 8,
+        label: '⬅ 返回【圖書媒體館與輔導室】',
+      },
+      {
+        x: 11,
+        y: 0,
+        targetZone: 'principal_tower',
+        targetX: 11,
+        targetY: 11,
+        label: '⬆ 進入【校長室中央真相核心塔】',
       },
       {
         x: 12,
         y: 0,
         targetZone: 'principal_tower',
-        targetX: 11,
-        targetY: 12,
+        targetX: 12,
+        targetY: 11,
         label: '⬆ 進入【校長室中央真相核心塔】',
       },
     ],
@@ -423,7 +468,7 @@ function buildPrincipalTowerMap(): ZoneMapConfig {
   grid[4][12] = T.carpetCyanR;
 
   const props: PropPlacement[] = [];
-  addOuterWalls(props, T.brownWallTop, T.brownWallMid, { bottom: 11 });
+  addOuterWalls(props, T.brownWallTop, T.brownWallMid, { bottom: [11, 12] });
 
   // Truth Core Altar & Flanking Server Pillars
   props.push({ x: 11, y: 4, sprite: T.coreCrystal, solid: true });
@@ -446,7 +491,7 @@ function buildPrincipalTowerMap(): ZoneMapConfig {
     id: 'principal_tower',
     width: W,
     height: H,
-    defaultSpawn: { x: 11, y: 12 },
+    defaultSpawn: { x: 11, y: 11 },
     groundGrid: grid,
     props,
     portals: [
@@ -454,8 +499,16 @@ function buildPrincipalTowerMap(): ZoneMapConfig {
         x: 11,
         y: 14,
         targetZone: 'boardgame_arena',
+        targetX: 11,
+        targetY: 3,
+        label: '⬇ 返回【桌遊社與演算法館】',
+      },
+      {
+        x: 12,
+        y: 14,
+        targetZone: 'boardgame_arena',
         targetX: 12,
-        targetY: 2,
+        targetY: 3,
         label: '⬇ 返回【桌遊社與演算法館】',
       },
     ],

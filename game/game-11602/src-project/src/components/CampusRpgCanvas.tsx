@@ -4,7 +4,7 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
 import { soundFX } from '../utils/soundManager';
-import { Compass, Sparkles } from 'lucide-react';
+import { Compass, Map as MapIcon, Minimize2, Sparkles } from 'lucide-react';
 
 interface CampusRpgCanvasProps {
   zoneId: CampusZoneId;
@@ -21,6 +21,7 @@ interface CampusRpgCanvasProps {
 const TILE_PX = 48; // 16px * 3x crisp pixel scale
 const CANVAS_W = 24 * TILE_PX; // 1152
 const CANVAS_H = 15 * TILE_PX; // 720
+const MINI_SCALE = 6; // 24*6 = 144px, 15*6 = 90px
 
 const DIR_TO_COL: Record<Direction, number> = {
   left: 23,
@@ -36,6 +37,35 @@ function getNpcBaseRow(seed: string): number {
     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   }
   return rows[hash % rows.length];
+}
+
+function findNearestSafeTile(
+  tx: number,
+  ty: number,
+  blocked: Set<string>,
+  width: number,
+  height: number
+): { x: number; y: number } {
+  const startX = Math.max(1, Math.min(width - 2, Math.round(tx)));
+  const startY = Math.max(2, Math.min(height - 2, Math.round(ty)));
+  if (!blocked.has(`${startX},${startY}`)) {
+    return { x: startX, y: startY };
+  }
+
+  for (let radius = 1; radius <= 12; radius++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (Math.abs(dx) !== radius && Math.abs(dy) !== radius) continue;
+        const nx = startX + dx;
+        const ny = startY + dy;
+        if (nx < 1 || nx >= width - 1 || ny < 2 || ny >= height - 1) continue;
+        if (!blocked.has(`${nx},${ny}`)) {
+          return { x: nx, y: ny };
+        }
+      }
+    }
+  }
+  return { x: 3, y: 7 };
 }
 
 function findShortestPath(
@@ -95,6 +125,19 @@ function findShortestPath(
   return path;
 }
 
+function getMiniTileColor(tile: TileSpriteRef): string {
+  if (tile.sheet === 'urban') {
+    if (tile.row <= 2 && tile.col <= 7) return '#65a34e'; // grass
+    if (tile.col >= 8 && tile.col <= 15 && tile.row >= 6 && tile.row <= 8) return '#4ea8de'; // water
+    if (tile.row >= 15) return '#78716c'; // asphalt / crosswalk
+    if (tile.col <= 7 && tile.row >= 3 && tile.row <= 5) return '#d9b98b'; // wood floor
+    return '#cbd5e1'; // stone / tech floor
+  }
+  if (tile.row === 15) return '#eab308'; // gold carpet
+  if (tile.row === 14) return '#38bdf8'; // cyan carpet
+  return '#d6c29f';
+}
+
 export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   zoneId,
   playerTeleportTarget,
@@ -107,6 +150,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   onLockedNotice,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const miniCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapCfg = CAMPUS_MAPS[zoneId];
 
   const zoneMissions = useMemo(
@@ -125,6 +169,14 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     return set;
   }, [mapCfg, zoneMissions]);
 
+  const portalSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const pt of mapCfg.portals) {
+      set.add(`${pt.x},${pt.y}`);
+    }
+    return set;
+  }, [mapCfg]);
+
   const playerRef = useRef<{
     x: number;
     y: number;
@@ -142,7 +194,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     animTimer: 0,
     path: [],
     pendingMission: null,
-    portalCooldown: 0.6,
+    portalCooldown: 0.8,
   });
 
   const keysRef = useRef<Set<string>>(new Set());
@@ -150,6 +202,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
+  const [miniMapExpanded, setMiniMapExpanded] = useState(true);
 
   const imagesRef = useRef<{
     urban: HTMLImageElement | null;
@@ -176,22 +229,28 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     imagesRef.current = { urban: urbanImg, indoor: indoorImg };
   }, []);
 
+  // Safe Spawn / Teleport Placement (never lands on walls, props, or NPCs!)
   useEffect(() => {
-    if (playerTeleportTarget && playerTeleportTarget.zone === zoneId) {
-      playerRef.current.x = playerTeleportTarget.x;
-      playerRef.current.y = playerTeleportTarget.y;
-      playerRef.current.dir = 'up';
-      playerRef.current.path = [];
-      playerRef.current.pendingMission = null;
-      playerRef.current.portalCooldown = 0.6;
-    } else {
-      playerRef.current.x = mapCfg.defaultSpawn.x;
-      playerRef.current.y = mapCfg.defaultSpawn.y;
-      playerRef.current.path = [];
-      playerRef.current.pendingMission = null;
-      playerRef.current.portalCooldown = 0.6;
-    }
-  }, [zoneId, playerTeleportTarget, mapCfg]);
+    const rawTarget =
+      playerTeleportTarget && playerTeleportTarget.zone === zoneId
+        ? { x: playerTeleportTarget.x, y: playerTeleportTarget.y }
+        : mapCfg.defaultSpawn;
+
+    const safe = findNearestSafeTile(
+      rawTarget.x,
+      rawTarget.y,
+      blockedSet,
+      mapCfg.width,
+      mapCfg.height
+    );
+
+    playerRef.current.x = safe.x;
+    playerRef.current.y = safe.y;
+    playerRef.current.dir = playerTeleportTarget ? 'up' : 'down';
+    playerRef.current.path = [];
+    playerRef.current.pendingMission = null;
+    playerRef.current.portalCooldown = 0.85;
+  }, [zoneId, playerTeleportTarget, mapCfg, blockedSet]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -236,7 +295,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   }, [isModalOpen, nearbyMission, records, teacherConfig, onTriggerMission, onLockedNotice]);
 
   const canOccupy = (nx: number, ny: number): boolean => {
-    const margin = 0.28;
+    const margin = 0.2;
     const pts = [
       { x: Math.round(nx - margin), y: Math.round(ny - margin) },
       { x: Math.round(nx + margin), y: Math.round(ny - margin) },
@@ -311,6 +370,13 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       lastTime = now;
       const p = playerRef.current;
 
+      // Self-healing unstick guard: if ever overlapping a solid tile (except standing on a portal), nudge to nearest safe tile
+      if (!canOccupy(p.x, p.y) && !portalSet.has(`${Math.round(p.x)},${Math.round(p.y)}`)) {
+        const safe = findNearestSafeTile(p.x, p.y, blockedSet, mapCfg.width, mapCfg.height);
+        p.x = safe.x;
+        p.y = safe.y;
+      }
+
       if (p.portalCooldown > 0) {
         p.portalCooldown = Math.max(0, p.portalCooldown - dt);
       }
@@ -326,7 +392,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         if (keys.has('a') || keys.has('arrowleft') || dpad === 'left') vx -= 1;
         if (keys.has('d') || keys.has('arrowright') || dpad === 'right') vx += 1;
 
-        const speed = 5.4;
+        const speed = 5.5;
 
         if (vx !== 0 || vy !== 0) {
           const len = Math.hypot(vx, vy);
@@ -399,7 +465,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
         if (p.portalCooldown <= 0) {
           for (const portal of mapCfg.portals) {
-            if (Math.hypot(p.x - portal.x, p.y - portal.y) < 0.65) {
+            if (Math.hypot(p.x - portal.x, p.y - portal.y) < 0.72) {
               p.portalCooldown = 1.0;
               p.path = [];
               soundFX.play('portal');
@@ -430,7 +496,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         setNearbyPortal((prev) => (prev?.label === nearP?.label ? prev : nearP));
       }
 
-      // Render Scene
+      // 1. Render Main 2D Campus Canvas
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -445,7 +511,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             }
           }
 
-          // Subtle warm tile grid lines
           ctx.strokeStyle = 'rgba(92, 56, 30, 0.08)';
           ctx.lineWidth = 1;
           for (let x = 0; x <= mapCfg.width; x++) {
@@ -461,7 +526,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.stroke();
           }
 
-          // Warm Golden Sunlight Portal Pads
           const pulse = 0.55 + 0.35 * Math.sin(now / 260);
           for (const portal of mapCfg.portals) {
             const px = portal.x * TILE_PX + TILE_PX / 2;
@@ -475,7 +539,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.fill();
           }
 
-          // Click-to-walk Path breadcrumbs (Warm Amber/Gold)
           if (p.path.length > 0) {
             ctx.save();
             for (let i = 0; i < p.path.length; i++) {
@@ -498,7 +561,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.restore();
           }
 
-          // Y-Sorted Renderables
           type RenderItem = { sortY: number; draw: () => void };
           const renderables: RenderItem[] = [];
 
@@ -550,7 +612,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             item.draw();
           }
 
-          // Carved Wooden Room Signboards
           ctx.save();
           ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
@@ -570,7 +631,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           }
           ctx.restore();
 
-          // Overhead NPC Quest Bubbles & Wooden Nameplates
           const bob = Math.sin(now / 210) * 4;
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
@@ -640,7 +700,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.restore();
           }
 
-          // Player Parchment/Wood Nameplate
           ctx.save();
           const pcx = p.x * TILE_PX + TILE_PX / 2;
           const pcy = p.y * TILE_PX + TILE_PX + 5;
@@ -661,6 +720,68 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         }
       }
 
+      // 2. Render Top-Right Live Mini-Map Thumbnail
+      const mini = miniCanvasRef.current;
+      if (mini) {
+        const mctx = mini.getContext('2d');
+        if (mctx) {
+          mctx.clearRect(0, 0, mapCfg.width * MINI_SCALE, mapCfg.height * MINI_SCALE);
+
+          for (let y = 0; y < mapCfg.height; y++) {
+            for (let x = 0; x < mapCfg.width; x++) {
+              mctx.fillStyle = getMiniTileColor(mapCfg.groundGrid[y][x]);
+              mctx.fillRect(x * MINI_SCALE, y * MINI_SCALE, MINI_SCALE, MINI_SCALE);
+            }
+          }
+
+          for (const prop of mapCfg.props) {
+            if (prop.solid) {
+              mctx.fillStyle = '#6b4423';
+              mctx.fillRect(prop.x * MINI_SCALE, prop.y * MINI_SCALE, MINI_SCALE, MINI_SCALE);
+            }
+          }
+
+          // Portal Doors on Mini-map
+          for (const pt of mapCfg.portals) {
+            mctx.fillStyle = '#facc15';
+            mctx.fillRect(pt.x * MINI_SCALE - 1, pt.y * MINI_SCALE - 1, MINI_SCALE + 2, MINI_SCALE + 2);
+          }
+
+          // NPC Markers on Mini-map
+          for (const m of zoneMissions) {
+            const st = getMissionStatus(m, records, teacherConfig);
+            mctx.fillStyle = st.completed
+              ? '#16a34a'
+              : m.type === 'SIDE'
+              ? '#f59e0b'
+              : st.isCurrentRecommended
+              ? '#dc2626'
+              : '#2563eb';
+            mctx.beginPath();
+            mctx.arc(
+              m.mapX * MINI_SCALE + MINI_SCALE / 2,
+              m.mapY * MINI_SCALE + MINI_SCALE / 2,
+              3,
+              0,
+              Math.PI * 2
+            );
+            mctx.fill();
+          }
+
+          // Live Pulsing Player Dot on Mini-map
+          const px = p.x * MINI_SCALE + MINI_SCALE / 2;
+          const py = p.y * MINI_SCALE + MINI_SCALE / 2;
+          mctx.fillStyle = '#ffffff';
+          mctx.beginPath();
+          mctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.fillStyle = '#16a34a';
+          mctx.beginPath();
+          mctx.arc(px, py, 3, 0, Math.PI * 2);
+          mctx.fill();
+        }
+      }
+
       rafId = requestAnimationFrame(tick);
     };
 
@@ -670,6 +791,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     mapCfg,
     zoneMissions,
     blockedSet,
+    portalSet,
     records,
     teacherConfig,
     isModalOpen,
@@ -679,18 +801,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     onLockedNotice,
   ]);
 
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isModalOpen) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_W / rect.width;
-    const scaleY = CANVAS_H / rect.height;
-    const clickX = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_PX);
-    const clickY = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_PX);
-
+  const walkToTile = (clickX: number, clickY: number) => {
     if (clickX < 0 || clickX >= mapCfg.width || clickY < 0 || clickY >= mapCfg.height) return;
-
     const p = playerRef.current;
 
     const clickedNpc = zoneMissions.find((m) => m.mapX === clickX && m.mapY === clickY);
@@ -745,6 +857,30 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     }
   };
 
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isModalOpen) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = CANVAS_W / rect.width;
+    const scaleY = CANVAS_H / rect.height;
+    const clickX = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_PX);
+    const clickY = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_PX);
+    walkToTile(clickX, clickY);
+  };
+
+  const handleMiniMapClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isModalOpen) return;
+    const mini = miniCanvasRef.current;
+    if (!mini) return;
+    const rect = mini.getBoundingClientRect();
+    const scaleX = (mapCfg.width * MINI_SCALE) / rect.width;
+    const scaleY = (mapCfg.height * MINI_SCALE) / rect.height;
+    const clickX = Math.floor(((e.clientX - rect.left) * scaleX) / MINI_SCALE);
+    const clickY = Math.floor(((e.clientY - rect.top) * scaleY) / MINI_SCALE);
+    walkToTile(clickX, clickY);
+  };
+
   const zoneInfo = ZONE_INFO[zoneId];
 
   return (
@@ -773,33 +909,139 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         )}
 
         {/* Top-Left Wooden Zone Signpost */}
-        <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-2.5 bg-[#563219]/95 border-2 border-[#e2b170] px-3.5 py-2 rounded-xl shadow-lg">
-          <div className="p-1.5 rounded-lg bg-[#d97706] border border-[#fef3c7] text-white">
+        <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-2.5 bg-[#563219]/95 border-2 border-[#e2b170] px-3.5 py-2 rounded-xl shadow-lg max-w-[58%]">
+          <div className="p-1.5 rounded-lg bg-[#d97706] border border-[#fef3c7] text-white shrink-0">
             <Compass className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#b8824c]">
+              <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#b8824c] shrink-0">
                 {zoneInfo.chapterBadge}
               </span>
-              <h2 className="text-sm md:text-base font-black text-[#fffbeb] tracking-wide">
+              <h2 className="text-sm md:text-base font-black text-[#fffbeb] tracking-wide truncate">
                 {zoneInfo.name}
               </h2>
             </div>
-            <p className="text-[11px] text-[#f5dec0] hidden sm:block">{zoneInfo.description}</p>
+            <p className="text-[11px] text-[#f5dec0] hidden xl:block truncate">{zoneInfo.description}</p>
           </div>
         </div>
 
-        {/* Controls Hint Wooden Plaque */}
-        <div className="absolute top-3 right-3 pointer-events-none hidden lg:flex items-center gap-2 bg-[#fffaf0]/92 border-2 border-[#b88b58] px-3 py-1.5 rounded-xl text-xs text-[#4a2e16] font-bold shadow">
+        {/* Top-Right Interactive Campus Mini-Map Widget */}
+        <div className="absolute top-3 right-3 z-20 flex flex-col items-end">
+          {!miniMapExpanded ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.play('click');
+                setMiniMapExpanded(true);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-[#563219]/95 hover:bg-[#6e4223] border-2 border-[#e2b170] text-[#fffbeb] text-xs font-extrabold flex items-center gap-1.5 shadow-lg cursor-pointer"
+            >
+              <MapIcon className="w-3.5 h-3.5 text-[#fcd34d]" />
+              <span>校園縮圖</span>
+            </button>
+          ) : (
+            <div className="w-44 sm:w-48 rounded-xl bg-[#fdf6e7]/95 border-3 border-[#5c381e] shadow-xl overflow-hidden text-[#3b2314]">
+              {/* Mini-Map Wooden Title Bar */}
+              <div className="px-2.5 py-1 bg-[#563219] text-[#fffbeb] flex items-center justify-between border-b border-[#3c210f]">
+                <span className="text-[11px] font-extrabold flex items-center gap-1">
+                  <MapIcon className="w-3 h-3 text-[#fcd34d]" />
+                  <span>校園地圖縮圖</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMiniMapExpanded(false)}
+                  className="text-[#f5dec0] hover:text-white cursor-pointer"
+                  title="收合縮圖"
+                >
+                  <Minimize2 className="w-3 h-3" />
+                </button>
+              </div>
+
+              {/* 4-Building Campus Topology Map (Click to Travel) */}
+              <div className="p-1.5 bg-[#f5e6c8] border-b border-[#cfa977]">
+                <div className="flex justify-end pr-1 mb-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('portal');
+                      onChangeZone('principal_tower', 11, 11);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold border transition cursor-pointer ${
+                      zoneId === 'principal_tower'
+                        ? 'bg-[#16a34a] border-[#14532d] text-white shadow-xs'
+                        : 'bg-[#fffaf0] border-[#b88b58] text-[#5c381e] hover:bg-[#fde68a]'
+                    }`}
+                    title="點擊前往：校長室中央真相核心塔"
+                  >
+                    {zoneId === 'principal_tower' ? '📍' : '🏰'} 核心塔
+                  </button>
+                </div>
+
+                {/* North-East Connector Line */}
+                <div className="flex justify-end pr-6 -my-0.5">
+                  <div className="w-0.5 h-2 bg-[#8b5a2b]" />
+                </div>
+
+                <div className="grid grid-cols-3 gap-1 items-center">
+                  {(
+                    [
+                      { id: 'admin_lab', short: '行政室' },
+                      { id: 'library_counseling', short: '媒體館' },
+                      { id: 'boardgame_arena', short: '桌遊館' },
+                    ] as Array<{ id: CampusZoneId; short: string }>
+                  ).map((b) => {
+                    const active = zoneId === b.id;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          soundFX.play('portal');
+                          const def = CAMPUS_MAPS[b.id].defaultSpawn;
+                          onChangeZone(b.id, def.x, def.y);
+                        }}
+                        className={`py-0.5 px-1 rounded text-[10px] font-extrabold border text-center truncate transition cursor-pointer ${
+                          active
+                            ? 'bg-[#16a34a] border-[#14532d] text-white shadow-xs'
+                            : 'bg-[#fffaf0] border-[#b88b58] text-[#5c381e] hover:bg-[#fde68a]'
+                        }`}
+                        title={`點擊前往：${ZONE_INFO[b.id].name}`}
+                      >
+                        {active ? '📍' : ''}
+                        {b.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Live Current-Room Radar Thumbnail */}
+              <div className="p-1.5 flex flex-col items-center bg-[#fdf6e7]">
+                <canvas
+                  ref={miniCanvasRef}
+                  width={mapCfg.width * MINI_SCALE}
+                  height={mapCfg.height * MINI_SCALE}
+                  onClick={handleMiniMapClick}
+                  className="w-full aspect-[24/15] rounded border border-[#8b5a2b] pixelated cursor-pointer"
+                  title="點擊縮圖任意位置可自動尋路前往"
+                />
+                <div className="w-full flex items-center justify-between text-[9px] font-bold text-[#6e4b2b] mt-1 px-0.5">
+                  <span>🟢 你的位置</span>
+                  <span>🔴/🟡 委託</span>
+                  <span>🟨 通道門</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom-Left Controls Hint Plaque */}
+        <div className="absolute bottom-3 left-3 pointer-events-none hidden xl:flex items-center gap-1.5 bg-[#fffaf0]/90 border-2 border-[#b88b58] px-2.5 py-1 rounded-xl text-[11px] text-[#4a2e16] font-bold shadow">
           <span className="px-1.5 py-0.5 bg-[#efe0c2] rounded border border-[#b88b58] font-mono text-[#7c2d12]">
             WASD / 方向鍵
           </span>
-          <span>或</span>
-          <span className="px-1.5 py-0.5 bg-[#fef3c7] rounded border border-[#d97706]/50 text-[#92400e]">
-            滑鼠點擊地板／NPC
-          </span>
-          <span>漫步校園</span>
+          <span>或點擊地圖移動</span>
         </div>
 
         {/* Portal Hint Banner */}

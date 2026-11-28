@@ -844,8 +844,8 @@ export const MISSIONS: MissionMeta[] = [
     npcName: '法扶律師浩然',
     npcRole: '隱藏支線委託人 [⭐]',
     npcSeed: 'lawyer-haoran-11502',
-    mapX: 21,
-    mapY: 7,
+    mapX: 20,
+    mapY: 5,
     unlockAfter: 'M11',
     introDialogues: [
       {
@@ -918,8 +918,8 @@ export const MISSIONS: MissionMeta[] = [
     npcName: '麗娜大師',
     npcRole: '段考魔王關主 [⭐]',
     npcSeed: 'master-lina-11502',
-    mapX: 15,
-    mapY: 7,
+    mapX: 14,
+    mapY: 5,
     unlockAfter: 'M18',
     introDialogues: [
       {

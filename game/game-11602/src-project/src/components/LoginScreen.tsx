@@ -55,37 +55,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 flex items-center justify-center p-4 relative overflow-y-auto">
-      {/* Cyber Grid Decorative Background */}
-      <div
-        className="absolute inset-0 opacity-20 pointer-events-none"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 20% 20%, #0284c7 0%, transparent 45%), radial-gradient(circle at 80% 75%, #7c3aed 0%, transparent 45%)',
-        }}
-      />
-
+    <div
+      className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-y-auto"
+      style={{
+        backgroundColor: '#e5cfa9',
+        backgroundImage:
+          'radial-gradient(circle at 20% 20%, rgba(255, 248, 231, 0.75) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(217, 160, 102, 0.35) 0%, transparent 50%)',
+      }}
+    >
       <div className="relative z-10 w-full max-w-4xl grid md:grid-cols-12 rounded-2xl overflow-hidden rpg-panel">
-        {/* Left Hero Column */}
-        <div className="md:col-span-6 p-6 md:p-8 bg-gradient-to-br from-slate-900 via-cyan-950/60 to-slate-950 border-b md:border-b-0 md:border-r border-cyan-500/30 flex flex-col justify-between">
+        {/* Left Wooden Signboard Hero Column */}
+        <div className="md:col-span-6 p-6 md:p-8 bg-gradient-to-b from-[#6e4223] via-[#5a351b] to-[#472914] text-[#fef6e4] border-b-4 md:border-b-0 md:border-r-4 border-[#3c210f] flex flex-col justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold mb-4">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#3c210f]/70 border border-[#d9a066] text-[#fde68a] text-xs font-bold mb-4">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>116 學年度八年級下學期（11602）資訊科技</span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-black text-white leading-tight tracking-wide mb-2">
+            <h1 className="text-2xl md:text-3xl font-black text-[#fffbeb] leading-tight tracking-wide mb-1 drop-shadow">
               校園數位偵探社：
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-amber-300">
-                演算法迷宮
-              </span>
+              <span className="block text-[#fcd34d]">演算法迷宮</span>
             </h1>
-            <p className="text-xs text-slate-400 font-mono mb-5">
+            <p className="text-xs text-[#e7cba4] font-mono mb-5">
               Campus Cyber Detectives: Algorithm Maze
             </p>
 
-            {/* Pixel Character Cast Showcase */}
-            <div className="grid grid-cols-4 gap-2.5 my-5 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+            {/* Pixel Character Cast on Parchment Plaque */}
+            <div className="grid grid-cols-4 gap-2.5 my-5 bg-[#fcf3df] p-3.5 rounded-xl border-2 border-[#d9a066] shadow-inner text-[#3b2314]">
               {[
                 { name: '偵探社員', seed: 'detective-hero-11502', tag: '主角' },
                 { name: '阿顯', seed: 'ah-xian-11502', tag: 'L04 程式' },
@@ -94,51 +90,51 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               ].map((c) => (
                 <div key={c.name} className="flex flex-col items-center text-center">
                   <img
-                    src={getPixelAvatarUrl(c.seed, '0f172a')}
+                    src={getPixelAvatarUrl(c.seed, 'f3e3c3')}
                     alt={c.name}
-                    className="w-12 h-12 rounded-lg border border-cyan-400/40 pixelated mb-1"
+                    className="w-12 h-12 rounded-lg border-2 border-[#8b5a2b] pixelated mb-1 bg-[#f3e3c3]"
                   />
-                  <span className="text-xs font-bold text-slate-200">{c.name}</span>
-                  <span className="text-[10px] text-cyan-400">{c.tag}</span>
+                  <span className="text-xs font-extrabold text-[#3b2314]">{c.name}</span>
+                  <span className="text-[10px] font-bold text-[#9a5b13]">{c.tag}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-2 text-xs text-slate-300 leading-relaxed">
+            <div className="space-y-2.5 text-xs text-[#faecd6] leading-relaxed">
               <div className="flex items-start gap-2">
-                <BookOpen className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                <BookOpen className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
                 <span>
                   涵蓋第 4 章<strong>模組化副程式與參數</strong>、第 5 章<strong>資訊失序與反霸凌 1953</strong>、第 6 章<strong>雙清單選擇／插入排序與二元搜尋</strong>。
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-4 h-4 text-[#86efac] shrink-0 mt-0.5" />
                 <span>
-                  20 關必學主線（M01～M20）＋ 6 關選修進階支線（⭐ S01～S06，不影響主線推進），支援校園自由探索與一鍵快速傳送！
+                  20 關必學主線委託（M01～M20）＋ 6 關選修支線委託（⭐ S01～S06，不影響主線推進），支援校園自由漫步與佈告欄瞬移！
                 </span>
               </div>
             </div>
           </div>
 
           {/* Connection Status Footer */}
-          <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
+          <div className="mt-6 pt-4 border-t border-[#8b5a2b]/60 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs">
               {isCloudConfigured ? (
                 <>
-                  <Wifi className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-300 font-semibold">已連線 Google 試算表雲端同步</span>
+                  <Wifi className="w-4 h-4 text-[#86efac]" />
+                  <span className="text-[#bbf7d0] font-bold">已連線 Google 試算表雲端同步</span>
                 </>
               ) : (
                 <>
-                  <WifiOff className="w-4 h-4 text-amber-400" />
-                  <span className="text-amber-300 font-semibold">本機展示／離線快取模式（全關卡開放）</span>
+                  <WifiOff className="w-4 h-4 text-[#fde68a]" />
+                  <span className="text-[#fde68a] font-bold">本機展示／離線手札模式（全關卡開放）</span>
                 </>
               )}
             </div>
             <button
               type="button"
               onClick={onOpenSettings}
-              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#3c210f] hover:bg-[#2a1609] text-[#fef3c7] border border-[#d9a066]/70 font-bold transition cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" />
               <span>教師設定</span>
@@ -146,15 +142,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         </div>
 
-        {/* Right Login Form Column */}
-        <div className="md:col-span-6 p-6 md:p-8 bg-slate-950/90 flex flex-col justify-center">
-          <h2 className="text-lg font-extrabold text-white mb-1">🕵️ 偵探社員報到登錄</h2>
-          <p className="text-xs text-slate-400 mb-5">
-            請輸入班級、座號與姓名以同步闖關進度；課堂展示亦可直接點擊下方「一鍵進入離線展示模式」。
+        {/* Right Parchment Registration Form */}
+        <div className="md:col-span-6 p-6 md:p-8 bg-[#fdf6e7] text-[#3b2314] flex flex-col justify-center">
+          <h2 className="text-lg font-black text-[#3b2314] mb-1">📜 偵探社員報到簿</h2>
+          <p className="text-xs text-[#6e4b2b] mb-5">
+            請填寫班級、座號與姓名以記錄委託進度；課堂展示亦可直接點擊下方按鈕進入體驗。
           </p>
 
           {errorMsg && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs font-medium">
+            <div className="mb-4 p-3 rounded-lg bg-rose-100 border-2 border-rose-500 text-rose-900 text-xs font-bold">
               ⚠️ {errorMsg}
             </div>
           )}
@@ -162,18 +158,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">班級代號</label>
+                <label className="block text-xs font-extrabold text-[#4a2e16] mb-1">班級代號</label>
                 <input
                   type="text"
                   required
                   value={classId}
                   onChange={(e) => setClassId(e.target.value)}
                   placeholder="例如：801"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-lg bg-[#fffdf9] border-2 border-[#cfa977] text-[#2c1810] font-bold text-sm focus:outline-none focus:border-[#8b5a2b]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">座號 (1～45)</label>
+                <label className="block text-xs font-extrabold text-[#4a2e16] mb-1">座號 (1～45)</label>
                 <input
                   type="number"
                   min={1}
@@ -181,60 +177,62 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   required
                   value={seatNo}
                   onChange={(e) => setSeatNo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+                  className="w-full px-3 py-2 rounded-lg bg-[#fffdf9] border-2 border-[#cfa977] text-[#2c1810] font-bold text-sm focus:outline-none focus:border-[#8b5a2b]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">學生姓名</label>
+              <label className="block text-xs font-extrabold text-[#4a2e16] mb-1">學生姓名</label>
               <input
                 type="text"
                 required
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 placeholder="請輸入真實姓名（如：王小明）"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+                className="w-full px-3 py-2 rounded-lg bg-[#fffdf9] border-2 border-[#cfa977] text-[#2c1810] font-bold text-sm focus:outline-none focus:border-[#8b5a2b]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
-                班級通行碼 <span className="text-slate-500 font-normal">（選填，依教師公告輸入）</span>
+              <label className="block text-xs font-extrabold text-[#4a2e16] mb-1">
+                班級通行碼 <span className="text-[#8c6b48] font-normal">（選填，依教師公告輸入）</span>
               </label>
               <input
                 type="password"
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder="未設定可留空"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-400"
+                className="w-full px-3 py-2 rounded-lg bg-[#fffdf9] border-2 border-[#cfa977] text-[#2c1810] font-bold text-sm focus:outline-none focus:border-[#8b5a2b]"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-sm shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#16a34a] hover:bg-[#15803d] border-b-4 border-[#14532d] text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{loading ? '同步偵探檔案中...' : '登入校園並開始探索'}</span>
+              <span>{loading ? '翻開偵探手札中...' : '踏入校園開始探索'}</span>
             </button>
           </form>
 
           <div className="relative my-4 flex items-center justify-center">
-            <div className="border-t border-slate-800 w-full" />
-            <span className="bg-slate-950 px-3 text-[11px] text-slate-500 shrink-0">或快速體驗</span>
-            <div className="border-t border-slate-800 w-full" />
+            <div className="border-t border-[#dec39b] w-full" />
+            <span className="bg-[#fdf6e7] px-3 text-[11px] font-bold text-[#8c6b48] shrink-0">
+              或快速體驗
+            </span>
+            <div className="border-t border-[#dec39b] w-full" />
           </div>
 
           <button
             type="button"
             onClick={handleQuickDemo}
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-400/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#f5e3c3] hover:bg-[#ebd1a7] text-[#7c2d12] border-2 border-[#b45309]/50 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>⚡ 一鍵進入本機展示／離線模式（直接測試全地圖與 26 關）</span>
+            <Sparkles className="w-4 h-4 text-[#d97706]" />
+            <span>⚡ 一鍵進入本機展示模式（自由體驗全地圖與 26 關）</span>
           </button>
         </div>
       </div>

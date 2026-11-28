@@ -3,7 +3,7 @@ import { pixelArt } from '@dicebear/collection';
 
 const avatarCache = new Map<string, string>();
 
-export function getPixelAvatarUrl(seed: string, bgHex = '1e293b'): string {
+export function getPixelAvatarUrl(seed: string, bgHex = 'f3e3c3'): string {
   const key = `${seed}_${bgHex}`;
   const cached = avatarCache.get(key);
   if (cached) return cached;

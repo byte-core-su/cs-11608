@@ -124,7 +124,6 @@ export const App: React.FC = () => {
     }
 
     setCurrentZone(mission.zone);
-    // Stand 1 tile below (or beside) NPC
     const standY = Math.min(13, mission.mapY + 1);
     setTeleportTarget({
       zone: mission.zone,
@@ -137,7 +136,7 @@ export const App: React.FC = () => {
     if (startImmediately) {
       setActiveMission(mission);
     } else {
-      showToast(`⚡ 已傳送至【${mission.id} ${mission.npcName}】面前！`);
+      showToast(`🧭 已移動至【${mission.id} ${mission.npcName}】面前！`);
     }
   };
 
@@ -188,7 +187,7 @@ export const App: React.FC = () => {
     const next = sameTypeList[idx + 1];
     if (!next) {
       setActiveMission(null);
-      showToast('🎉 已完成此系列最後一關！可自由探索校園或挑戰支線任務！');
+      showToast('🎉 已完成此系列最後一關！可自由探索校園或挑戰支線委託！');
       return;
     }
     const st = getMissionStatus(next, records, teacherConfig);
@@ -238,45 +237,45 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
-      {/* Top Persistent HUD Header */}
-      <header className="h-14 px-3 sm:px-4 bg-slate-900/95 border-b border-cyan-500/30 flex items-center justify-between gap-2 shrink-0 z-30">
+    <div className="h-screen w-screen flex flex-col bg-[#ead7b7] text-[#3b2314] overflow-hidden">
+      {/* Top Stardew-Style Wooden Plaque HUD */}
+      <header className="h-14 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src={getPixelAvatarUrl(`${session.classId}-${session.seatNo}-${session.studentName}`, '0f172a')}
+            src={getPixelAvatarUrl(`${session.classId}-${session.seatNo}-${session.studentName}`, 'f3e3c3')}
             alt="玩家頭像"
-            className="w-9 h-9 rounded-lg border border-cyan-400 pixelated shrink-0"
+            className="w-9 h-9 rounded-lg border-2 border-[#f3cfa0] bg-[#f3e3c3] pixelated shrink-0 shadow"
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xs sm:text-sm font-black text-white truncate">
+              <h1 className="text-xs sm:text-sm font-black text-[#fffbeb] truncate drop-shadow-sm">
                 《校園數位偵探社：演算法迷宮》
               </h1>
-              <span className="hidden md:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              <span className="hidden md:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/70">
                 11602 下學期
               </span>
             </div>
-            <div className="text-[11px] text-slate-300 truncate">
+            <div className="text-[11px] text-[#f5dec0] truncate">
               {session.classId} 班 {session.seatNo} 號・<strong>{session.studentName}</strong>
             </div>
           </div>
         </div>
 
-        {/* Score & Progress Badges */}
-        <div className="hidden xl:flex items-center gap-3 text-xs">
-          <div className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 flex items-center gap-1.5">
-            <BookOpenCheck className="w-4 h-4 text-cyan-400" />
+        {/* Carved Wood Progress Badges */}
+        <div className="hidden xl:flex items-center gap-2.5 text-xs">
+          <div className="px-3 py-1 rounded-lg bg-[#3c210f]/80 border border-[#b8824c] text-[#fef3c7] flex items-center gap-1.5">
+            <BookOpenCheck className="w-4 h-4 text-[#86efac]" />
             <span>
-              主線進度：<strong className="text-cyan-300">{stats.mainDoneCount} / 20</strong>
+              主線委託：<strong className="text-[#86efac]">{stats.mainDoneCount} / 20</strong>
             </span>
           </div>
-          <div className="px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 flex items-center gap-1.5">
-            <Trophy className="w-4 h-4 text-amber-400" />
+          <div className="px-3 py-1 rounded-lg bg-[#3c210f]/80 border border-[#b8824c] text-[#fef3c7] flex items-center gap-1.5">
+            <Trophy className="w-4 h-4 text-[#fcd34d]" />
             <span>
-              支線榮譽：<strong className="text-amber-300">{stats.sideDoneCount} / 6</strong>
+              支線榮譽：<strong className="text-[#fcd34d]">{stats.sideDoneCount} / 6</strong>
             </span>
             {stats.mainDoneCount > 0 && (
-              <span className="text-slate-400 ml-1">（平均 {stats.mainAvg} 分）</span>
+              <span className="text-[#e7cba4] ml-1">（平均 {stats.mainAvg} 分）</span>
             )}
           </div>
         </div>
@@ -286,14 +285,14 @@ export const App: React.FC = () => {
           <div
             className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
               session.isOfflineDemo
-                ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
-                : 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
+                ? 'bg-[#3c210f]/80 border-[#d9a066]/70 text-[#fde68a]'
+                : 'bg-[#14532d]/90 border-[#86efac]/60 text-[#bbf7d0]'
             }`}
           >
             {session.isOfflineDemo ? (
               <>
                 <WifiOff className="w-3.5 h-3.5" />
-                <span>本機快取模式</span>
+                <span>本機手札模式</span>
               </>
             ) : (
               <>
@@ -306,16 +305,16 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={() => setMuted(soundFX.toggleMute())}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+            className="p-2 rounded-lg bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title={muted ? '開啟音效' : '靜音'}
           >
-            {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-cyan-300" />}
+            {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-[#fde68a]" />}
           </button>
 
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+            className="p-2 rounded-lg bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title="教師設定"
           >
             <Settings className="w-4 h-4" />
@@ -324,10 +323,10 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileHandbookOpen((o) => !o)}
-            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-extrabold flex items-center gap-1 border border-[#86efac] cursor-pointer"
           >
             {mobileHandbookOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            <span>任務手冊</span>
+            <span>委託欄</span>
           </button>
 
           <button
@@ -337,7 +336,7 @@ export const App: React.FC = () => {
               setSession(null);
               setActiveMission(null);
             }}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 border border-slate-700 cursor-pointer"
+            className="p-2 rounded-lg bg-[#472914] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title="登出切換學生"
           >
             <LogOut className="w-4 h-4" />
@@ -345,7 +344,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Split Workspace: 2D Campus RPG Map + Persistent Quick-Teleport Handbook */}
+      {/* Main Split Workspace: 2D Campus RPG Map + Wooden Quest Noticeboard */}
       <div className="flex-1 flex overflow-hidden relative">
         <main className="flex-1 h-full relative overflow-hidden">
           <CampusRpgCanvas
@@ -360,15 +359,15 @@ export const App: React.FC = () => {
             onLockedNotice={(msg) => showToast(`🔒 ${msg}`)}
           />
 
-          {/* Floating Toast Notification */}
+          {/* Floating Wooden Toast Sign */}
           {toastMsg && (
-            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-slate-900/95 border border-cyan-400 text-cyan-100 text-xs font-extrabold shadow-xl">
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#4e2c1a]/95 border-2 border-[#f3cfa0] text-[#fffbeb] text-xs font-extrabold shadow-xl">
               {toastMsg}
             </div>
           )}
         </main>
 
-        {/* Desktop Persistent Handbook Sidebar */}
+        {/* Desktop Persistent Wooden Noticeboard Sidebar */}
         <div className="hidden lg:block w-84 xl:w-92 h-full shrink-0">
           <MissionHandbook
             currentZone={currentZone}
@@ -379,7 +378,7 @@ export const App: React.FC = () => {
           />
         </div>
 
-        {/* Mobile / Tablet Drawer Handbook */}
+        {/* Mobile / Tablet Drawer Noticeboard */}
         {mobileHandbookOpen && (
           <div className="lg:hidden absolute inset-y-0 right-0 z-40 w-80 max-w-full shadow-2xl">
             <MissionHandbook

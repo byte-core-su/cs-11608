@@ -39,22 +39,22 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
   });
 
   return (
-    <aside className="w-full h-full flex flex-col bg-slate-950/95 border-l border-cyan-500/30 select-none">
-      {/* Header */}
-      <div className="p-3.5 border-b border-slate-800 bg-slate-900/80">
+    <aside className="w-full h-full flex flex-col bg-[#f5e7cb] border-l-4 border-[#5c381e] shadow-inner select-none text-[#3b2314]">
+      {/* Wooden Noticeboard Header */}
+      <div className="p-3.5 border-b-2 border-[#c89d6c] bg-[#ead5b0]">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-            <span>🗺️ 偵探任務手冊</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+          <h3 className="text-sm font-black text-[#3b2314] flex items-center gap-1.5">
+            <span>📋 偵探委託佈告欄</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#6b3e26] text-[#fef3c7] font-bold">
               快速傳送
             </span>
           </h3>
-          <span className="text-xs font-mono text-slate-400">
+          <span className="text-xs font-extrabold text-[#6e4624]">
             主線 {mainDoneCount}/20 ｜ 支線 {sideDoneCount}/6
           </span>
         </div>
 
-        {/* 4 Campus Zone Teleport Pills */}
+        {/* 4 Campus Zone Wooden Signpost Pills */}
         <div className="grid grid-cols-2 gap-1.5 mb-2.5">
           {(Object.keys(ZONE_INFO) as CampusZoneId[]).map((zid) => {
             const z = ZONE_INFO[zid];
@@ -67,13 +67,13 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
                   soundFX.play('portal');
                   onSwitchZone(zid);
                 }}
-                className={`px-2 py-1.5 rounded-lg text-left text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-2 py-1.5 rounded-lg text-left text-[11px] font-extrabold border-2 transition cursor-pointer flex items-center gap-1.5 ${
                   active
-                    ? 'bg-cyan-600/30 border-cyan-400 text-cyan-100 shadow-sm'
-                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                    ? 'bg-[#6b3e26] border-[#3c210f] text-[#fffbeb] shadow-sm'
+                    : 'bg-[#fffaf0] border-[#cfa977] text-[#5c381e] hover:bg-[#fcf0d8] hover:border-[#8b5a2b]'
                 }`}
               >
-                <MapPin className="w-3 h-3 shrink-0 text-cyan-400" />
+                <MapPin className={`w-3 h-3 shrink-0 ${active ? 'text-[#fcd34d]' : 'text-[#b45309]'}`} />
                 <span className="truncate">{z.shortName}</span>
               </button>
             );
@@ -81,7 +81,7 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
         </div>
 
         {/* Main vs Side Tabs */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#dfc498] border border-[#b88b58]">
           <button
             type="button"
             onClick={() => {
@@ -90,11 +90,11 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
             }}
             className={`py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
               activeTab === 'MAIN'
-                ? 'bg-cyan-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#15803d] text-white shadow'
+                : 'text-[#5c381e] hover:text-[#2c1810]'
             }`}
           >
-            ❗ 必學主線 ({mainDoneCount}/20)
+            📌 必學主線 ({mainDoneCount}/20)
           </button>
           <button
             type="button"
@@ -104,8 +104,8 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
             }}
             className={`py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
               activeTab === 'SIDE'
-                ? 'bg-amber-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#b45309] text-white shadow'
+                : 'text-[#5c381e] hover:text-[#2c1810]'
             }`}
           >
             ⭐ 進階支線 ({sideDoneCount}/6)
@@ -125,10 +125,10 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
               key={f.id}
               type="button"
               onClick={() => setChapterFilter(f.id as typeof chapterFilter)}
-              className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 cursor-pointer transition ${
+              className={`px-2 py-0.5 rounded text-[11px] font-extrabold shrink-0 cursor-pointer transition ${
                 chapterFilter === f.id
-                  ? 'bg-slate-200 text-slate-900'
-                  : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#5c381e] text-[#fffbeb]'
+                  : 'bg-[#fffaf0] text-[#6e4624] border border-[#cfa977] hover:bg-[#faeccf]'
               }`}
             >
               {f.label}
@@ -138,12 +138,12 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
       </div>
 
       {activeTab === 'SIDE' && (
-        <div className="px-3.5 py-2 bg-amber-950/40 border-b border-amber-500/20 text-[11px] text-amber-200/90">
+        <div className="px-3.5 py-2 bg-[#fef3c7] border-b border-[#d97706]/40 text-[11px] text-[#78350f]">
           💡 選修支線供進階挑戰加分，<strong>未完成支線絕不影響主線推進與期末塔解鎖</strong>！
         </div>
       )}
 
-      {/* Mission List */}
+      {/* Pinned Parchment Quest Notes */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
         {displayedMissions.map((m) => {
           const st = getMissionStatus(m, records, teacherConfig);
@@ -152,16 +152,14 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
           return (
             <div
               key={m.id}
-              className={`rounded-xl p-2.5 border transition ${
+              className={`rounded-xl p-2.5 border-2 transition shadow-xs ${
                 st.isCurrentRecommended
-                  ? 'bg-cyan-950/45 border-cyan-400/80 shadow-md shadow-cyan-500/10'
+                  ? 'bg-[#fffbeb] border-[#d97706] ring-2 ring-[#f59e0b]/25'
                   : st.completed
-                  ? 'bg-emerald-950/25 border-emerald-500/40'
+                  ? 'bg-[#f0fdf4] border-[#16a34a]/60'
                   : !st.unlocked
-                  ? 'bg-slate-900/40 border-slate-800 opacity-65'
-                  : m.type === 'SIDE'
-                  ? 'bg-amber-950/20 border-amber-500/40 hover:border-amber-400'
-                  : 'bg-slate-900/80 border-slate-800 hover:border-cyan-500/50'
+                  ? 'bg-[#efe2c6] border-[#cbb28c] opacity-65'
+                  : 'bg-[#fffaf0] border-[#cfa977] hover:border-[#8b5a2b]'
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-1">
@@ -169,35 +167,35 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
                   <span
                     className={`text-[11px] font-black px-1.5 py-0.5 rounded shrink-0 ${
                       m.type === 'SIDE'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
-                        : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                        ? 'bg-[#fef3c7] text-[#92400e] border border-[#f59e0b]'
+                        : 'bg-[#e6f4ea] text-[#166534] border border-[#4ade80]'
                     }`}
                   >
                     {m.id}
                   </span>
-                  <h4 className="text-xs font-extrabold text-white truncate">{m.title}</h4>
+                  <h4 className="text-xs font-extrabold text-[#2c1810] truncate">{m.title}</h4>
                 </div>
 
                 {st.completed && rec ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 shrink-0">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#15803d] shrink-0">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {rec.score}分
                   </span>
                 ) : !st.unlocked ? (
-                  <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#8c6b48] shrink-0" />
                 ) : st.isCurrentRecommended ? (
-                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 shrink-0">
+                  <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#dc2626] text-white shrink-0">
                     當週推薦
                   </span>
                 ) : null}
               </div>
 
-              <p className="text-[11px] text-slate-400 line-clamp-1 mb-2">
+              <p className="text-[11px] text-[#6e4b2b] line-clamp-1 mb-2">
                 {ZONE_INFO[m.zone].shortName}・{m.npcName}（{m.textbookPages}）
               </p>
 
               {st.advisoryNote && !st.completed && (
-                <div className="text-[10px] text-amber-300/90 mb-1.5 flex items-center gap-1">
+                <div className="text-[10px] font-bold text-[#b45309] mb-1.5 flex items-center gap-1">
                   <Star className="w-3 h-3" />
                   <span>{st.advisoryNote}</span>
                 </div>
@@ -211,9 +209,9 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
                     soundFX.play('portal');
                     onTeleportToMission(m, false);
                   }}
-                  className="flex-1 py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 border border-slate-700 transition cursor-pointer"
+                  className="flex-1 py-1 px-2 rounded-lg bg-[#f3e3c3] hover:bg-[#e7d0a5] disabled:opacity-40 text-[#4a2e16] text-[11px] font-extrabold flex items-center justify-center gap-1 border border-[#b88b58] transition cursor-pointer"
                 >
-                  <Navigation className="w-3 h-3 text-cyan-400" />
+                  <Navigation className="w-3 h-3 text-[#8b5a2b]" />
                   <span>瞬移至現場</span>
                 </button>
                 <button
@@ -223,10 +221,10 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
                     soundFX.play('questOpen');
                     onTeleportToMission(m, true);
                   }}
-                  className={`flex-1 py-1 px-2 rounded-lg disabled:opacity-40 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 transition cursor-pointer ${
+                  className={`flex-1 py-1 px-2 rounded-lg disabled:opacity-40 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 transition cursor-pointer shadow-xs ${
                     m.type === 'SIDE'
-                      ? 'bg-amber-600 hover:bg-amber-500'
-                      : 'bg-cyan-600 hover:bg-cyan-500'
+                      ? 'bg-[#d97706] hover:bg-[#b45309]'
+                      : 'bg-[#16a34a] hover:bg-[#15803d]'
                   }`}
                 >
                   {st.completed ? (
@@ -237,7 +235,7 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
                   ) : (
                     <>
                       <Play className="w-3 h-3 fill-current" />
-                      <span>立即闖關</span>
+                      <span>承接委託</span>
                     </>
                   )}
                 </button>

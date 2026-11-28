@@ -58,18 +58,18 @@ const PlayingCardView: React.FC<{
         className={`relative w-16 h-22 sm:w-18 sm:h-24 rounded-lg overflow-hidden shadow-lg border-2 ${
           highlight
             ? 'border-amber-300 ring-2 ring-amber-400/50'
-            : 'border-slate-600 group-hover:border-cyan-400'
+            : 'border-[#b88b58] group-hover:border-[#b45309]'
         } bg-white`}
       >
         <img src={src} alt={`撲克牌 ${num}`} className="w-full h-full object-contain pixelated" />
         {!faceDown && (
-          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/90 text-white font-black text-xs border border-cyan-400/50">
+          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-[#4e2c1a] text-[#fffbeb] font-black text-xs border border-[#d9a066]">
             {num}
           </span>
         )}
       </div>
       {badge && (
-        <span className="mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-cyan-300 border border-slate-700">
+        <span className="mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#f5e3c3] text-[#4a2e16] border border-[#b88b58]">
           {badge}
         </span>
       )}
@@ -127,8 +127,8 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -137,24 +137,24 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-3">
-          <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800">
-            <div className="p-3 rounded-lg bg-sky-950/50 border border-sky-500/40">
-              <div className="font-black text-sky-300 text-sm">🚆 方案 A：臺鐵（自強號）</div>
-              <div className="text-slate-300 mt-1">耗時：4 小時 36 分鐘 ｜ 票價：824 元（省金錢成本）</div>
+          <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b]">
+            <div className="p-3 rounded-lg bg-[#eff6ff] border border-sky-500/40">
+              <div className="font-black text-[#1e40af] text-sm">🚆 方案 A：臺鐵（自強號）</div>
+              <div className="text-[#5c3d24] mt-1">耗時：4 小時 36 分鐘 ｜ 票價：824 元（省金錢成本）</div>
             </div>
-            <div className="p-3 rounded-lg bg-amber-950/50 border border-amber-500/40">
-              <div className="font-black text-amber-300 text-sm">🚄 方案 B：高鐵（標準車廂）</div>
-              <div className="text-slate-300 mt-1">耗時：1 小時 34 分鐘 ｜ 票價：1,490 元（省時間成本）</div>
+            <div className="p-3 rounded-lg bg-[#fef3c7] border border-amber-500/40">
+              <div className="font-black text-[#92400e] text-sm">🚄 方案 B：高鐵（標準車廂）</div>
+              <div className="text-[#5c3d24] mt-1">耗時：1 小時 34 分鐘 ｜ 票價：1,490 元（省時間成本）</div>
             </div>
           </div>
 
           <div className="space-y-2.5">
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>① <strong>阿顯</strong>：晚上才看衛武營音樂劇，時間充裕，希望<strong>節省車資</strong>。</span>
               <select
                 value={xianChoice}
                 onChange={(e) => setXianChoice(e.target.value)}
-                className="px-3 py-1.5 rounded bg-slate-950 border border-cyan-400 text-white font-bold"
+                className="px-3 py-1.5 rounded bg-[#fffdf8] border border-[#b45309] text-[#2c1810] font-bold"
               >
                 <option value="">-- 為阿顯選擇 --</option>
                 <option value="tra">臺鐵自強號（轉租機車）</option>
@@ -162,12 +162,12 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               </select>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span>② <strong>星兒</strong>：中午要先跟高雄朋友聚餐、下午看展，必須<strong>節省時間</strong>。</span>
               <select
                 value={xingChoice}
                 onChange={(e) => setXingChoice(e.target.value)}
-                className="px-3 py-1.5 rounded bg-slate-950 border border-amber-400 text-white font-bold"
+                className="px-3 py-1.5 rounded bg-[#fffdf8] border border-amber-400 text-[#2c1810] font-bold"
               >
                 <option value="">-- 為星兒選擇 --</option>
                 <option value="tra">臺鐵自強號（轉租機車）</option>
@@ -179,28 +179,28 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <button
             type="button"
             onClick={handleStage1}
-            className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
           >
             下一步：修補臺鐵訂票演算法流程圖 ➔
           </button>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="p-4 rounded-xl bg-slate-900 border border-cyan-500/40 space-y-2.5">
-            <div className="font-extrabold text-cyan-300">📐 搭乘臺鐵流程圖修補（課本 p.184 圖 6-2）：</div>
+          <div className="p-4 rounded-xl bg-[#fffaf0] border border-[#b88b58] space-y-2.5">
+            <div className="font-extrabold text-[#7c2d12]">📐 搭乘臺鐵流程圖修補（課本 p.184 圖 6-2）：</div>
             <div className="flex flex-col items-center gap-2 text-center">
-              <div className="px-5 py-1 rounded-full bg-slate-800 border border-slate-500 font-bold">開始</div>
+              <div className="px-5 py-1 rounded-full bg-[#efe0c2] border border-[#a87544] font-bold">開始</div>
               <div>⬇</div>
-              <div className="px-5 py-1.5 rounded bg-sky-900/70 border border-sky-400 font-bold text-sky-100">
+              <div className="px-5 py-1.5 rounded bg-[#dbeafe] border border-sky-400 font-bold text-[#1e3a8a]">
                 處理矩形：選擇臺鐵班次
               </div>
               <div>⬇</div>
-              <div className="p-2.5 rounded-xl bg-amber-950/70 border-2 border-amber-400 flex flex-col sm:flex-row items-center gap-2">
-                <span className="font-extrabold text-amber-300">◆ 菱形判斷框：</span>
+              <div className="p-2.5 rounded-xl bg-[#fef3c7] border-2 border-amber-400 flex flex-col sm:flex-row items-center gap-2">
+                <span className="font-extrabold text-[#92400e]">◆ 菱形判斷框：</span>
                 <select
                   value={diamondText}
                   onChange={(e) => setDiamondText(e.target.value)}
-                  className="px-2.5 py-1 rounded bg-slate-950 border border-amber-300 text-white font-bold"
+                  className="px-2.5 py-1 rounded bg-[#fffdf8] border border-amber-300 text-[#2c1810] font-bold"
                 >
                   <option value="">-- 選擇菱形條件 --</option>
                   <option value="ticketOk">車票訂購成功？</option>
@@ -209,12 +209,12 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3 w-full max-w-xl mt-1">
-                <div className="p-2.5 rounded-lg bg-rose-950/40 border border-rose-500/40">
-                  <div className="font-bold text-rose-300 mb-1">【否（車票售完）】箭頭應拉回哪裡？</div>
+                <div className="p-2.5 rounded-lg bg-[#fee2e2]/80 border border-rose-500/40">
+                  <div className="font-bold text-[#991b1b] mb-1">【否（車票售完）】箭頭應拉回哪裡？</div>
                   <select
                     value={noBranchTarget}
                     onChange={(e) => setNoBranchTarget(e.target.value)}
-                    className="w-full px-2 py-1 rounded bg-slate-950 border border-rose-400 text-white font-bold"
+                    className="w-full px-2 py-1 rounded bg-[#fffdf8] border border-rose-400 text-[#2c1810] font-bold"
                   >
                     <option value="">-- 選擇箭頭指向 --</option>
                     <option value="end">直接跳到「結束」放棄搭車</option>
@@ -222,12 +222,12 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   </select>
                 </div>
 
-                <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/40">
-                  <div className="font-bold text-emerald-300 mb-1">【是】往下執行的處理步驟：</div>
+                <div className="p-2.5 rounded-lg bg-[#e6f4ea] border border-emerald-500/40">
+                  <div className="font-bold text-[#166534] mb-1">【是】往下執行的處理步驟：</div>
                   <select
                     value={yesStep}
                     onChange={(e) => setYesStep(e.target.value)}
-                    className="w-full px-2 py-1 rounded bg-slate-950 border border-emerald-400 text-white font-bold"
+                    className="w-full px-2 py-1 rounded bg-[#fffdf8] border border-emerald-400 text-[#2c1810] font-bold"
                   >
                     <option value="">-- 選擇步驟 --</option>
                     <option value="pickup">領取車票 ➔ 搭車 ➔ 結束</option>
@@ -250,7 +250,7 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <button
               type="button"
               onClick={() => onComplete({ score: calcScore(), wrongTags })}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
             >
               ✅ 完成 M13 演算法入門任務
             </button>
@@ -313,14 +313,14 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-lg border border-amber-500/30">
-        <span className="font-extrabold text-amber-300">
+      <div className="flex items-center justify-between bg-[#fffaf0] px-3 py-2 rounded-lg border border-amber-500/30">
+        <span className="font-extrabold text-[#92400e]">
           🃏 雙清單【選擇排序法】操作台（目前進度：第 {Math.min(5, sortedList.length + 1)} / 5 回合）
         </span>
         <button
           type="button"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-slate-300 hover:text-white px-2 py-0.5 rounded bg-slate-800 cursor-pointer"
+          className="inline-flex items-center gap-1 text-[#5c3d24] hover:text-[#2c1810] px-2 py-0.5 rounded bg-[#efe0c2] cursor-pointer"
         >
           <RotateCcw className="w-3 h-3" /> 重新洗牌
         </button>
@@ -330,8 +330,8 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -340,14 +340,14 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       <div className="grid md:grid-cols-2 gap-4">
         {/* Raw List */}
-        <div className="p-4 rounded-2xl bg-emerald-950/35 border-2 border-emerald-600/40">
-          <div className="font-extrabold text-emerald-300 mb-2 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-[#eef7f0] border-2 border-emerald-600/40">
+          <div className="font-extrabold text-[#166534] mb-2 flex items-center justify-between">
             <span>📋 清單 1：【原始資料】（點擊挑出最小牌）</span>
-            <span className="font-mono text-slate-300">長度: {rawList.length}</span>
+            <span className="font-mono text-[#5c3d24]">長度: {rawList.length}</span>
           </div>
           <div className="min-h-[120px] flex flex-wrap items-center gap-3">
             {rawList.length === 0 ? (
-              <div className="text-slate-400 italic">（原始資料已全部取出清空 `[]`）</div>
+              <div className="text-[#7a5638] italic">（原始資料已全部取出清空 `[]`）</div>
             ) : (
               rawList.map((num, i) => (
                 <PlayingCardView
@@ -362,14 +362,14 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
 
         {/* Sorted List */}
-        <div className="p-4 rounded-2xl bg-slate-900 border-2 border-cyan-500/40">
-          <div className="font-extrabold text-cyan-300 mb-2 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-[#fffaf0] border-2 border-[#b88b58]">
+          <div className="font-extrabold text-[#7c2d12] mb-2 flex items-center justify-between">
             <span>🏆 清單 2：【已排序資料】（每次加在最後一項）</span>
-            <span className="font-mono text-slate-300">長度: {sortedList.length}</span>
+            <span className="font-mono text-[#5c3d24]">長度: {sortedList.length}</span>
           </div>
           <div className="min-h-[120px] flex flex-wrap items-center gap-3">
             {sortedList.length === 0 ? (
-              <div className="text-slate-500 italic">（尚無卡牌，請從左側挑出最小值）</div>
+              <div className="text-[#8c6b48] italic">（尚無卡牌，請從左側挑出最小值）</div>
             ) : (
               sortedList.map((num, i) => (
                 <PlayingCardView key={`s-${num}-${i}`} num={num} highlight badge={`第 ${i + 1} 項`} />
@@ -380,7 +380,7 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       </div>
 
       {history.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-[11px] text-slate-300">
+        <div className="p-2.5 rounded-xl bg-[#fffdf8] border border-[#dec39b] space-y-1 font-mono text-[11px] text-[#5c3d24]">
           {history.map((line) => (
             <div key={line}>{line}</div>
           ))}
@@ -460,19 +460,19 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="p-2.5 rounded-lg bg-slate-900 border border-amber-500/30 flex items-center justify-between">
-        <span className="font-extrabold text-amber-300">
+      <div className="p-2.5 rounded-lg bg-[#fffaf0] border border-amber-500/30 flex items-center justify-between">
+        <span className="font-extrabold text-[#92400e]">
           🃏 雙清單【插入排序法】：每回合固定取出「原始資料第 1 項」，點擊右側正確的【➕插入點】！
         </span>
-        <span className="text-cyan-300 font-mono">回合 {Math.min(5, sortedList.length + 1)}/5</span>
+        <span className="text-[#7c2d12] font-mono">回合 {Math.min(5, sortedList.length + 1)}/5</span>
       </div>
 
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -480,8 +480,8 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       )}
 
       <div className="grid md:grid-cols-12 gap-4">
-        <div className="md:col-span-5 p-3.5 rounded-2xl bg-slate-900 border border-slate-700">
-          <div className="font-extrabold text-slate-200 mb-2">
+        <div className="md:col-span-5 p-3.5 rounded-2xl bg-[#fffaf0] border border-[#cfa977]">
+          <div className="font-extrabold text-[#3b2314] mb-2">
             📦 清單 1：【原始資料】（固定取第 1 項）
           </div>
           <div className="flex flex-wrap items-center gap-2.5 min-h-[115px]">
@@ -493,12 +493,12 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 badge={idx === 0 ? '👈 本回取出' : `第 ${idx + 1} 項`}
               />
             ))}
-            {rawList.length === 0 && <span className="text-slate-500 italic">已全部取出 `[]`</span>}
+            {rawList.length === 0 && <span className="text-[#8c6b48] italic">已全部取出 `[]`</span>}
           </div>
         </div>
 
-        <div className="md:col-span-7 p-3.5 rounded-2xl bg-emerald-950/30 border-2 border-emerald-500/40">
-          <div className="font-extrabold text-emerald-300 mb-2">
+        <div className="md:col-span-7 p-3.5 rounded-2xl bg-[#eef7f0] border-2 border-emerald-500/40">
+          <div className="font-extrabold text-[#166534] mb-2">
             ✋ 清單 2：【已排序資料】（請點擊要把「{currentFirstCard ?? '-'}」插在哪個空隙）
           </div>
           <div className="flex flex-wrap items-center gap-1.5 min-h-[115px]">
@@ -506,7 +506,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <button
                 type="button"
                 onClick={() => handleInsertAt(0)}
-                className="px-2 py-4 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-200 hover:text-slate-950 border border-dashed border-amber-400 font-extrabold text-[11px] transition cursor-pointer"
+                className="px-2 py-4 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-[#78350f] hover:text-slate-950 border border-dashed border-amber-400 font-extrabold text-[11px] transition cursor-pointer"
               >
                 ➕ 插在最前
               </button>
@@ -519,7 +519,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <button
                     type="button"
                     onClick={() => handleInsertAt(idx + 1)}
-                    className="px-2 py-4 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-200 hover:text-slate-950 border border-dashed border-amber-400 font-extrabold text-[11px] transition cursor-pointer"
+                    className="px-2 py-4 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-[#78350f] hover:text-slate-950 border border-dashed border-amber-400 font-extrabold text-[11px] transition cursor-pointer"
                   >
                     ➕ 插此處
                   </button>
@@ -531,7 +531,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       </div>
 
       {history.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-[11px] text-slate-300">
+        <div className="p-2.5 rounded-xl bg-[#fffdf8] border border-[#dec39b] space-y-1 font-mono text-[11px] text-[#5c3d24]">
           {history.map((line) => (
             <div key={line}>{line}</div>
           ))}
@@ -542,7 +542,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           <CheckCircle2 className="w-4 h-4 inline mr-1.5" />
           完成 M15 插入排序法實戰！
@@ -593,8 +593,8 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`md:col-span-2 p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -602,7 +602,7 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       )}
 
       {/* Subprogram: 找出最小值位置 (p.198) */}
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-pink-500/40 space-y-2">
+      <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-pink-500/40 space-y-2">
         <div className="px-2.5 py-1.5 rounded-t-xl scratch-myblock font-extrabold">
           定義 找出最小值位置（課本 p.198）
         </div>
@@ -621,7 +621,7 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div className="p-2 rounded scratch-control space-y-1.5">
           <div className="font-bold">重複 ( 清單 [原始資料] 的長度 ) 次</div>
           <div className="p-2 rounded scratch-operator space-y-1">
-            <div className="font-bold text-white">如果：</div>
+            <div className="font-bold text-[#2c1810]">如果：</div>
             <select
               value={cmpOp}
               onChange={(e) => setCmpOp(e.target.value)}
@@ -640,14 +640,14 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       </div>
 
       {/* Main Script (p.201) */}
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-amber-500/40 flex flex-col justify-between space-y-2">
+      <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-amber-500/40 flex flex-col justify-between space-y-2">
         <div className="space-y-2">
           <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
             當角色被點擊（主程式，課本 p.201）
           </div>
 
-          <div className="p-2 rounded border-2 border-dashed border-cyan-400 bg-cyan-950/30">
-            <div className="text-[11px] text-cyan-300 font-bold mb-1">虛線框初始化積木：</div>
+          <div className="p-2 rounded border-2 border-dashed border-[#b45309] bg-[#fef3c7]/60">
+            <div className="text-[11px] text-[#7c2d12] font-bold mb-1">虛線框初始化積木：</div>
             <select
               value={clearSorted}
               onChange={(e) => setClearSorted(e.target.value)}
@@ -690,7 +690,7 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <button
             type="button"
             onClick={() => onComplete({ score: calcScore(), wrongTags })}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
           >
             ✅ 完成 M16 機房積木拆解
           </button>
@@ -767,26 +767,26 @@ const M17Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 flex items-center justify-between">
-        <span className="font-extrabold text-amber-300 text-sm">
+      <div className="p-3 rounded-xl bg-[#fffaf0] border border-amber-500/40 flex items-center justify-between">
+        <span className="font-extrabold text-[#92400e] text-sm">
           🎁 第 {phase} / 2 輪實測：在未排序紙牌 `[8, 5, 10, 1, 7]` 搜尋目標數字【{target}】
         </span>
-        <span className="text-cyan-300 font-mono">已比對次數：{flippedCount} 次</span>
+        <span className="text-[#7c2d12] font-mono">已比對次數：{flippedCount} 次</span>
       </div>
 
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-700 flex flex-wrap items-center justify-center gap-4">
+      <div className="p-4 rounded-2xl bg-[#fffaf0] border border-[#cfa977] flex flex-wrap items-center justify-center gap-4">
         {deck.map((val, idx) => {
           const isOpen = idx < flippedCount;
           return (
@@ -823,7 +823,7 @@ const M17Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M17 循序搜尋法實測
         </button>
@@ -901,8 +901,8 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="p-3 rounded-xl bg-slate-900 border border-cyan-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <label className="inline-flex items-center gap-2 font-extrabold text-amber-300 cursor-pointer">
+      <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#b88b58] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <label className="inline-flex items-center gap-2 font-extrabold text-[#92400e] cursor-pointer">
           <input
             type="checkbox"
             checked={checkedSorted}
@@ -914,7 +914,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           />
           <span>① 勾選前提：確認數列已完成「由小到大排序」</span>
         </label>
-        <div className="font-mono text-cyan-300 font-bold">
+        <div className="font-mono text-[#7c2d12] font-bold">
           搜尋目標：【67】｜ 目前搜尋範圍：位置 [{low} ～ {high}]
         </div>
       </div>
@@ -923,8 +923,8 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -932,11 +932,11 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       )}
 
       {/* 13-Cell 1-Based Radar Grid */}
-      <div className="p-3.5 rounded-2xl bg-slate-950 border-2 border-cyan-500/30">
-        <div className="text-[11px] text-slate-300 mb-2.5 flex items-center gap-1.5">
-          <Radar className="w-4 h-4 text-cyan-400" />
+      <div className="p-3.5 rounded-2xl bg-[#fffdf8] border-2 border-[#cfa977]">
+        <div className="text-[11px] text-[#5c3d24] mb-2.5 flex items-center gap-1.5">
+          <Radar className="w-4 h-4 text-[#b45309]" />
           <span>
-            ② 請心算 <code className="text-amber-300">二分位置 = ⌊({low} + {high}) ÷ 2⌋</code>（小數無條件捨去），直接點擊下方對應位置格：
+            ② 請心算 <code className="text-[#92400e]">二分位置 = ⌊({low} + {high}) ÷ 2⌋</code>（小數無條件捨去），直接點擊下方對應位置格：
           </span>
         </div>
 
@@ -955,11 +955,11 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   isTargetFound
                     ? 'bg-emerald-600 border-emerald-200 text-white scale-105 shadow-lg'
                     : inRange
-                    ? 'bg-cyan-950/80 hover:bg-cyan-700 border-cyan-400 text-white cursor-pointer'
-                    : 'bg-slate-900/40 border-slate-800 text-slate-600 opacity-35 cursor-not-allowed'
+                    ? 'bg-[#fff8e7] hover:bg-[#fde68a] border-2 border-[#b45309] text-[#2c1810] cursor-pointer'
+                    : 'bg-[#eadbc0]/60 border-[#cbb28c] text-[#9c8265] opacity-35 cursor-not-allowed'
                 }`}
               >
-                <div className="text-[10px] font-mono text-cyan-300">#{idx1}</div>
+                <div className="text-[10px] font-mono text-[#7c2d12]">#{idx1}</div>
                 <div className="text-sm font-black mt-0.5">{val}</div>
               </button>
             );
@@ -968,7 +968,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       </div>
 
       {logs.length > 0 && (
-        <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono text-[11px] text-slate-300 space-y-1">
+        <div className="p-2.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] font-mono text-[11px] text-[#5c3d24] space-y-1">
           {logs.map((l) => (
             <div key={l}>{l}</div>
           ))}
@@ -979,7 +979,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M18 二元搜尋雷達實戰
         </button>
@@ -1027,15 +1027,15 @@ const M19Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="p-4 rounded-xl bg-slate-900 border border-cyan-500/40 space-y-2">
+      <div className="p-4 rounded-xl bg-[#fffaf0] border border-[#b88b58] space-y-2">
         <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
           當 🚩 被點擊（50 筆未排序資料循序搜尋，課本 p.219–220）
         </div>
@@ -1106,7 +1106,7 @@ const M19Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={handleCompile}
-          className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
         >
           修復並執行 50 筆資料搜尋終端機
         </button>
@@ -1114,7 +1114,7 @@ const M19Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M19 搜尋終端機任務
         </button>
@@ -1193,10 +1193,10 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             key={item.w}
             className={`p-2 rounded-xl text-center font-extrabold border ${
               wave === item.w
-                ? 'bg-purple-900/70 border-purple-300 text-white'
+                ? 'bg-[#fef3c7] border-[#d97706] text-[#2c1810]'
                 : wave > item.w || victory
-                ? 'bg-emerald-950/60 border-emerald-400 text-emerald-300'
-                : 'bg-slate-900 border-slate-800 text-slate-500'
+                ? 'bg-[#dcfce7] border-emerald-400 text-[#166534]'
+                : 'bg-[#fffaf0] border-[#dec39b] text-[#8c6b48]'
             }`}
           >
             {wave > item.w || victory ? '✅ ' : ''}
@@ -1209,8 +1209,8 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -1218,16 +1218,16 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       )}
 
       {wave === 1 && (
-        <div className="p-4 rounded-2xl bg-slate-900 border border-cyan-500/40 space-y-3">
-          <div className="font-extrabold text-cyan-300 text-sm">⚡ 第一戰：啟動模組化與參數防禦矩陣</div>
+        <div className="p-4 rounded-2xl bg-[#fffaf0] border border-[#b88b58] space-y-3">
+          <div className="font-extrabold text-[#7c2d12] text-sm">⚡ 第一戰：啟動模組化與參數防禦矩陣</div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               1. 防禦罩需要連續繪製邊長 40、80、120、160 的四層能量方框，哪種程式設計最精簡好維護？
             </label>
             <select
               value={w1Param}
               onChange={(e) => setW1Param(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-cyan-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#b45309] text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇 --</option>
               <option value="fourSubs">分別建立四個無參數副程式（方框40～方框160）</option>
@@ -1235,13 +1235,13 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             </select>
           </div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               2. 防禦開關參數只有 `true`（開啟）與 `false`（關閉）兩種狀態，電腦使用最小記憶體儲存的型態稱為？
             </label>
             <select
               value={w1Bool}
               onChange={(e) => setW1Bool(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-cyan-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#b45309] text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇 --</option>
               <option value="string">字串（String）</option>
@@ -1252,7 +1252,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
           <button
             type="button"
             onClick={checkWave1}
-            className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
           >
             啟動第一道防線 ➔
           </button>
@@ -1260,16 +1260,16 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       )}
 
       {wave === 2 && (
-        <div className="p-4 rounded-2xl bg-slate-900 border border-emerald-500/40 space-y-3">
-          <div className="font-extrabold text-emerald-300 text-sm">🛡️ 第二戰：攔截資訊失序與網路霸凌攻擊</div>
+        <div className="p-4 rounded-2xl bg-[#fffaf0] border border-emerald-500/40 space-y-3">
+          <div className="font-extrabold text-[#166534] text-sm">🛡️ 第二戰：攔截資訊失序與網路霸凌攻擊</div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               1. 攻擊者拿「確有其事的小誤會（部分事實）」卻懷著惡意大肆誇大渲染公審傷害他人，屬於哪類資訊失序？
             </label>
             <select
               value={w2Dis}
               onChange={(e) => setW2Dis(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-emerald-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-emerald-400 text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇 --</option>
               <option value="mis">錯誤資訊 (mis-information)</option>
@@ -1278,13 +1278,13 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             </select>
           </div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               2. 意圖散布於眾，私下傳訊捏造「某同學偷竊作弊」之具體事實毀損名譽，觸犯刑法何罪？
             </label>
             <select
               value={w2Defame}
               onChange={(e) => setW2Defame(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-emerald-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-emerald-400 text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇 --</option>
               <option value="defame">誹謗罪（刑法第 310 條，不以公開狀態為必要）</option>
@@ -1292,14 +1292,14 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             </select>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-200">3. 遭遇校園霸凌除截圖存證告知師長外，可撥打教育部 24 小時專線：</span>
+            <span className="text-[#3b2314]">3. 遭遇校園霸凌除截圖存證告知師長外，可撥打教育部 24 小時專線：</span>
             <input
               type="text"
               maxLength={4}
               value={w2Phone}
               onChange={(e) => setW2Phone(e.target.value)}
               placeholder="4碼專線"
-              className="w-28 px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-400 text-center font-black text-white"
+              className="w-28 px-3 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-center font-black text-[#2c1810]"
             />
           </div>
           <button
@@ -1313,16 +1313,16 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       )}
 
       {wave === 3 && (
-        <div className="p-4 rounded-2xl bg-slate-900 border border-purple-500/50 space-y-3">
-          <div className="font-extrabold text-purple-300 text-sm">🎯 最終戰：演算法排序與折半雷達掃除核心病毒</div>
+        <div className="p-4 rounded-2xl bg-[#fffaf0] border border-[#8b5a2b] space-y-3">
+          <div className="font-extrabold text-[#6b21a8] text-sm">🎯 最終戰：演算法排序與折半雷達掃除核心病毒</div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               1. 病毒原始數列 `[9, 3, 12, 5]` 經過第 1 回合後，變為 `原始資料 [9, 12, 5]`、`已排序資料 [3]`，這是哪種排序法？
             </label>
             <select
               value={w3SortType}
               onChange={(e) => setW3SortType(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-purple-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#8b5a2b] text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇 --</option>
               <option value="selection">選擇排序法（挑出最小元素 3 移至已排序尾端）</option>
@@ -1330,13 +1330,13 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             </select>
           </div>
           <div>
-            <label className="block text-slate-200 mb-1">
+            <label className="block text-[#3b2314] mb-1">
               2. 將 8 筆特徵碼排序為 `[11, 24, 35, 48, 59, 63, 77, 90]`（位置 1～8），以二元搜尋法找 `63`，第 1 回合的「二分位置」應取第幾項？
             </label>
             <select
               value={w3BinMid}
               onChange={(e) => setW3BinMid(e.target.value)}
-              className="w-full p-2 rounded-lg bg-slate-950 border border-purple-400 text-white font-bold"
+              className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#8b5a2b] text-[#2c1810] font-bold"
             >
               <option value="">-- 計算 ⌊(1 + 8) ÷ 2⌋ --</option>
               <option value="4">第 4 項（(1+8)÷2 = 4.5 無條件捨去取 4，值為 48）</option>
@@ -1348,7 +1348,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             <button
               type="button"
               onClick={checkWave3}
-              className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#8b5a2b] hover:bg-[#6b3e26] text-white font-extrabold cursor-pointer"
             >
               ⚡ 發射演算法光束淨化真相核心！
             </button>
@@ -1356,7 +1356,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
             <button
               type="button"
               onClick={() => onComplete({ score: calcScore(), wrongTags })}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-500 via-pink-500 to-amber-500 text-white font-black text-sm shadow-xl cursor-pointer"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-[#b45309] via-[#d97706] to-[#16a34a] text-white font-black text-sm shadow-xl cursor-pointer"
             >
               🏆 守護真相核心成功！領取期末總驗收證書（M20）
             </button>
@@ -1426,8 +1426,8 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -1436,17 +1436,17 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-3">
-          <div className="font-extrabold text-amber-300">
+          <div className="font-extrabold text-[#92400e]">
             🕵️ 第一關：已知初始數列皆為 `[8, 5, 10, 1, 7]`，請由「第 2 回合結束快照」逆推是哪一種排序法：
           </div>
-          <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
             <div>
               <strong>快照 A（第 2 回合後）</strong>：`原始資料 [10, 1, 7]` ｜ `已排序資料 [5, 8]`
             </div>
             <select
               value={snapA}
               onChange={(e) => setSnapA(e.target.value)}
-              className="w-full p-2 rounded bg-slate-950 border border-amber-400 text-white font-bold"
+              className="w-full p-2 rounded bg-[#fffdf8] border border-amber-400 text-[#2c1810] font-bold"
             >
               <option value="">-- 判斷快照 A --</option>
               <option value="selection">選擇排序法</option>
@@ -1454,14 +1454,14 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </select>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+          <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
             <div>
               <strong>快照 B（第 2 回合後）</strong>：`原始資料 [8, 10, 7]` ｜ `已排序資料 [1, 5]`
             </div>
             <select
               value={snapB}
               onChange={(e) => setSnapB(e.target.value)}
-              className="w-full p-2 rounded bg-slate-950 border border-amber-400 text-white font-bold"
+              className="w-full p-2 rounded bg-[#fffdf8] border border-amber-400 text-[#2c1810] font-bold"
             >
               <option value="">-- 判斷快照 B --</option>
               <option value="selection">選擇排序法</option>
@@ -1479,11 +1479,11 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="p-2.5 rounded-lg bg-slate-900 border border-amber-500/40 flex items-center justify-between">
-            <span className="font-extrabold text-amber-300">
+          <div className="p-2.5 rounded-lg bg-[#fffaf0] border border-amber-500/40 flex items-center justify-between">
+            <span className="font-extrabold text-[#92400e]">
               🎯 搜尋不存在目標：【40】｜ 點擊每回合二分位置 `⌊({low}+{high})÷2⌋`
             </span>
-            <span className="font-mono text-cyan-300">範圍 [{low}..{high}]</span>
+            <span className="font-mono text-[#7c2d12]">範圍 [{low}..{high}]</span>
           </div>
 
           <div className="grid grid-cols-7 sm:grid-cols-13 gap-1.5">
@@ -1498,11 +1498,11 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   onClick={() => handleClickCell40(idx1)}
                   className={`p-2 rounded-xl border text-center ${
                     active
-                      ? 'bg-amber-950/70 hover:bg-amber-700 border-amber-400 text-white cursor-pointer'
-                      : 'bg-slate-900/40 border-slate-800 text-slate-600 opacity-35'
+                      ? 'bg-[#fff8e7] hover:bg-[#fde68a] border-2 border-[#b45309] text-[#2c1810] cursor-pointer'
+                      : 'bg-[#eadbc0]/60 border-[#cbb28c] text-[#9c8265] opacity-35'
                   }`}
                 >
-                  <div className="text-[10px] font-mono text-amber-300">#{idx1}</div>
+                  <div className="text-[10px] font-mono text-[#92400e]">#{idx1}</div>
                   <div className="text-sm font-black">{val}</div>
                 </button>
               );
@@ -1510,7 +1510,7 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           </div>
 
           {trace.length > 0 && (
-            <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 font-mono text-[11px] text-slate-300 space-y-0.5">
+            <div className="p-2 rounded-lg bg-[#fffdf8] border border-[#dec39b] font-mono text-[11px] text-[#5c3d24] space-y-0.5">
               {trace.map((t) => (
                 <div key={t}>{t}</div>
               ))}
@@ -1585,15 +1585,15 @@ const S05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="p-4 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2">
+      <div className="p-4 rounded-xl bg-[#fffaf0] border border-amber-500/40 space-y-2">
         <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
           Scratch 補充範例：《插入排序法》雙層迴圈（課本 p.228–229）
         </div>
@@ -1764,25 +1764,25 @@ const S06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <div
             className={`p-2.5 rounded-xl font-bold border ${
               feedback.type === 'ok'
-                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+                ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+                : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
             }`}
           >
             {feedback.text}
           </div>
         )}
 
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2.5">
-          <div className="font-extrabold text-amber-300">
+        <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-amber-500/40 space-y-2.5">
+          <div className="font-extrabold text-[#92400e]">
             📱 App Inventor 程式設計階段積木組裝（課本 p.234–235）
           </div>
 
-          <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-500/30 space-y-1">
-            <div className="font-bold text-amber-200">①【按鈕_產生數列.被點選】避免亂數重複的條件式迴圈：</div>
+          <div className="p-2.5 rounded-lg bg-[#fef3c7]/85 border border-amber-500/30 space-y-1">
+            <div className="font-bold text-[#78350f]">①【按鈕_產生數列.被點選】避免亂數重複的條件式迴圈：</div>
             <select
               value={dupCond}
               onChange={(e) => setDupCond(e.target.value)}
-              className="w-full p-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold"
+              className="w-full p-1.5 rounded bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
             >
               <option value="">-- 選擇「當滿足條件」判斷積木 --</option>
               <option value="contains">檢查清單 (全域 資料數列清單) 中是否包含指定對象 (全域 暫存數) ➔ 重抽 1～100</option>
@@ -1790,12 +1790,12 @@ const S06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </select>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-sky-950/40 border border-sky-500/30 space-y-1">
-            <div className="font-bold text-sky-200">②【按鈕_單步執行.被點選】每次手動按一下的索引變化：</div>
+          <div className="p-2.5 rounded-lg bg-[#eff6ff] border border-sky-500/30 space-y-1">
+            <div className="font-bold text-[#1e3a8a]">②【按鈕_單步執行.被點選】每次手動按一下的索引變化：</div>
             <select
               value={stepInc}
               onChange={(e) => setStepInc(e.target.value)}
-              className="w-full p-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold"
+              className="w-full p-1.5 rounded bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
             >
               <option value="">-- 選擇「搜尋的索引值」更新方式 --</option>
               <option value="plus1">設置 全域 搜尋的索引值 為 (取得 搜尋的索引值 + 1)，執行單次比對</option>
@@ -1814,17 +1814,17 @@ const S06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       </div>
 
       {/* Simulated Smartphone Screen1 (textbook p.232-233) */}
-      <div className="md:col-span-5 p-3.5 rounded-2xl bg-slate-950 border-2 border-slate-700 flex flex-col justify-between">
+      <div className="md:col-span-5 p-3.5 rounded-2xl bg-[#fffdf8] border-2 border-[#cfa977] flex flex-col justify-between">
         <div className="space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <span className="font-extrabold text-cyan-300 flex items-center gap-1">
+          <div className="flex items-center justify-between border-b border-[#dec39b] pb-1.5">
+            <span className="font-extrabold text-[#7c2d12] flex items-center gap-1">
               <Smartphone className="w-4 h-4" /> Screen1（單步搜尋器）
             </span>
-            <span className="text-[10px] text-slate-400">索引: {stepIndex}</span>
+            <span className="text-[10px] text-[#7a5638]">索引: {stepIndex}</span>
           </div>
 
           {!appReady ? (
-            <div className="py-10 text-center text-slate-400">
+            <div className="py-10 text-center text-[#7a5638]">
               請先完成左側積木組裝，即可操作模擬手機！
             </div>
           ) : (

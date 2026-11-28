@@ -114,8 +114,8 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -124,8 +124,8 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-3">
-          <div className="p-3 rounded-xl bg-slate-900 border border-emerald-500/30">
-            <div className="font-extrabold text-emerald-300 mb-2">
+          <div className="p-3 rounded-xl bg-[#fffaf0] border border-emerald-500/30">
+            <div className="font-extrabold text-[#166534] mb-2">
               ⏳ 第一階段：請依歷史先後順序（由古至今 1 ➔ 7）點擊下方展板修復傳播時光走廊：
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
@@ -136,11 +136,11 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     key={e.id}
                     className={`p-2 rounded-lg border text-[11px] ${
                       filled
-                        ? 'bg-emerald-950/60 border-emerald-400 text-emerald-100'
-                        : 'bg-slate-950 border-slate-800 text-slate-500'
+                        ? 'bg-[#dcfce7] border-emerald-400 text-[#14532d]'
+                        : 'bg-[#fffdf8] border-[#dec39b] text-[#8c6b48]'
                     }`}
                   >
-                    <div className="font-black text-cyan-300">#{i + 1} {e.year}</div>
+                    <div className="font-black text-[#7c2d12]">#{i + 1} {e.year}</div>
                     <div className="mt-0.5">{filled ? e.media : '（待放入展板）'}</div>
                   </div>
                 );
@@ -158,8 +158,8 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     onClick={() => handlePickEra(item.id)}
                     className={`px-3 py-2 rounded-xl font-bold border transition cursor-pointer ${
                       used
-                        ? 'bg-slate-900 border-slate-800 text-slate-600 opacity-40'
-                        : 'bg-slate-800 hover:bg-cyan-900/60 border-cyan-500/40 text-white'
+                        ? 'bg-[#fffaf0] border-[#dec39b] text-[#9c8265] opacity-40'
+                        : 'bg-[#efe0c2] hover:bg-[#f5e3c3] border-[#b88b58] text-[#2c1810]'
                     }`}
                   >
                     📜 {item.media}
@@ -171,14 +171,14 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="p-4 rounded-xl bg-slate-900 border border-cyan-500/40 space-y-3">
+          <div className="p-4 rounded-xl bg-[#fffaf0] border border-[#b88b58] space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-extrabold text-cyan-300">
+              <span className="font-extrabold text-[#7c2d12]">
                 🧠 第二階段：區分「媒體素養」與「資訊素養」（第 {cardIdx + 1} / {cards.length} 題）
               </span>
-              <span className="text-slate-400">課本 p.163</span>
+              <span className="text-[#7a5638]">課本 p.163</span>
             </div>
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-white leading-relaxed">
+            <div className="p-4 rounded-xl bg-[#fffdf8] border border-[#cfa977] text-sm font-bold text-[#2c1810] leading-relaxed">
               「{cards[cardIdx].text}」
             </div>
 
@@ -187,25 +187,25 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <button
                   type="button"
                   onClick={() => handleClassify('media')}
-                  className="p-3 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-400/60 text-left cursor-pointer"
+                  className="p-3 rounded-xl bg-[#f3e8ff] hover:bg-[#e9d5ff] border border-[#a855f7]/60 text-left cursor-pointer"
                 >
-                  <div className="font-extrabold text-purple-200 text-sm">📺 媒體素養 (Media Literacy)</div>
-                  <div className="text-[11px] text-slate-300 mt-0.5">解讀、評估、分析媒體立場與產製媒體內容</div>
+                  <div className="font-extrabold text-[#581c87] text-sm">📺 媒體素養 (Media Literacy)</div>
+                  <div className="text-[11px] text-[#5c3d24] mt-0.5">解讀、評估、分析媒體立場與產製媒體內容</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleClassify('info')}
-                  className="p-3 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/80 border border-cyan-400/60 text-left cursor-pointer"
+                  className="p-3 rounded-xl bg-[#f5e6c8] hover:bg-[#ebd3a7] border border-[#b45309]/60 text-left cursor-pointer"
                 >
-                  <div className="font-extrabold text-cyan-200 text-sm">🔍 資訊素養 (Information Literacy)</div>
-                  <div className="text-[11px] text-slate-300 mt-0.5">知道何時需要資訊，有效找尋、評估與利用資訊</div>
+                  <div className="font-extrabold text-[#7c2d12] text-sm">🔍 資訊素養 (Information Literacy)</div>
+                  <div className="text-[11px] text-[#5c3d24] mt-0.5">知道何時需要資訊，有效找尋、評估與利用資訊</div>
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => onComplete({ score: calcScore(), wrongTags })}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-sm cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4 inline mr-1.5" />
                 完成 M07 傳播走廊任務
@@ -287,29 +287,29 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="p-4 rounded-2xl bg-slate-900 border-2 border-cyan-500/30 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-          <span className="font-extrabold text-amber-300">
+      <div className="p-4 rounded-2xl bg-[#fffaf0] border-2 border-[#cfa977] space-y-3">
+        <div className="flex items-center justify-between border-b border-[#dec39b] pb-2">
+          <span className="font-extrabold text-[#92400e]">
             📱 社群查核平板 — 貼文案件 {idx + 1} / 3
           </span>
-          <span className="text-slate-400">{cur.author}</span>
+          <span className="text-[#7a5638]">{cur.author}</span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 leading-relaxed">
+        <div className="p-3.5 rounded-xl bg-[#fffdf8] border border-[#cfa977] text-sm text-[#2c1810] leading-relaxed">
           {cur.content}
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
-          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-            <div className="font-bold text-cyan-300 mb-1.5">步驟 ① 判定內容真偽：</div>
+          <div className="p-2.5 rounded-xl bg-[#fffdf8] border border-[#dec39b]">
+            <div className="font-bold text-[#7c2d12] mb-1.5">步驟 ① 判定內容真偽：</div>
             <div className="flex gap-1.5">
               {[
                 { id: 'false', label: '完全虛假不實' },
@@ -321,8 +321,8 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   onClick={() => setSelTruth(o.id)}
                   className={`flex-1 py-1.5 px-2 rounded-lg font-bold border cursor-pointer ${
                     selTruth === o.id
-                      ? 'bg-cyan-600 border-cyan-300 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                      ? 'bg-[#8b5a2b] border-[#5c381e] text-[#fffbeb]'
+                      : 'bg-[#fffaf0] border-[#cfa977] text-[#5c3d24]'
                   }`}
                 >
                   {o.label}
@@ -331,8 +331,8 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-            <div className="font-bold text-cyan-300 mb-1.5">步驟 ② 判定散布者有無惡意：</div>
+          <div className="p-2.5 rounded-xl bg-[#fffdf8] border border-[#dec39b]">
+            <div className="font-bold text-[#7c2d12] mb-1.5">步驟 ② 判定散布者有無惡意：</div>
             <div className="flex gap-1.5">
               {[
                 { id: 'no', label: '無惡意（誤信轉傳）' },
@@ -344,8 +344,8 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   onClick={() => setSelMalice(o.id)}
                   className={`flex-1 py-1.5 px-2 rounded-lg font-bold border cursor-pointer ${
                     selMalice === o.id
-                      ? 'bg-amber-600 border-amber-300 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                      ? 'bg-[#d97706] border-[#92400e] text-[#fffbeb]'
+                      : 'bg-[#fffaf0] border-[#cfa977] text-[#5c3d24]'
                   }`}
                 >
                   {o.label}
@@ -357,31 +357,31 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
         {!done ? (
           <div>
-            <div className="font-bold text-slate-300 mb-1.5">步驟 ③ 蓋上資訊失序分類鑑定章：</div>
+            <div className="font-bold text-[#5c3d24] mb-1.5">步驟 ③ 蓋上資訊失序分類鑑定章：</div>
             <div className="grid sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => handleStamp('mis')}
-                className="p-2.5 rounded-xl bg-sky-950/70 hover:bg-sky-900 border border-sky-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] border border-sky-400/60 text-left cursor-pointer"
               >
-                <div className="font-black text-sky-300">錯誤資訊 (Mis-info)</div>
-                <div className="text-[10px] text-slate-300">虛假 ＋ 沒有惡意</div>
+                <div className="font-black text-[#1e40af]">錯誤資訊 (Mis-info)</div>
+                <div className="text-[10px] text-[#5c3d24]">虛假 ＋ 沒有惡意</div>
               </button>
               <button
                 type="button"
                 onClick={() => handleStamp('dis')}
-                className="p-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#fee2e2] hover:bg-[#fecaca] border border-rose-400/60 text-left cursor-pointer"
               >
-                <div className="font-black text-rose-300">不實資訊 (Dis-info)</div>
-                <div className="text-[10px] text-slate-300">虛假 ＋ 懷有惡意</div>
+                <div className="font-black text-[#991b1b]">不實資訊 (Dis-info)</div>
+                <div className="text-[10px] text-[#5c3d24]">虛假 ＋ 懷有惡意</div>
               </button>
               <button
                 type="button"
                 onClick={() => handleStamp('mal')}
-                className="p-2.5 rounded-xl bg-amber-950/70 hover:bg-amber-900 border border-amber-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#fef3c7] hover:bg-[#fde68a] border border-amber-400/60 text-left cursor-pointer"
               >
-                <div className="font-black text-amber-300">惡意資訊 (Mal-info)</div>
-                <div className="text-[10px] text-slate-300">部分事實 ＋ 惡意誇大傷害</div>
+                <div className="font-black text-[#92400e]">惡意資訊 (Mal-info)</div>
+                <div className="text-[10px] text-[#5c3d24]">部分事實 ＋ 惡意誇大傷害</div>
               </button>
             </div>
           </div>
@@ -389,7 +389,7 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <button
             type="button"
             onClick={() => onComplete({ score: calcScore(), wrongTags })}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
           >
             ✅ 完成 M08 布告欄查核結算
           </button>
@@ -471,15 +471,15 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="text-[11px] text-cyan-300 bg-cyan-950/40 border border-cyan-500/30 px-3 py-2 rounded-lg">
+      <div className="text-[11px] text-[#7c2d12] bg-[#fef3c7]/80 border border-[#cfa977] px-3 py-2 rounded-lg">
         💡 先點擊「🔍 Cofacts/MyGoPen 查核」掃描課本案例真相，再為每則情境配對正確的<strong>「三不二要」</strong>行動！
       </div>
 
@@ -487,17 +487,17 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         {rumors.map((r) => {
           const isScanned = scanned.includes(r.id);
           return (
-            <div key={r.id} className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+            <div key={r.id} className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="font-bold text-slate-100">{r.msg}</div>
+                <div className="font-bold text-[#2c1810]">{r.msg}</div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleScan(r.id)}
                     className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 border cursor-pointer ${
                       isScanned
-                        ? 'bg-emerald-900/50 border-emerald-400 text-emerald-200'
-                        : 'bg-cyan-900/60 hover:bg-cyan-800 border-cyan-400 text-cyan-100'
+                        ? 'bg-[#dcfce7] border-emerald-400 text-[#14532d]'
+                        : 'bg-[#f5e3c3] hover:bg-[#ebd1a7] border-[#b45309] text-[#5c381e]'
                     }`}
                   >
                     <Search className="w-3 h-3" />
@@ -507,7 +507,7 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <select
                     value={answers[r.id] || ''}
                     onChange={(e) => setAnswers({ ...answers, [r.id]: e.target.value })}
-                    className="px-2 py-1 rounded-lg bg-slate-950 border border-amber-400/60 text-amber-200 font-extrabold"
+                    className="px-2 py-1 rounded-lg bg-[#fffdf8] border border-amber-400/60 text-[#78350f] font-extrabold"
                   >
                     <option value="">-- 三不二要 --</option>
                     <option value="不輕信">不輕信</option>
@@ -519,7 +519,7 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 </div>
               </div>
               {isScanned && (
-                <div className="p-2 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-[11px] text-emerald-200">
+                <div className="p-2 rounded-lg bg-[#e6f4ea] border border-emerald-500/30 text-[11px] text-[#14532d]">
                   {r.scanReport}
                 </div>
               )}
@@ -532,7 +532,7 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={handleCheckAll}
-          className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
         >
           送出「三不二要」闢謠行動報告
         </button>
@@ -540,7 +540,7 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M09 闢謠行動
         </button>
@@ -590,8 +590,8 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -599,12 +599,12 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       )}
 
       <div className="grid md:grid-cols-2 gap-3">
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-          <div className="font-extrabold text-cyan-300">① 現今民主國家對言論自由的規範方式為？</div>
+        <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
+          <div className="font-extrabold text-[#7c2d12]">① 現今民主國家對言論自由的規範方式為？</div>
           <select
             value={govRule}
             onChange={(e) => setGovRule(e.target.value)}
-            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
+            className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
           >
             <option value="">-- 請選擇 --</option>
             <option value="before">事前限制（發文前須送政府審查核准）</option>
@@ -613,12 +613,12 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           </select>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-          <div className="font-extrabold text-cyan-300">② 網路開放留言板在法律空間認定上屬於？</div>
+        <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
+          <div className="font-extrabold text-[#7c2d12]">② 網路開放留言板在法律空間認定上屬於？</div>
           <select
             value={netPublic}
             onChange={(e) => setNetPublic(e.target.value)}
-            className="w-full p-2 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold"
+            className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
           >
             <option value="">-- 請選擇 --</option>
             <option value="private">純私人日記空間，無法律適用</option>
@@ -627,17 +627,17 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       </div>
 
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-rose-500/30 space-y-3">
-        <div className="font-extrabold text-rose-300">⚖️ 匿名版案例法庭裁決（課本 p.171）：</div>
+      <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-rose-500/30 space-y-3">
+        <div className="font-extrabold text-[#991b1b]">⚖️ 匿名版案例法庭裁決（課本 p.171）：</div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-[#fffdf8] border border-[#dec39b]">
           <span>
             <strong>案件 A</strong>：阿強在公開校園版點名小華，連續張貼「笨蛋、垃圾」等<strong>抽象謾罵字眼</strong>侮辱人格。
           </span>
           <select
             value={case1}
             onChange={(e) => setCase1(e.target.value)}
-            className="px-2.5 py-1.5 rounded bg-slate-900 border border-rose-400 text-white font-bold shrink-0"
+            className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-rose-400 text-[#2c1810] font-bold shrink-0"
           >
             <option value="">-- 判定罪名 --</option>
             <option value="insult">公然侮辱罪</option>
@@ -646,14 +646,14 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           </select>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-[#fffdf8] border border-[#dec39b]">
           <span>
             <strong>案件 B</strong>：小杰意圖散布於眾，用私訊向十幾位同學傳述「小華昨天偷拿班費還考試作弊」之<strong>虛構具體事實</strong>毀損名譽。
           </span>
           <select
             value={case2}
             onChange={(e) => setCase2(e.target.value)}
-            className="px-2.5 py-1.5 rounded bg-slate-900 border border-rose-400 text-white font-bold shrink-0"
+            className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-rose-400 text-[#2c1810] font-bold shrink-0"
           >
             <option value="">-- 判定罪名 --</option>
             <option value="insult">公然侮辱罪</option>
@@ -667,7 +667,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={handleJudge}
-          className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
         >
           提交法治顧問裁決書
         </button>
@@ -675,7 +675,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M10 匿名版調解任務
         </button>
@@ -761,8 +761,8 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -771,19 +771,19 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-2.5">
-          <div className="font-extrabold text-amber-300">
+          <div className="font-extrabold text-[#92400e]">
             🎨 第一階段：調查小米遭霸凌事件（課本 p.174–175 漫畫案例），配對四大網路霸凌型態：
           </div>
           {bullyActs.map((b) => (
             <div
               key={b.id}
-              className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
-              <span className="text-slate-100 font-medium">{b.desc}</span>
+              <span className="text-[#2c1810] font-medium">{b.desc}</span>
               <select
                 value={typesMap[b.id] || ''}
                 onChange={(e) => setTypesMap({ ...typesMap, [b.id]: e.target.value })}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-amber-400 text-amber-200 font-bold shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-[#78350f] font-bold shrink-0"
               >
                 <option value="">-- 選擇霸凌型態 --</option>
                 <option value="image">圖像騷擾</option>
@@ -803,8 +803,8 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="p-3 rounded-xl bg-slate-900 border border-cyan-500/30 space-y-2">
-            <div className="font-extrabold text-cyan-300">
+          <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#cfa977] space-y-2">
+            <div className="font-extrabold text-[#7c2d12]">
               🛡️ 第二階段：① 點擊卡片排出正確救援順序（已選 {chosenSop.length}/4）：
             </div>
             <div className="grid sm:grid-cols-2 gap-2">
@@ -819,8 +819,8 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     onClick={() => handlePickSop(s.id)}
                     className={`p-2.5 rounded-xl border text-left font-bold cursor-pointer ${
                       picked
-                        ? 'bg-emerald-950/50 border-emerald-400 text-emerald-200'
-                        : 'bg-slate-950 border-slate-700 hover:border-cyan-400 text-white'
+                        ? 'bg-[#dcfce7] border-emerald-400 text-[#14532d]'
+                        : 'bg-[#fffdf8] border-[#cfa977] hover:border-[#b45309] text-[#2c1810]'
                     }`}
                   >
                     {picked ? `✅ 步驟 ${order + 1}：` : '👉 '} {s.text}
@@ -830,12 +830,12 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-900 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <PhoneCall className="w-5 h-5 text-amber-400 shrink-0" />
               <div>
-                <div className="font-extrabold text-amber-300">② 輸入教育部防制校園霸凌 24 小時免付費專線：</div>
-                <div className="text-[11px] text-slate-400">四碼數字專線（課本 p.176 小知識）</div>
+                <div className="font-extrabold text-[#92400e]">② 輸入教育部防制校園霸凌 24 小時免付費專線：</div>
+                <div className="text-[11px] text-[#7a5638]">四碼數字專線（課本 p.176 小知識）</div>
               </div>
             </div>
             <input
@@ -844,7 +844,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               value={hotline}
               onChange={(e) => setHotline(e.target.value)}
               placeholder="輸入 4 碼專線"
-              className="w-36 px-3 py-2 rounded-xl bg-slate-950 border-2 border-amber-400 text-center text-base font-black tracking-widest text-white"
+              className="w-36 px-3 py-2 rounded-xl bg-[#fffdf8] border-2 border-amber-400 text-center text-base font-black tracking-widest text-[#2c1810]"
             />
           </div>
 
@@ -860,7 +860,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <button
               type="button"
               onClick={() => onComplete({ score: calcScore(), wrongTags })}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
             >
               ✅ 完成 M11 輔導室救援任務
             </button>
@@ -904,23 +904,23 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-teal-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#5b8a72] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <span className="font-extrabold text-teal-300">📊 心理學風險警戒標準（課本 p.178）：</span>
-          <span className="text-slate-200 ml-1">平均每週上網超過幾小時即具較高網路沉迷風險？</span>
+          <span className="font-extrabold text-[#166534]">📊 心理學風險警戒標準（課本 p.178）：</span>
+          <span className="text-[#3b2314] ml-1">平均每週上網超過幾小時即具較高網路沉迷風險？</span>
         </div>
         <select
           value={limitHours}
           onChange={(e) => setLimitHours(e.target.value)}
-          className="px-3 py-1.5 rounded-lg bg-slate-950 border border-teal-400 text-white font-extrabold"
+          className="px-3 py-1.5 rounded-lg bg-[#fffdf8] border border-[#5b8a72] text-[#2c1810] font-extrabold"
         >
           <option value="">-- 選擇時數 --</option>
           <option value="14">每週 14 小時</option>
@@ -930,8 +930,8 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </select>
       </div>
 
-      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
-        <div className="font-extrabold text-cyan-300">
+      <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2.5">
+        <div className="font-extrabold text-[#7c2d12]">
           🏥 依臺北市衛生局「網路使用習慣量表」三等級（正常／預警／危險）進行分級診斷：
         </div>
 
@@ -957,16 +957,16 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         ].map((st) => (
           <div
             key={st.name}
-            className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            className="p-2.5 rounded-lg bg-[#fffdf8] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
           >
             <div>
-              <span className="font-extrabold text-white">{st.name}：</span>
-              <span className="text-slate-300">{st.detail}</span>
+              <span className="font-extrabold text-[#2c1810]">{st.name}：</span>
+              <span className="text-[#5c3d24]">{st.detail}</span>
             </div>
             <select
               value={st.val}
               onChange={(e) => st.setVal(e.target.value)}
-              className="px-2.5 py-1.5 rounded bg-slate-900 border border-cyan-500/50 text-white font-bold shrink-0"
+              className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-[#b88b58] text-[#2c1810] font-bold shrink-0"
             >
               <option value="">-- 量表分級 --</option>
               <option value="normal">1. 正常（上網行為正常）</option>
@@ -981,7 +981,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={handleCheck}
-          className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold cursor-pointer"
         >
           開立健康上網檢測處方
         </button>
@@ -989,7 +989,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <button
           type="button"
           onClick={() => onComplete({ score: calcScore(), wrongTags })}
-          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-sm cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#16a34a] to-[#15803d] text-white font-extrabold text-sm cursor-pointer"
         >
           ✅ 完成 M12 健康中心任務
         </button>
@@ -1036,8 +1036,8 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -1048,13 +1048,13 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         {cases.map((c) => (
           <div
             key={c.id}
-            className="p-2.5 rounded-xl bg-slate-900 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            className="p-2.5 rounded-xl bg-[#fffaf0] border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
           >
-            <span className="text-slate-100 font-medium">{c.act}</span>
+            <span className="text-[#2c1810] font-medium">{c.act}</span>
             <select
               value={ans[c.id] || ''}
               onChange={(e) => setAns({ ...ans, [c.id]: e.target.value })}
-              className="px-2 py-1.5 rounded-lg bg-slate-950 border border-amber-400 text-amber-200 font-bold shrink-0"
+              className="px-2 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-[#78350f] font-bold shrink-0"
             >
               <option value="">-- 選擇對應法律責任 --</option>
               <option value="pdpa">個人資料保護法、刑法妨害秘密罪</option>
@@ -1155,8 +1155,8 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div
           className={`p-2.5 rounded-xl font-bold border ${
             feedback.type === 'ok'
-              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
-              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
           }`}
         >
           {feedback.text}
@@ -1165,17 +1165,17 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-2.5">
-          <div className="font-extrabold text-amber-300">🤖 第一階段：配對課本「AI 探照燈」AIGC 工具特色（p.180–181）</div>
+          <div className="font-extrabold text-[#92400e]">🤖 第一階段：配對課本「AI 探照燈」AIGC 工具特色（p.180–181）</div>
           {tools.map((t) => (
             <div
               key={t.id}
-              className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-2.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
-              <span className="text-slate-100">{t.desc}</span>
+              <span className="text-[#2c1810]">{t.desc}</span>
               <select
                 value={toolAns[t.id] || ''}
                 onChange={(e) => setToolAns({ ...toolAns, [t.id]: e.target.value })}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-purple-400 text-purple-200 font-extrabold shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-[#fffdf8] border border-[#8b5a2b] text-[#581c87] font-extrabold shrink-0"
               >
                 <option value="">-- 選擇 AIGC 工具 --</option>
                 <option value="bing">Bing Image Creator</option>
@@ -1189,14 +1189,14 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <button
             type="button"
             onClick={handleStage1}
-            className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#8b5a2b] hover:bg-[#6b3e26] text-white font-extrabold cursor-pointer"
           >
             下一步：實戰審查 AI 生成文章幻覺 ➔
           </button>
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="font-extrabold text-purple-300">
+          <div className="font-extrabold text-[#6b21a8]">
             🔍 第二階段：以下為 AI 自動生成的校刊草稿，請點擊標記出其中 <strong>2 句錯誤／幻覺內容</strong>：
           </div>
           <div className="space-y-2">
@@ -1209,8 +1209,8 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   onClick={() => toggleFlag(s.id)}
                   className={`w-full text-left p-3 rounded-xl border font-bold transition cursor-pointer ${
                     isSel
-                      ? 'bg-rose-950/70 border-rose-400 text-rose-100'
-                      : 'bg-slate-900 border-slate-700 hover:border-slate-500 text-slate-200'
+                      ? 'bg-[#fee2e2] border-rose-400 text-[#7f1d1d]'
+                      : 'bg-[#fffaf0] border-[#cfa977] hover:border-[#8b5a2b] text-[#3b2314]'
                   }`}
                 >
                   {isSel ? '🚩 [已標記為 AI 錯誤] ' : `段落 ${idx + 1}：`} {s.text}

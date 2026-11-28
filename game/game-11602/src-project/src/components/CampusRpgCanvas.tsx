@@ -22,7 +22,6 @@ const TILE_PX = 48; // 16px * 3x crisp pixel scale
 const CANVAS_W = 24 * TILE_PX; // 1152
 const CANVAS_H = 15 * TILE_PX; // 720
 
-// Character column mapping on urban/tilemap_packed.png (cols 23..26)
 const DIR_TO_COL: Record<Direction, number> = {
   left: 23,
   down: 24,
@@ -75,7 +74,6 @@ function findShortestPath(
       if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
       const key = `${nx},${ny}`;
       if (visited.has(key)) continue;
-      // Allow stepping onto goal if not blocked, otherwise check blocked
       if (blocked.has(key)) continue;
       visited.add(key);
       parent.set(key, `${cur.x},${cur.y}`);
@@ -116,7 +114,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     [zoneId]
   );
 
-  // Build blocked tile set (solid props + NPC tiles)
   const blockedSet = useMemo(() => {
     const set = new Set<string>();
     for (const p of mapCfg.props) {
@@ -128,7 +125,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     return set;
   }, [mapCfg, zoneMissions]);
 
-  // Mutable game state in ref for 60fps smooth loop
   const playerRef = useRef<{
     x: number;
     y: number;
@@ -160,7 +156,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     indoor: HTMLImageElement | null;
   }>({ urban: null, indoor: null });
 
-  // Load Kenney CC0 spritesheets
   useEffect(() => {
     let loadedCount = 0;
     const checkDone = () => {
@@ -181,7 +176,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     imagesRef.current = { urban: urbanImg, indoor: indoorImg };
   }, []);
 
-  // Apply zone spawn or teleport target
   useEffect(() => {
     if (playerTeleportTarget && playerTeleportTarget.zone === zoneId) {
       playerRef.current.x = playerTeleportTarget.x;
@@ -199,7 +193,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     }
   }, [zoneId, playerTeleportTarget, mapCfg]);
 
-  // Keyboard controls (WASD + Arrows + Space/Enter to interact)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isModalOpen) {
@@ -242,7 +235,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     };
   }, [isModalOpen, nearbyMission, records, teacherConfig, onTriggerMission, onLockedNotice]);
 
-  // Helper to test collision box on tile grid
   const canOccupy = (nx: number, ny: number): boolean => {
     const margin = 0.28;
     const pts = [
@@ -258,7 +250,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     return true;
   };
 
-  // Main 60fps Game & Render Loop
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -291,7 +282,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       const px = tileX * TILE_PX;
       const py = tileY * TILE_PX;
 
-      // Ground aura / shadow
       ctx.save();
       if (highlightColor) {
         ctx.beginPath();
@@ -301,7 +291,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       }
       ctx.beginPath();
       ctx.ellipse(px + TILE_PX / 2, py + TILE_PX * 0.84, 14, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillStyle = 'rgba(44, 24, 16, 0.42)';
       ctx.fill();
       ctx.restore();
 
@@ -311,7 +301,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         const row = baseRow + frameOffset;
         ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py - 6, TILE_PX, TILE_PX);
       } else {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#d97706';
         ctx.fillRect(px + 10, py + 6, 28, 36);
       }
     };
@@ -325,7 +315,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         p.portalCooldown = Math.max(0, p.portalCooldown - dt);
       }
 
-      // 1. Update Movement if no modal open
       if (!isModalOpen) {
         let vx = 0;
         let vy = 0;
@@ -337,7 +326,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         if (keys.has('a') || keys.has('arrowleft') || dpad === 'left') vx -= 1;
         if (keys.has('d') || keys.has('arrowright') || dpad === 'right') vx += 1;
 
-        const speed = 5.4; // tiles per second
+        const speed = 5.4;
 
         if (vx !== 0 || vy !== 0) {
           const len = Math.hypot(vx, vy);
@@ -379,7 +368,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               if (p.pendingMission) {
                 const targetM = p.pendingMission;
                 p.pendingMission = null;
-                // Face the NPC
                 const ndx = targetM.mapX - p.x;
                 const ndy = targetM.mapY - p.y;
                 if (Math.abs(ndx) > Math.abs(ndy)) p.dir = ndx > 0 ? 'right' : 'left';
@@ -409,7 +397,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           p.moving = false;
         }
 
-        // Check Portals
         if (p.portalCooldown <= 0) {
           for (const portal of mapCfg.portals) {
             if (Math.hypot(p.x - portal.x, p.y - portal.y) < 0.65) {
@@ -422,7 +409,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           }
         }
 
-        // Check Nearby Mission NPC & Portal
         let closestM: MissionMeta | null = null;
         let minDist = 1.75;
         for (const m of zoneMissions) {
@@ -444,24 +430,23 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         setNearbyPortal((prev) => (prev?.label === nearP?.label ? prev : nearP));
       }
 
-      // 2. Render Scene
+      // Render Scene
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.imageSmoothingEnabled = false;
-          ctx.fillStyle = '#090d16';
+          ctx.fillStyle = '#d8c39e';
           ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-          // Ground Layer
           for (let y = 0; y < mapCfg.height; y++) {
             for (let x = 0; x < mapCfg.width; x++) {
               drawTileSprite(ctx, mapCfg.groundGrid[y][x], x * TILE_PX, y * TILE_PX);
             }
           }
 
-          // Subtle tactical grid overlay
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+          // Subtle warm tile grid lines
+          ctx.strokeStyle = 'rgba(92, 56, 30, 0.08)';
           ctx.lineWidth = 1;
           for (let x = 0; x <= mapCfg.width; x++) {
             ctx.beginPath();
@@ -476,21 +461,21 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.stroke();
           }
 
-          // Glowing Portal Pads
+          // Warm Golden Sunlight Portal Pads
           const pulse = 0.55 + 0.35 * Math.sin(now / 260);
           for (const portal of mapCfg.portals) {
             const px = portal.x * TILE_PX + TILE_PX / 2;
             const py = portal.y * TILE_PX + TILE_PX / 2;
             const grad = ctx.createRadialGradient(px, py, 4, px, py, 28);
-            grad.addColorStop(0, `rgba(56, 189, 248, ${pulse})`);
-            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            grad.addColorStop(0, `rgba(251, 191, 36, ${pulse})`);
+            grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.arc(px, py, 28, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Click-to-walk Path breadcrumbs
+          // Click-to-walk Path breadcrumbs (Warm Amber/Gold)
           if (p.path.length > 0) {
             ctx.save();
             for (let i = 0; i < p.path.length; i++) {
@@ -498,26 +483,23 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               const cx = node.x * TILE_PX + TILE_PX / 2;
               const cy = node.y * TILE_PX + TILE_PX / 2;
               if (i === p.path.length - 1) {
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.arc(cx, cy, 12 + 3 * Math.sin(now / 150), 0, Math.PI * 2);
                 ctx.stroke();
               } else {
-                ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.fillStyle = 'rgba(217, 119, 6, 0.65)';
                 ctx.beginPath();
-                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
                 ctx.fill();
               }
             }
             ctx.restore();
           }
 
-          // Y-Sorted Renderables (Props + NPCs + Player)
-          type RenderItem = {
-            sortY: number;
-            draw: () => void;
-          };
+          // Y-Sorted Renderables
+          type RenderItem = { sortY: number; draw: () => void };
           const renderables: RenderItem[] = [];
 
           for (const prop of mapCfg.props) {
@@ -532,11 +514,11 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             const npcRow = getNpcBaseRow(m.npcSeed);
             const idleFrame = Math.floor(now / 700 + m.orderIndex) % 2 === 0 ? 0 : 1;
             const aura = st.isCurrentRecommended
-              ? `rgba(56, 189, 248, ${0.45 + 0.3 * Math.sin(now / 200)})`
+              ? `rgba(220, 38, 38, ${0.42 + 0.25 * Math.sin(now / 200)})`
               : m.type === 'SIDE' && st.unlocked && !st.completed
-              ? `rgba(251, 191, 36, ${0.35 + 0.25 * Math.sin(now / 240)})`
+              ? `rgba(245, 158, 11, ${0.38 + 0.25 * Math.sin(now / 240)})`
               : st.completed
-              ? 'rgba(34, 197, 94, 0.28)'
+              ? 'rgba(22, 163, 74, 0.32)'
               : undefined;
 
             renderables.push({
@@ -555,10 +537,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 ctx,
                 p.x,
                 p.y,
-                6, // Detective sprite row in urban/tilemap_packed.png
+                6,
                 p.dir,
                 playerFrame,
-                'rgba(56, 189, 248, 0.35)'
+                'rgba(245, 158, 11, 0.38)'
               );
             },
           });
@@ -568,27 +550,27 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             item.draw();
           }
 
-          // Room / Area Sign Labels
+          // Carved Wooden Room Signboards
           ctx.save();
           ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           for (const lbl of mapCfg.labels) {
             const lx = lbl.x * TILE_PX;
             const ly = lbl.y * TILE_PX;
-            const tw = ctx.measureText(lbl.text).width + 14;
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-            ctx.strokeStyle = lbl.color || '#38bdf8';
-            ctx.lineWidth = 1.5;
+            const tw = ctx.measureText(lbl.text).width + 16;
+            ctx.fillStyle = 'rgba(78, 44, 22, 0.92)';
+            ctx.strokeStyle = '#eab676';
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 6);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = lbl.color || '#e2e8f0';
+            ctx.fillStyle = '#fffbeb';
             ctx.fillText(lbl.text, lx, ly + 4);
           }
           ctx.restore();
 
-          // Overhead NPC Quest Bubbles ([!], [⭐], [✓]) & Nameplates
+          // Overhead NPC Quest Bubbles & Wooden Nameplates
           const bob = Math.sin(now / 210) * 4;
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
@@ -597,42 +579,43 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             const cy = m.mapY * TILE_PX - 12 + (st.completed ? 0 : bob);
 
             ctx.save();
-            // Nameplate below NPC
             ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
             ctx.textAlign = 'center';
             const tagText = `${m.id} ${m.npcName}`;
-            const nw = ctx.measureText(tagText).width + 10;
-            ctx.fillStyle = 'rgba(9, 13, 22, 0.86)';
+            const nw = ctx.measureText(tagText).width + 12;
+            ctx.fillStyle = 'rgba(59, 33, 16, 0.9)';
+            ctx.strokeStyle = '#cfa977';
+            ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.roundRect(cx - nw / 2, m.mapY * TILE_PX + TILE_PX - 6, nw, 17, 4);
             ctx.fill();
-            ctx.fillStyle = m.type === 'SIDE' ? '#fde047' : '#e2e8f0';
+            ctx.stroke();
+            ctx.fillStyle = m.type === 'SIDE' ? '#fde68a' : '#fffbeb';
             ctx.fillText(tagText, cx, m.mapY * TILE_PX + TILE_PX + 6);
 
-            // Overhead Quest Marker Bubble
             let badgeText = '!';
-            let bg = '#0284c7';
-            let border = '#7dd3fc';
+            let bg = '#b45309';
+            let border = '#fef3c7';
             if (st.completed) {
               badgeText = `✓ ${'★'.repeat(rec?.stars || 3)}`;
               bg = '#15803d';
-              border = '#86efac';
+              border = '#dcfce7';
             } else if (!st.unlocked) {
               badgeText = '🔒';
-              bg = '#334155';
-              border = '#94a3b8';
+              bg = '#57534e';
+              border = '#d6d3d1';
             } else if (m.type === 'SIDE') {
               badgeText = '⭐';
-              bg = '#b45309';
-              border = '#fde047';
+              bg = '#d97706';
+              border = '#fef08a';
             } else if (st.isCurrentRecommended) {
               badgeText = '❗ 推薦';
-              bg = '#0369a1';
-              border = '#38bdf8';
+              bg = '#dc2626';
+              border = '#fef08a';
             } else {
               badgeText = '！';
-              bg = '#1d4ed8';
-              border = '#93c5fd';
+              bg = '#2563eb';
+              border = '#eff6ff';
             }
 
             ctx.font = 'bold 12px "Microsoft JhengHei", sans-serif';
@@ -645,7 +628,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.fill();
             ctx.stroke();
 
-            // Speech pointer triangle
             ctx.beginPath();
             ctx.moveTo(cx - 5, cy + 4);
             ctx.lineTo(cx + 5, cy + 4);
@@ -658,22 +640,22 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.restore();
           }
 
-          // Player Nameplate
+          // Player Parchment/Wood Nameplate
           ctx.save();
           const pcx = p.x * TILE_PX + TILE_PX / 2;
           const pcy = p.y * TILE_PX + TILE_PX + 5;
           ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
           ctx.textAlign = 'center';
           const pLabel = `🕵️ ${studentName}`;
-          const pw = ctx.measureText(pLabel).width + 10;
-          ctx.fillStyle = 'rgba(8, 47, 73, 0.9)';
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1;
+          const pw = ctx.measureText(pLabel).width + 12;
+          ctx.fillStyle = 'rgba(22, 101, 52, 0.92)';
+          ctx.strokeStyle = '#bbf7d0';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.roundRect(pcx - pw / 2, pcy - 12, pw, 16, 4);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#bae6fd';
+          ctx.fillStyle = '#ffffff';
           ctx.fillText(pLabel, pcx, pcy);
           ctx.restore();
         }
@@ -697,7 +679,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     onLockedNotice,
   ]);
 
-  // Handle Mouse Click / Touch Tap on Canvas for Pathfinding & NPC Click
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isModalOpen) return;
     const canvas = canvasRef.current;
@@ -712,11 +693,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
     const p = playerRef.current;
 
-    // Did user click directly on an NPC (or within 0.6 tiles)?
     const clickedNpc = zoneMissions.find((m) => m.mapX === clickX && m.mapY === clickY);
     if (clickedNpc) {
       soundFX.play('click');
-      // If already adjacent, trigger right away!
       if (Math.hypot(p.x - clickedNpc.mapX, p.y - clickedNpc.mapY) <= 1.75) {
         const st = getMissionStatus(clickedNpc, records, teacherConfig);
         if (st.unlocked) {
@@ -729,7 +708,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         return;
       }
 
-      // Otherwise find closest walkable neighbor around the NPC
       const neighbors = [
         { x: clickedNpc.mapX, y: clickedNpc.mapY + 1 },
         { x: clickedNpc.mapX - 1, y: clickedNpc.mapY },
@@ -759,7 +737,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       return;
     }
 
-    // Clicked a walkable floor tile
     if (!blockedSet.has(`${clickX},${clickY}`)) {
       soundFX.play('click');
       const path = findShortestPath(p.x, p.y, clickX, clickY, blockedSet, mapCfg.width, mapCfg.height);
@@ -771,9 +748,16 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const zoneInfo = ZONE_INFO[zoneId];
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center bg-slate-950 overflow-hidden select-none p-2 md:p-4">
-      {/* Main Scaled RPG Viewport */}
-      <div className="relative max-w-full max-h-full aspect-[24/15] shadow-2xl rounded-xl overflow-hidden border-2 border-cyan-500/40 bg-slate-900">
+    <div
+      className="relative w-full h-full flex items-center justify-center overflow-hidden select-none p-2 md:p-4"
+      style={{
+        backgroundColor: '#e6d3b3',
+        backgroundImage:
+          'radial-gradient(circle at 50% 50%, rgba(255, 250, 240, 0.45) 0%, rgba(180, 138, 88, 0.25) 100%)',
+      }}
+    >
+      {/* Main Scaled RPG Viewport with Stardew Pixel Oak Frame */}
+      <div className="relative max-w-full max-h-full aspect-[24/15] rounded-xl overflow-hidden border-4 border-[#5c381e] ring-4 ring-[#c89256] shadow-2xl bg-[#d8c39e]">
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
@@ -783,45 +767,45 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         />
 
         {!sheetsLoaded && (
-          <div className="absolute inset-0 bg-slate-950/90 flex items-center justify-center text-cyan-300 font-bold">
+          <div className="absolute inset-0 bg-[#fdf6e7]/95 flex items-center justify-center text-[#5c381e] font-extrabold">
             載入 2D 校園像素地圖圖集中...
           </div>
         )}
 
-        {/* Top-Left Zone Banner */}
-        <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-2.5 bg-slate-950/88 backdrop-blur-md border border-cyan-400/40 px-3.5 py-2 rounded-lg shadow-lg">
-          <div className={`p-1.5 rounded-md bg-gradient-to-br ${zoneInfo.themeColor} text-white`}>
+        {/* Top-Left Wooden Zone Signpost */}
+        <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-2.5 bg-[#563219]/95 border-2 border-[#e2b170] px-3.5 py-2 rounded-xl shadow-lg">
+          <div className="p-1.5 rounded-lg bg-[#d97706] border border-[#fef3c7] text-white">
             <Compass className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#b8824c]">
                 {zoneInfo.chapterBadge}
               </span>
-              <h2 className="text-sm md:text-base font-extrabold text-white tracking-wide">
+              <h2 className="text-sm md:text-base font-black text-[#fffbeb] tracking-wide">
                 {zoneInfo.name}
               </h2>
             </div>
-            <p className="text-[11px] text-slate-300 hidden sm:block">{zoneInfo.description}</p>
+            <p className="text-[11px] text-[#f5dec0] hidden sm:block">{zoneInfo.description}</p>
           </div>
         </div>
 
-        {/* Controls Hint Pill */}
-        <div className="absolute top-3 right-3 pointer-events-none hidden lg:flex items-center gap-2 bg-slate-950/80 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs text-slate-300">
-          <span className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 font-mono text-cyan-300">
+        {/* Controls Hint Wooden Plaque */}
+        <div className="absolute top-3 right-3 pointer-events-none hidden lg:flex items-center gap-2 bg-[#fffaf0]/92 border-2 border-[#b88b58] px-3 py-1.5 rounded-xl text-xs text-[#4a2e16] font-bold shadow">
+          <span className="px-1.5 py-0.5 bg-[#efe0c2] rounded border border-[#b88b58] font-mono text-[#7c2d12]">
             WASD / 方向鍵
           </span>
           <span>或</span>
-          <span className="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600 text-amber-300">
+          <span className="px-1.5 py-0.5 bg-[#fef3c7] rounded border border-[#d97706]/50 text-[#92400e]">
             滑鼠點擊地板／NPC
           </span>
-          <span>自由探索</span>
+          <span>漫步校園</span>
         </div>
 
         {/* Portal Hint Banner */}
         {nearbyPortal && !nearbyMission && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-cyan-950/90 border border-cyan-400 px-4 py-2 rounded-full text-xs md:text-sm font-bold text-cyan-200 shadow-lg pointer-events-none animate-pulse">
-            🚪 踏入傳送門即可 {nearbyPortal.label}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-[#563219]/95 border-2 border-[#fcd34d] px-4 py-2 rounded-full text-xs md:text-sm font-extrabold text-[#fffbeb] shadow-lg pointer-events-none">
+            🚪 踏入通道即可 {nearbyPortal.label}
           </div>
         )}
 
@@ -840,25 +824,25 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                   onLockedNotice(st.lockReason || '此任務尚未開放');
                 }
               }}
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl font-extrabold text-sm md:text-base shadow-2xl border-2 transition transform hover:scale-105 active:scale-95 cursor-pointer ${
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl font-extrabold text-sm md:text-base shadow-xl border-2 transition transform hover:scale-105 active:scale-95 cursor-pointer ${
                 nearbyMission.type === 'SIDE'
-                  ? 'bg-gradient-to-r from-amber-600 to-yellow-600 border-yellow-200 text-white'
-                  : 'bg-gradient-to-r from-cyan-600 to-blue-600 border-cyan-200 text-white'
+                  ? 'bg-[#d97706] hover:bg-[#b45309] border-[#fef08a] text-white'
+                  : 'bg-[#16a34a] hover:bg-[#15803d] border-[#dcfce7] text-white'
               }`}
             >
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>
-                與【{nearbyMission.npcName}】對話 — 進入 {nearbyMission.id}《{nearbyMission.title}》
+                與【{nearbyMission.npcName}】對話 — 承接 {nearbyMission.id}《{nearbyMission.title}》
               </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-black/30 border border-white/25">
+              <span className="text-xs px-2 py-0.5 rounded bg-black/25 border border-white/30">
                 Space / 點擊
               </span>
             </button>
           </div>
         )}
 
-        {/* Touch / Tablet Virtual D-Pad (Bottom-Right) */}
-        <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 w-28 h-28 md:opacity-65 hover:opacity-100 transition-opacity">
+        {/* Touch / Tablet Wooden D-Pad */}
+        <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 w-28 h-28 md:opacity-75 hover:opacity-100 transition-opacity">
           <div />
           <button
             type="button"
@@ -866,7 +850,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             onPointerDown={() => (dpadDirRef.current = 'up')}
             onPointerUp={() => (dpadDirRef.current = null)}
             onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-slate-900/85 border border-cyan-400/50 rounded-lg text-cyan-200 font-bold flex items-center justify-center active:bg-cyan-600"
+            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
           >
             ▲
           </button>
@@ -877,11 +861,11 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             onPointerDown={() => (dpadDirRef.current = 'left')}
             onPointerUp={() => (dpadDirRef.current = null)}
             onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-slate-900/85 border border-cyan-400/50 rounded-lg text-cyan-200 font-bold flex items-center justify-center active:bg-cyan-600"
+            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
           >
             ◀
           </button>
-          <div className="bg-slate-950/60 rounded-lg border border-slate-700/60 flex items-center justify-center text-[10px] text-slate-400">
+          <div className="bg-[#3c210f]/75 rounded-lg border border-[#b8824c] flex items-center justify-center text-[10px] text-[#f5dec0] font-bold">
             移動
           </div>
           <button
@@ -890,7 +874,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             onPointerDown={() => (dpadDirRef.current = 'right')}
             onPointerUp={() => (dpadDirRef.current = null)}
             onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-slate-900/85 border border-cyan-400/50 rounded-lg text-cyan-200 font-bold flex items-center justify-center active:bg-cyan-600"
+            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
           >
             ▶
           </button>
@@ -901,7 +885,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             onPointerDown={() => (dpadDirRef.current = 'down')}
             onPointerUp={() => (dpadDirRef.current = null)}
             onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-slate-900/85 border border-cyan-400/50 rounded-lg text-cyan-200 font-bold flex items-center justify-center active:bg-cyan-600"
+            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
           >
             ▼
           </button>

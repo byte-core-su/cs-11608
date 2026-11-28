@@ -7,6 +7,8 @@
     margin: 0;
     padding: 0;
     font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    background-color: #ead7b7;
+    color: #3b2314;
   }
 }
 
@@ -15,23 +17,50 @@
   image-rendering: crisp-edges;
 }
 
-/* RPG Pixel Panel Frame */
+/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel */
 .rpg-panel {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 14, 28, 0.98) 100%);
-  border: 3px solid #38bdf8;
+  background: linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
+  color: #3b2314;
+  border: 4px solid #5c381e;
   box-shadow:
-    inset 0 0 0 2px #0f172a,
-    inset 0 0 0 4px rgba(56, 189, 248, 0.25),
-    0 10px 30px rgba(0, 0, 0, 0.7);
+    inset 0 0 0 3px #d9a066,
+    inset 0 0 0 5px #8b5a2b,
+    0 14px 34px rgba(59, 35, 20, 0.36);
 }
 
+/* Wooden Header Plaque */
+.rpg-wood-bar {
+  background: linear-gradient(180deg, #744728 0%, #563219 100%);
+  border-bottom: 4px solid #3c210f;
+  box-shadow: inset 0 2px 0 rgba(238, 195, 138, 0.35);
+  color: #fef6e4;
+}
+
+/* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border */
 .rpg-dialog-box {
-  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
-  border: 4px solid #f8fafc;
-  outline: 3px solid #0284c7;
+  background: linear-gradient(180deg, #fffaf0 0%, #f6e7c8 100%);
+  color: #2c1810;
+  border: 4px solid #5c381e;
+  outline: 3px solid #d9a066;
   box-shadow:
-    inset 0 0 0 3px #1e293b,
-    0 12px 32px rgba(0, 0, 0, 0.85);
+    inset 0 0 0 3px #e6c896,
+    0 12px 28px rgba(44, 24, 16, 0.32);
+}
+
+/* Parchment Sub-Card inside Puzzles & Noticeboard */
+.parchment-card {
+  background-color: #fffaf0;
+  border: 2px solid #cfa977;
+  box-shadow: 0 2px 0 rgba(139, 90, 43, 0.16);
+  color: #3b2314;
+}
+
+/* Classroom Green Chalkboard for Geometry / Algorithm Previews */
+.chalkboard-stage {
+  background: linear-gradient(180deg, #1f4732 0%, #173826 100%);
+  border: 4px solid #8b5a2b;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  color: #f8fafc;
 }
 
 /* Scratch 3.0 Authentic Block Colors */
@@ -86,18 +115,19 @@
   color: #ffffff;
 }
 
-/* Custom sleek scrollbar */
+/* Warm Wooden Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.8);
+  background: #efe0c2;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.45);
-  border-radius: 4px;
+  background: #a87544;
+  border-radius: 5px;
+  border: 2px solid #efe0c2;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.75);
+  background: #7c4f27;
 }

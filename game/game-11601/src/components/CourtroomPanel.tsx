@@ -350,7 +350,6 @@ const CourtVerdictSubEngine: React.FC<{
                     onClick={() => {
                       soundEngine.playSfx('select');
                       setPickedStatementId(st.id);
-                      if (st.isContradiction) setExpression('nervous');
                     }}
                     className={`w-full text-left p-3 rounded-xl border-2 text-sm font-bold transition ${
                       currentCase.requireStatementPick ? 'cursor-pointer' : 'cursor-default'
@@ -387,9 +386,6 @@ const CourtVerdictSubEngine: React.FC<{
                 onClick={() => {
                   soundEngine.playSfx('select');
                   setPickedEvidenceId(ev.id);
-                  if (ev.id === currentCase.correctEvidenceId && expression === 'confident') {
-                    setExpression('nervous');
-                  }
                 }}
                 className={`text-left p-3.5 rounded-2xl border-2 transition cursor-pointer ${
                   active

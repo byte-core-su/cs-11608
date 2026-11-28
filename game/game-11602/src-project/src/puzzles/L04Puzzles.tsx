@@ -1,0 +1,1547 @@
+import React, { useState } from 'react';
+import { MissionId } from '../types/game';
+import { soundFX } from '../utils/soundManager';
+import { CheckCircle2, Cpu, Play, RotateCcw, Sparkles } from 'lucide-react';
+
+export interface PuzzleCompletionPayload {
+  score: number;
+  wrongTags: string[];
+}
+
+export interface MissionPuzzleProps {
+  missionId: MissionId;
+  onComplete: (result: PuzzleCompletionPayload) => void;
+}
+
+function useMistakeTracker() {
+  const [mistakes, setMistakes] = useState(0);
+  const [wrongTags, setWrongTags] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(
+    null
+  );
+
+  const recordMistake = (tag: string, hintText: string) => {
+    soundFX.play('error');
+    setMistakes((m) => m + 1);
+    setWrongTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+    setFeedback({ type: 'err', text: hintText });
+  };
+
+  const recordSuccess = (msg: string) => {
+    soundFX.play('confirm');
+    setFeedback({ type: 'ok', text: msg });
+  };
+
+  const calcScore = () => Math.max(60, 100 - mistakes * 8);
+
+  return { mistakes, wrongTags, feedback, setFeedback, recordMistake, recordSuccess, calcScore };
+}
+
+// ==================== M01: 行政大樓與主機拆解任務 ====================
+const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [stage, setStage] = useState<1 | 2>(1);
+
+  // Stage 1: School Admin Office routing
+  const tickets = [
+    {
+      id: 't1',
+      title: '📄 清寒優秀學生獎學金申請單 ＆ 段考成績單補發',
+      correct: 'academic',
+      hint: '成績單、獎學金申請與教學計畫屬於「教務處」負責的模組喔！（課本 p.128）',
+    },
+    {
+      id: 't2',
+      title: '📄 病假缺曠課銷假單 ＆ 班級環境整潔評分表',
+      correct: 'student',
+      hint: '獎懲管理、缺曠課管制與環境衛生安全屬於「學務處」模組！（課本 p.128）',
+    },
+    {
+      id: 't3',
+      title: '📄 教室冷氣水電報修單 ＆ 校園門禁卡感應異常',
+      correct: 'general',
+      hint: '器材採購維護、門禁管理與水電管理屬於「總務處」模組！（課本 p.128）',
+    },
+  ];
+  const [routed, setRouted] = useState<Record<string, string>>({});
+  const [selectedTicket, setSelectedTicket] = useState<string>('t1');
+
+  // Stage 2: PC Motherboard Hardware Slots
+  const parts = [
+    { id: 'cpu', name: 'CPU 中央處理器', desc: '負責核心運算與指令控制' },
+    { id: 'ram', name: 'RAM 記憶體模組', desc: '暫存執行中的程式與資料' },
+    { id: 'gpu', name: 'PCIe 獨立顯示卡', desc: '負責高速圖形與畫面渲染輸出' },
+    { id: 'ssd', name: '儲存硬碟 (SSD/HDD)', desc: '長期保存作業系統與檔案資料' },
+  ];
+  const [selectedPart, setSelectedPart] = useState<string>('cpu');
+  const [installed, setInstalled] = useState<Record<string, string>>({});
+
+  const handleOfficeClick = (officeId: string) => {
+    const t = tickets.find((x) => x.id === selectedTicket);
+    if (!t) return;
+    if (t.correct === officeId) {
+      const next = { ...routed, [t.id]: officeId };
+      setRouted(next);
+      recordSuccess(`投遞正確！已將申請單送入對應處室模組。`);
+      const remaining = tickets.find((x) => !next[x.id]);
+      if (remaining) {
+        setSelectedTicket(remaining.id);
+      } else {
+        setTimeout(() => setStage(2), 650);
+      }
+    } else {
+      recordMistake('校務模組分工', t.hint);
+    }
+  };
+
+  const handleSlotClick = (slotId: string) => {
+    if (installed[slotId]) return;
+    if (selectedPart === slotId) {
+      const next = { ...installed, [slotId]: selectedPart };
+      setInstalled(next);
+      recordSuccess(`組裝成功！${parts.find((p) => p.id === slotId)?.name} 已就位。`);
+      const rem = parts.find((p) => !next[p.id]);
+      if (rem) setSelectedPart(rem.id);
+    } else {
+      recordMistake(
+        '硬體模組插槽',
+        '插槽規格不符！請對照主機板插槽標示（CPU 方形腳座、記憶體長條插槽、顯示卡擴充槽、硬碟儲存埠）。'
+      );
+    }
+  };
+
+  const allInstalled = Object.keys(installed).length === 4;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between text-xs bg-slate-900/80 px-3.5 py-2 rounded-lg border border-slate-800">
+        <span className="font-bold text-cyan-300">
+          機關進度：第 {stage} / 2 階段（{stage === 1 ? '校務行政系統模組分流' : '電腦主機硬體模組組裝'}）
+        </span>
+        <span className="text-slate-400">先點選左側項目，再點擊右側對應模組插槽</span>
+      </div>
+
+      {feedback && (
+        <div
+          className={`p-3 rounded-xl text-xs font-bold border ${
+            feedback.type === 'ok'
+              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {stage === 1 ? (
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <h4 className="text-xs font-extrabold text-slate-300 mb-1">① 選擇待處理的同學申請單：</h4>
+            {tickets.map((t) => {
+              const done = Boolean(routed[t.id]);
+              const active = selectedTicket === t.id && !done;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={done}
+                  onClick={() => {
+                    soundFX.play('click');
+                    setSelectedTicket(t.id);
+                  }}
+                  className={`w-full text-left p-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    done
+                      ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300 opacity-70'
+                      : active
+                      ? 'bg-cyan-950/80 border-cyan-400 text-white ring-2 ring-cyan-400/30'
+                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {done ? '✅ 已分流：' : '👉 '} {t.title}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2.5">
+            <h4 className="text-xs font-extrabold text-slate-300 mb-1">② 點擊送入正確的行政處室模組：</h4>
+            {[
+              { id: 'academic', name: '📘 教務處模組', sub: '負責課程教學計畫、成績評量、獎學金業務' },
+              { id: 'student', name: '📗 學務處模組', sub: '負責學生獎懲、缺曠課管理、環境衛生與安全' },
+              { id: 'general', name: '📙 總務處模組', sub: '負責校園器材採購維修、門禁管制、水電總務' },
+            ].map((off) => (
+              <button
+                key={off.id}
+                type="button"
+                onClick={() => handleOfficeClick(off.id)}
+                className="w-full text-left p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border-2 border-cyan-500/40 hover:border-cyan-400 transition cursor-pointer"
+              >
+                <div className="text-sm font-extrabold text-white">{off.name}</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">{off.sub}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <h4 className="text-xs font-extrabold text-slate-300">① 維修桌上的獨立硬體模組：</h4>
+            {parts.map((p) => {
+              const done = Boolean(installed[p.id]);
+              const active = selectedPart === p.id && !done;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={done}
+                  onClick={() => {
+                    soundFX.play('click');
+                    setSelectedPart(p.id);
+                  }}
+                  className={`w-full text-left p-3 rounded-xl border text-xs transition cursor-pointer ${
+                    done
+                      ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300 opacity-70'
+                      : active
+                      ? 'bg-amber-950/60 border-amber-400 text-white ring-2 ring-amber-400/30'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  <div className="font-extrabold flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{done ? `✅ ${p.name}（已安裝）` : p.name}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">{p.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-4 rounded-xl bg-emerald-950/30 border-2 border-emerald-500/40 space-y-2.5">
+            <h4 className="text-xs font-extrabold text-emerald-300">② 主機板（Motherboard）模組插槽區：</h4>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { id: 'cpu', label: '中央方形運算腳座', hint: '核心大腦插座' },
+                { id: 'ram', label: 'DDR 長條雙通道插槽', hint: '高速暫存插槽' },
+                { id: 'gpu', label: 'PCIe x16 影像擴充槽', hint: '連接螢幕輸出' },
+                { id: 'ssd', label: 'M.2 / SATA 儲存介面埠', hint: '永久儲存資料' },
+              ].map((s) => {
+                const done = Boolean(installed[s.id]);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    disabled={done}
+                    onClick={() => handleSlotClick(s.id)}
+                    className={`p-3 rounded-xl border-2 border-dashed text-left transition cursor-pointer ${
+                      done
+                        ? 'bg-emerald-900/50 border-emerald-400 text-emerald-100'
+                        : 'bg-slate-950/80 border-slate-600 hover:border-amber-400 text-slate-200'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold">
+                      {done ? `✅ ${parts.find((x) => x.id === s.id)?.name}` : `🔌 ${s.label}`}
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-1">{s.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {allInstalled && (
+              <button
+                type="button"
+                onClick={() => onComplete({ score: calcScore(), wrongTags })}
+                className="w-full mt-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>主機開機檢測通過！完成 M01 結算</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ==================== M02: 幾何圖騰修復：認識副程式 ====================
+const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [triRepeat, setTriRepeat] = useState<number>(3);
+  const [triAngle, setTriAngle] = useState<number>(90);
+  const [sqRepeat, setSqRepeat] = useState<number>(4);
+  const [sqAngle, setSqAngle] = useState<number>(120);
+  const [mainFirst, setMainFirst] = useState<'畫正三角形' | '畫正方形' | ''>('');
+  const [mainSecond, setMainSecond] = useState<'畫正三角形' | '畫正方形' | ''>('');
+  const [drawnOk, setDrawnOk] = useState(false);
+
+  const handleRun = () => {
+    if (triRepeat !== 3 || triAngle !== 120) {
+      recordMistake(
+        '正三角形副程式角度',
+        '檢查「定義 畫正三角形」：正三角形有 3 個邊，每次左轉外角應為 360 ÷ 3 = 120 度！（課本 p.131）'
+      );
+      return;
+    }
+    if (sqRepeat !== 4 || sqAngle !== 90) {
+      recordMistake(
+        '正方形副程式角度',
+        '檢查「定義 畫正方形」：正方形有 4 個邊，每次左轉角度應為 360 ÷ 4 = 90 度！（課本 p.131）'
+      );
+      return;
+    }
+    if (mainFirst !== '畫正三角形' || mainSecond !== '畫正方形') {
+      recordMistake(
+        '主程式呼叫副程式順序',
+        '請對照課本 p.131 圖 4-4：主程式在 x:-150 先呼叫「畫正三角形」，移動 80 點後再呼叫「畫正方形」！'
+      );
+      return;
+    }
+    setDrawnOk(true);
+    recordSuccess('太棒了！阿顯與星兒的兩個副程式模組完美組裝，主程式變得超清晰好讀！');
+  };
+
+  return (
+    <div className="grid md:grid-cols-12 gap-4">
+      <div className="md:col-span-7 space-y-3">
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl text-xs font-bold border ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          {/* Subprogram 1: Triangle */}
+          <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-1.5 text-xs">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-myblock font-extrabold">
+              定義 畫正三角形（星兒模組）
+            </div>
+            <div className="px-2.5 py-1 rounded scratch-pen font-bold">下筆</div>
+            <div className="p-2 rounded scratch-control space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold">
+                <span>重複</span>
+                <select
+                  value={triRepeat}
+                  onChange={(e) => setTriRepeat(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value={3}>3</option>
+                  <option value={4}>4</option>
+                  <option value={6}>6</option>
+                </select>
+                <span>次</span>
+              </div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold">移動 50 點</div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
+                <span>左轉</span>
+                <select
+                  value={triAngle}
+                  onChange={(e) => setTriAngle(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
+                >
+                  <option value={60}>60</option>
+                  <option value={90}>90</option>
+                  <option value={120}>120</option>
+                </select>
+                <span>度</span>
+              </div>
+            </div>
+            <div className="px-2.5 py-1 rounded scratch-pen font-bold">停筆</div>
+          </div>
+
+          {/* Subprogram 2: Square */}
+          <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-1.5 text-xs">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-myblock font-extrabold">
+              定義 畫正方形（阿顯模組）
+            </div>
+            <div className="px-2.5 py-1 rounded scratch-pen font-bold">下筆</div>
+            <div className="p-2 rounded scratch-control space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold">
+                <span>重複</span>
+                <select
+                  value={sqRepeat}
+                  onChange={(e) => setSqRepeat(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value={3}>3</option>
+                  <option value={4}>4</option>
+                  <option value={5}>5</option>
+                </select>
+                <span>次</span>
+              </div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold">移動 50 點</div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
+                <span>左轉</span>
+                <select
+                  value={sqAngle}
+                  onChange={(e) => setSqAngle(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
+                >
+                  <option value={60}>60</option>
+                  <option value={90}>90</option>
+                  <option value={120}>120</option>
+                </select>
+                <span>度</span>
+              </div>
+            </div>
+            <div className="px-2.5 py-1 rounded scratch-pen font-bold">停筆</div>
+          </div>
+        </div>
+
+        {/* Main Program */}
+        <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-1.5 text-xs">
+          <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
+            當 🚩 被點擊（主程式組裝：先畫左邊正三角形、再畫右邊正方形）
+          </div>
+          <div className="px-2.5 py-1 rounded scratch-pen font-bold">筆跡全部清除</div>
+          <div className="px-2.5 py-1 rounded scratch-motion font-bold">定位到 x: -150 y: 0</div>
+          <div className="px-2.5 py-1.5 rounded scratch-myblock font-bold flex items-center gap-2">
+            <span>呼叫副程式 ①：</span>
+            <select
+              value={mainFirst}
+              onChange={(e) => setMainFirst(e.target.value as typeof mainFirst)}
+              className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
+            >
+              <option value="">-- 請選擇函式積木 --</option>
+              <option value="畫正三角形">畫正三角形</option>
+              <option value="畫正方形">畫正方形</option>
+            </select>
+          </div>
+          <div className="px-2.5 py-1 rounded scratch-motion font-bold">移動 80 點</div>
+          <div className="px-2.5 py-1.5 rounded scratch-myblock font-bold flex items-center gap-2">
+            <span>呼叫副程式 ②：</span>
+            <select
+              value={mainSecond}
+              onChange={(e) => setMainSecond(e.target.value as typeof mainSecond)}
+              className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
+            >
+              <option value="">-- 請選擇函式積木 --</option>
+              <option value="畫正三角形">畫正三角形</option>
+              <option value="畫正方形">畫正方形</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Live Canvas Stage */}
+      <div className="md:col-span-5 flex flex-col justify-between p-4 rounded-xl bg-slate-950 border border-cyan-500/30">
+        <div>
+          <h4 className="text-xs font-extrabold text-cyan-300 mb-2">🎨 即時幾何圖騰預覽畫布</h4>
+          <svg viewBox="0 0 280 180" className="w-full rounded-lg bg-slate-900 border border-slate-800">
+            {/* Target dotted outlines */}
+            <polygon
+              points="50,125 110,125 80,73"
+              fill="none"
+              stroke="rgba(148,163,184,0.35)"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+            />
+            <rect
+              x="155"
+              y="65"
+              width="60"
+              height="60"
+              fill="none"
+              stroke="rgba(148,163,184,0.35)"
+              strokeWidth="2"
+              strokeDasharray="4 4"
+            />
+            {drawnOk && (
+              <>
+                <polygon
+                  points="50,125 110,125 80,73"
+                  fill="rgba(56,189,248,0.18)"
+                  stroke="#38bdf8"
+                  strokeWidth="3.5"
+                />
+                <rect
+                  x="155"
+                  y="65"
+                  width="60"
+                  height="60"
+                  fill="rgba(244,114,182,0.18)"
+                  stroke="#f472b6"
+                  strokeWidth="3.5"
+                />
+              </>
+            )}
+            <text x="80" y="150" textAnchor="middle" fill="#94a3b8" fontSize="11">
+              正三角形
+            </text>
+            <text x="185" y="150" textAnchor="middle" fill="#94a3b8" fontSize="11">
+              正方形
+            </text>
+          </svg>
+        </div>
+
+        <div className="space-y-2 mt-4">
+          <button
+            type="button"
+            onClick={handleRun}
+            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>點擊綠旗執行繪圖測試</span>
+          </button>
+
+          {drawnOk && (
+            <button
+              type="button"
+              onClick={() => onComplete({ score: calcScore(), wrongTags })}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>完成 M02 圖騰修復並領取筆記</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== M03: 六座平行方陣：模組化重構 ====================
+const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [subSide, setSubSide] = useState(30);
+  const [mainCount, setMainCount] = useState(4);
+  const [mainStep, setMainStep] = useState(30);
+  const [callSub, setCallSub] = useState(false);
+  const [previewSquares, setPreviewSquares] = useState<number[]>([]);
+  const [passed, setPassed] = useState(false);
+
+  const handleTestDraw = () => {
+    if (!callSub) {
+      recordMistake('漏呼叫畫正方形副程式', '主程式迴圈內記得放入粉紅色的「畫正方形」呼叫積木喔！');
+      return;
+    }
+    const xs: number[] = [];
+    for (let i = 0; i < mainCount; i++) {
+      xs.push(15 + i * mainStep * 0.7);
+    }
+    setPreviewSquares(xs);
+
+    if (subSide !== 30) {
+      recordMistake('副程式邊長設定', '課本規範每個小正方形邊長應為 30 點！（課本 p.139）');
+      return;
+    }
+    if (mainCount !== 6) {
+      recordMistake('平行方陣重複次數', '題目要求向右依序畫出「6 個」平行排列的正方形喔！');
+      return;
+    }
+    if (mainStep !== 60) {
+      recordMistake(
+        '平行正方形間隔距離',
+        mainStep <= 30
+          ? '注意！正方形邊長已經是 30 點，若只移動 30 點，正方形邊線會黏在一起沒有間隔！請設為課本標準間隔 60 點（p.139）。'
+          : '請設為課本標準間隔 60 點，確保六個正方形整齊排列且不超出畫面！（課本 p.139）'
+      );
+      return;
+    }
+    setPassed(true);
+    recordSuccess('完美重構！6 座邊長 30 點、間隔 60 點的平行方陣整齊繪製完成！');
+  };
+
+  return (
+    <div className="grid md:grid-cols-12 gap-4">
+      <div className="md:col-span-7 space-y-3 text-xs">
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl font-bold border ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="p-3 rounded-xl bg-slate-900 border border-slate-700">
+          <div className="text-[11px] text-amber-300 font-bold mb-1">
+            📌 七年級模組化前寫法（雙層巢狀迴圈，較難一眼讀懂）：
+          </div>
+          <code className="text-[11px] text-slate-300 block bg-slate-950 p-2 rounded">
+            重複 6 次 [ 下筆 → 重複 4 次 (移動 30 點, 右轉 90 度) → 停筆 → 移動 60 點 ]
+          </code>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          {/* Subprogram */}
+          <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-1.5">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-myblock font-extrabold">
+              定義 畫正方形
+            </div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">下筆</div>
+            <div className="p-2 rounded scratch-control space-y-1">
+              <div className="font-bold">重複 4 次</div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
+                <span>移動</span>
+                <select
+                  value={subSide}
+                  onChange={(e) => setSubSide(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
+                >
+                  <option value={20}>20</option>
+                  <option value={30}>30</option>
+                  <option value={60}>60</option>
+                </select>
+                <span>點</span>
+              </div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold">右轉 90 度</div>
+            </div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">停筆</div>
+          </div>
+
+          {/* Main Program */}
+          <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-1.5">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
+              當 🚩 被點擊（主程式）
+            </div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">筆跡全部清除</div>
+            <div className="px-2 py-1 rounded scratch-motion font-bold">定位到 x: -140 y: -20</div>
+            <div className="p-2 rounded scratch-control space-y-1.5">
+              <div className="font-bold flex items-center gap-1">
+                <span>重複</span>
+                <select
+                  value={mainCount}
+                  onChange={(e) => setMainCount(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value={4}>4</option>
+                  <option value={5}>5</option>
+                  <option value={6}>6</option>
+                </select>
+                <span>次</span>
+              </div>
+
+              <label className="flex items-center gap-1.5 px-2 py-1.5 rounded scratch-myblock font-extrabold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={callSub}
+                  onChange={(e) => setCallSub(e.target.checked)}
+                  className="w-4 h-4 accent-slate-900"
+                />
+                <span>呼叫：畫正方形</span>
+              </label>
+
+              <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
+                <span>移動</span>
+                <select
+                  value={mainStep}
+                  onChange={(e) => setMainStep(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value={15}>15</option>
+                  <option value={30}>30</option>
+                  <option value={60}>60</option>
+                  <option value={120}>120</option>
+                </select>
+                <span>點（間隔位移）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="md:col-span-5 flex flex-col justify-between p-4 rounded-xl bg-slate-950 border border-cyan-500/30">
+        <div>
+          <h4 className="text-xs font-extrabold text-cyan-300 mb-2">🐱 小貓繪圖舞台（課本 p.139）</h4>
+          <svg viewBox="0 0 290 150" className="w-full rounded-lg bg-slate-900 border border-slate-800">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <rect
+                key={`guide-${i}`}
+                x={15 + i * 42}
+                y={55}
+                width={21}
+                height={21}
+                fill="none"
+                stroke="rgba(148,163,184,0.28)"
+                strokeDasharray="3 3"
+              />
+            ))}
+            {previewSquares.map((x, idx) => (
+              <rect
+                key={`sq-${idx}`}
+                x={x}
+                y={55}
+                width={subSide * 0.7}
+                height={subSide * 0.7}
+                fill="rgba(56,189,248,0.2)"
+                stroke="#38bdf8"
+                strokeWidth="2.5"
+              />
+            ))}
+          </svg>
+          <p className="text-[11px] text-slate-400 mt-2">
+            虛線框為目標六座平行方陣位置（邊長 30 點、每次向右移動 60 點）。
+          </p>
+        </div>
+
+        <div className="space-y-2 mt-4">
+          <button
+            type="button"
+            onClick={handleTestDraw}
+            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>執行模組化程式</span>
+          </button>
+          {passed && (
+            <button
+              type="button"
+              onClick={() => onComplete({ score: calcScore(), wrongTags })}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>完成 M03 重構驗收</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== M04: 儲藏櫃解碼：參數與布林值 ====================
+const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [stage, setStage] = useState<1 | 2>(1);
+
+  const items = [
+    { id: 'i1', label: '150（正方形邊長點數）', type: 'number' },
+    { id: 'i2', label: '"歡迎來到數位偵探社"（對話訊息）', type: 'string' },
+    { id: 'i3', label: 'true / false（滑鼠鍵被按下？僅真假兩狀態）', type: 'boolean' },
+  ];
+  const [selectedItem, setSelectedItem] = useState('i1');
+  const [matched, setMatched] = useState<Record<string, boolean>>({});
+  const [minMemAns, setMinMemAns] = useState('');
+
+  // Stage 2: Add input parameter & test values
+  const [addedParam, setAddedParam] = useState(false);
+  const [testedValues, setTestedValues] = useState<number[]>([]);
+
+  const handleBucket = (bucketType: string) => {
+    const cur = items.find((x) => x.id === selectedItem);
+    if (!cur || matched[cur.id]) return;
+    if (cur.type === bucketType) {
+      const next = { ...matched, [cur.id]: true };
+      setMatched(next);
+      recordSuccess(`配對正確！${cur.label} 屬於對應資料型態。`);
+      const rem = items.find((x) => !next[x.id]);
+      if (rem) setSelectedItem(rem.id);
+    } else {
+      recordMistake(
+        '參數資料型態分類',
+        '再檢查一下：數值運算用「數字」、文字語句用「字串」、只有 true（真）與 false（假）兩種狀態的是「布林值」！（課本 p.140）'
+      );
+    }
+  };
+
+  const handleStage1Next = () => {
+    if (Object.keys(matched).length < 3) {
+      recordMistake('未完成型態分類', '請先將上方三個資料全部放入正確型態鎖槽！');
+      return;
+    }
+    if (minMemAns !== 'boolean') {
+      recordMistake(
+        '布林值最小記憶體特性',
+        '課本 p.140 重點：因為「布林值（boolean value）」只有 true 與 false 兩種狀態，電腦只用「最少的記憶體大小」來儲存它！'
+      );
+      return;
+    }
+    recordSuccess('儲藏櫃第一層解鎖！進入 Scratch「添加輸入方塊」參數實作台！');
+    setStage(2);
+  };
+
+  const handleTestParam = (val: number) => {
+    if (!addedParam) {
+      recordMistake('未添加輸入方塊參數', '請先點擊上方「➕ 添加輸入方塊（數字或文字）：邊長」建立參數！');
+      return;
+    }
+    soundFX.play('click');
+    if (!testedValues.includes(val)) {
+      const next = [...testedValues, val];
+      setTestedValues(next);
+      if (next.length >= 2) {
+        recordSuccess('成功傳入多種參數值！同一個副程式只要改變傳入參數，就能畫出任意大小的正方形！');
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      {feedback && (
+        <div
+          className={`p-2.5 rounded-xl font-bold border ${
+            feedback.type === 'ok'
+              ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+              : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {stage === 1 ? (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <h4 className="font-extrabold text-cyan-300">① 點選待鑑定的參數資料：</h4>
+              {items.map((it) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  disabled={matched[it.id]}
+                  onClick={() => setSelectedItem(it.id)}
+                  className={`w-full text-left p-3 rounded-xl border font-bold cursor-pointer ${
+                    matched[it.id]
+                      ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300 opacity-65'
+                      : selectedItem === it.id
+                      ? 'bg-cyan-950 border-cyan-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  {matched[it.id] ? '✅ ' : '🔹 '} {it.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="font-extrabold text-cyan-300">② 放入對應的參數資料型態槽：</h4>
+              {[
+                { id: 'number', title: '🔢 數字（Number）', desc: '可進行加減乘除、角度或步數控制' },
+                { id: 'string', title: '🔤 字串（String / 文字）', desc: '一串文字訊息或名稱' },
+                { id: 'boolean', title: '☯️ 布林值（Boolean）', desc: '六角形判斷條件，僅 true(真) / false(假)' },
+              ].map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => handleBucket(b.id)}
+                  className="w-full text-left p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 cursor-pointer"
+                >
+                  <div className="font-extrabold text-white">{b.title}</div>
+                  <div className="text-[11px] text-slate-400">{b.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-900 border border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="font-extrabold text-amber-300">🔑 關鍵考點解碼：</span>
+              <span className="text-slate-200 ml-1">
+                哪一種資料型態只有兩種狀態，因此電腦只用<strong>最少的記憶體大小</strong>來儲存？
+              </span>
+            </div>
+            <select
+              value={minMemAns}
+              onChange={(e) => setMinMemAns(e.target.value)}
+              className="px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-400 text-white font-bold"
+            >
+              <option value="">-- 請選擇 --</option>
+              <option value="number">數字 (Number)</option>
+              <option value="string">字串 (String)</option>
+              <option value="boolean">布林值 (Boolean)</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStage1Next}
+            className="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-sm cursor-pointer"
+          >
+            驗證第一階段並進入「添加輸入方塊」組裝台 ➔
+          </button>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-slate-900 border border-pink-500/40 space-y-3">
+            <h4 className="font-extrabold text-pink-300">🛠️ Scratch「建立一個積木」視窗模擬（課本 p.148）</h4>
+            <div className="p-3 rounded-xl scratch-myblock font-extrabold text-sm flex items-center gap-2">
+              <span>定義 畫正方形</span>
+              {addedParam ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-pink-800 border border-white text-xs">
+                  邊長
+                </span>
+              ) : (
+                <span className="text-xs opacity-75">（尚未加入參數）</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={addedParam}
+              onClick={() => {
+                soundFX.play('confirm');
+                setAddedParam(true);
+              }}
+              className="w-full py-2 px-3 rounded-lg bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-extrabold cursor-pointer"
+            >
+              {addedParam ? '✅ 已添加輸入方塊（邊長）並嵌入「移動 (邊長) 點」' : '➕ 點此【添加輸入方塊（數字或文字）】：命名為「邊長」'}
+            </button>
+
+            <div className="space-y-1.5 pt-2 border-t border-slate-800">
+              <div className="text-slate-300 font-bold">點選以下至少 2 組不同參數呼叫測試：</div>
+              <div className="flex gap-2">
+                {[40, 80, 120].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => handleTestParam(v)}
+                    className={`flex-1 py-2 rounded-lg font-extrabold border cursor-pointer ${
+                      testedValues.includes(v)
+                        ? 'scratch-myblock border-white'
+                        : 'bg-slate-800 border-slate-600 text-slate-200 hover:border-pink-400'
+                    }`}
+                  >
+                    畫正方形 ({v})
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-950 border border-cyan-500/30 flex flex-col justify-between">
+            <div>
+              <h4 className="font-extrabold text-cyan-300 mb-2">📐 參數傳入執行結果</h4>
+              <svg viewBox="0 0 220 160" className="w-full rounded-lg bg-slate-900 border border-slate-800">
+                {testedValues.map((v, i) => (
+                  <rect
+                    key={v}
+                    x={35}
+                    y={20}
+                    width={v}
+                    height={v}
+                    fill="none"
+                    stroke={['#38bdf8', '#f472b6', '#fbbf24'][i % 3]}
+                    strokeWidth="3"
+                  />
+                ))}
+              </svg>
+            </div>
+
+            {testedValues.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => onComplete({ score: calcScore(), wrongTags })}
+                className="w-full mt-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>儲藏櫃完全解碼！完成 M04</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ==================== M05: 擴張迷宮：帶參數副程式簡化 ====================
+const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [moveInside, setMoveInside] = useState<'fixed50' | 'paramSide' | ''>('');
+  const [args, setArgs] = useState<[number, number, number, number]>([50, 50, 50, 50]);
+  const [bestMethodAns, setBestMethodAns] = useState('');
+  const [unlocked, setUnlocked] = useState(false);
+
+  const handleVerify = () => {
+    if (moveInside !== 'paramSide') {
+      recordMistake(
+        '副程式內部未使用參數積木',
+        '在「定義 畫正方形(邊長)」內，移動積木必須嵌入粉紅圓塊「移動 (邊長) 點」，不能寫死固定數字 50！（課本 p.149）'
+      );
+      return;
+    }
+    const target = [50, 100, 150, 200];
+    if (args.some((v, idx) => v !== target[idx])) {
+      recordMistake(
+        '擴張正方形傳入參數順序',
+        '課本《畫逐漸擴大的正方形》應依序傳入邊長 50、100、150、200 點！（課本 p.151）'
+      );
+      return;
+    }
+    if (bestMethodAns !== 'm3') {
+      recordMistake(
+        '三種模組化方法比較',
+        '比較課本 p.150–151 三種方法：方法二建了 4 個重複副程式太占空間；方法三「利用副程式的參數」只需 1 個副程式即可畫任意大小正方形！'
+      );
+      return;
+    }
+    setUnlocked(true);
+    recordSuccess('擴張圖騰門鎖開啟！4 個臃腫副程式已成功壓縮為 1 個高彈性參數副程式！');
+  };
+
+  return (
+    <div className="grid md:grid-cols-12 gap-4 text-xs">
+      <div className="md:col-span-7 space-y-3">
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl font-bold border ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-[11px] text-rose-200">
+          ❌ <strong>阿顯原本的寫法（課本方法二）</strong>：建立了 `正方形50`、`正方形100`、`正方形150`、`正方形200` 四個幾乎重複的副程式，共 28 塊積木！
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-1.5">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-myblock font-extrabold">
+              定義 畫正方形 ( 邊長 )
+            </div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">下筆</div>
+            <div className="p-2 rounded scratch-control space-y-1.5">
+              <div className="font-bold">重複 4 次</div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold">
+                <select
+                  value={moveInside}
+                  onChange={(e) => setMoveInside(e.target.value as typeof moveInside)}
+                  className="w-full bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value="">-- 選擇移動積木寫法 --</option>
+                  <option value="fixed50">移動 ( 50 ) 點</option>
+                  <option value="paramSide">移動 ( 邊長 ) 點</option>
+                </select>
+              </div>
+              <div className="px-2 py-1 rounded scratch-motion font-bold">右轉 90 度</div>
+              <div className="px-2 py-1 rounded scratch-control font-bold">等待 0.2 秒</div>
+            </div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">停筆</div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-1.5">
+            <div className="px-2.5 py-1.5 rounded-t-xl scratch-event font-extrabold">
+              當 🚩 被點擊（主程式）
+            </div>
+            <div className="px-2 py-1 rounded scratch-motion font-bold">定位到 x: -120 y: 80</div>
+            <div className="px-2 py-1 rounded scratch-pen font-bold">筆跡全部清除</div>
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="px-2.5 py-1 rounded scratch-myblock font-extrabold flex items-center justify-between"
+              >
+                <span>畫正方形</span>
+                <select
+                  value={args[idx]}
+                  onChange={(e) => {
+                    const next = [...args] as [number, number, number, number];
+                    next[idx] = Number(e.target.value);
+                    setArgs(next);
+                  }}
+                  className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  {[50, 100, 150, 200].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-1.5">
+          <div className="font-extrabold text-cyan-300">🤔 課本 p.150–151 總結比較：哪一種模組化方式最精簡且易於維護擴充？</div>
+          <select
+            value={bestMethodAns}
+            onChange={(e) => setBestMethodAns(e.target.value)}
+            className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-500/50 text-white font-bold"
+          >
+            <option value="">-- 請選擇最佳設計方案 --</option>
+            <option value="m1">方法一：不使用副程式，全部塞在雙層巢狀迴圈裡</option>
+            <option value="m2">方法二：建立 4 個無參數副程式（正方形50～正方形200）</option>
+            <option value="m3">方法三：建立 1 個帶參數「畫正方形(邊長)」副程式並傳入不同數值</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="md:col-span-5 flex flex-col justify-between p-4 rounded-xl bg-slate-950 border border-cyan-500/30">
+        <div>
+          <h4 className="font-extrabold text-cyan-300 mb-2">🔓 擴張正方形圖騰鎖預覽</h4>
+          <svg viewBox="0 0 240 200" className="w-full rounded-lg bg-slate-900 border border-slate-800">
+            {[50, 100, 150, 200].map((s) => (
+              <rect
+                key={`target-${s}`}
+                x={30}
+                y={15}
+                width={s * 0.8}
+                height={s * 0.8}
+                fill="none"
+                stroke="rgba(148,163,184,0.25)"
+                strokeDasharray="3 3"
+              />
+            ))}
+            {moveInside === 'paramSide' &&
+              args.map((s, idx) => (
+                <rect
+                  key={`draw-${idx}`}
+                  x={30}
+                  y={15}
+                  width={s * 0.8}
+                  height={s * 0.8}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.5"
+                />
+              ))}
+          </svg>
+        </div>
+
+        <div className="space-y-2 mt-3">
+          <button
+            type="button"
+            onClick={handleVerify}
+            className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer"
+          >
+            ▶ 執行擴張圖騰解鎖
+          </button>
+          {unlocked && (
+            <button
+              type="button"
+              onClick={() => onComplete({ score: calcScore(), wrongTags })}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-extrabold text-sm cursor-pointer"
+            >
+              ✅ 完成 M05 任務結算
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ==================== M06: 生態園清道夫：小鳥吃蟲 ====================
+const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [hideMaster, setHideMaster] = useState<'隱藏' | '顯示'>('顯示');
+  const [initCount, setInitCount] = useState(5);
+  const [logicOp, setLogicOp] = useState<'且' | '或'>('或');
+  const [touchTarget, setTouchTarget] = useState<'birdRole' | 'beakColor' | ''>('');
+  const [respawnOrder, setRespawnOrder] = useState<'spawnThenDelete' | 'deleteOnly' | ''>('');
+  const [simReady, setSimReady] = useState(false);
+  const [eatenCount, setEatenCount] = useState(0);
+  const [bugs, setBugs] = useState([
+    { id: 1, x: 24, y: 38 },
+    { id: 2, x: 58, y: 65 },
+    { id: 3, x: 76, y: 30 },
+  ]);
+
+  const handleAssemble = () => {
+    if (hideMaster !== '隱藏') {
+      recordMistake('蟲本尊未隱藏', '記得上學期分身觀念：綠旗點擊時蟲「本尊」必須先「隱藏」，才不會有一隻吃不掉的本尊留在畫面上！（課本 p.156）');
+      return;
+    }
+    if (initCount !== 10) {
+      recordMistake('產生蟲初始次數', '課本規範綠旗點擊時要重複「10」次呼叫「產生蟲」，製造十隻蟲分身！（課本 p.156）');
+      return;
+    }
+    if (logicOp !== '且' || touchTarget !== 'beakColor') {
+      recordMistake(
+        '鳥嘴顏色碰撞條件',
+        '關鍵技巧（課本 p.157）：因為「小鳥嘴巴」不是獨立角色，必須同時滿足「滑鼠鍵被按下？」【且】「碰到顏色 [小鳥嘴巴橘黃色]？」才算吃到蟲！'
+      );
+      return;
+    }
+    if (respawnOrder !== 'spawnThenDelete') {
+      recordMistake(
+        '補生新蟲與刪除分身積木',
+        '蟲被吃掉後要「呼叫 產生蟲 補生一隻新蟲」並執行「分身刪除」！（課本 p.157）'
+      );
+      return;
+    }
+    setSimReady(true);
+    recordSuccess('積木組裝完全正確！現在請在右側生態園點擊 3 隻蟲實測「小鳥彎腰鳥嘴吃蟲＋自動補生」吧！');
+  };
+
+  const handleEatBug = (id: number) => {
+    soundFX.play('confirm');
+    setEatenCount((c) => c + 1);
+    setBugs((prev) =>
+      prev.map((b) =>
+        b.id === id
+          ? {
+              id: Date.now(),
+              x: 15 + Math.floor(Math.random() * 70),
+              y: 25 + Math.floor(Math.random() * 55),
+            }
+          : b
+      )
+    );
+  };
+
+  return (
+    <div className="grid md:grid-cols-12 gap-4 text-xs">
+      <div className="md:col-span-7 space-y-2.5">
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl font-bold border ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-1.5">
+            <div className="px-2 py-1 rounded scratch-myblock font-extrabold">定義 產生蟲</div>
+            <div className="px-2 py-1 rounded scratch-motion font-bold">定位到 隨機 位置</div>
+            <div className="px-2 py-1 rounded scratch-control font-bold">建立 自己 的分身</div>
+
+            <div className="mt-2 pt-2 border-t border-slate-800 space-y-1">
+              <div className="px-2 py-1 rounded scratch-event font-extrabold">當 🚩 被點擊（蟲本尊）</div>
+              <div className="px-2 py-1 rounded scratch-looks font-bold flex items-center gap-1">
+                <span>本尊狀態：</span>
+                <select
+                  value={hideMaster}
+                  onChange={(e) => setHideMaster(e.target.value as '隱藏' | '顯示')}
+                  className="bg-white text-slate-900 rounded px-1 font-extrabold"
+                >
+                  <option value="顯示">顯示</option>
+                  <option value="隱藏">隱藏</option>
+                </select>
+              </div>
+              <div className="px-2 py-1 rounded scratch-control font-bold flex items-center gap-1">
+                <span>重複</span>
+                <select
+                  value={initCount}
+                  onChange={(e) => setInitCount(Number(e.target.value))}
+                  className="bg-white text-slate-900 rounded px-1 font-extrabold"
+                >
+                  <option value={1}>1</option>
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                </select>
+                <span>次 ➔ 呼叫【產生蟲】</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-1.5">
+            <div className="px-2 py-1 rounded scratch-control font-extrabold">當分身產生（蟲分身碰撞判定）</div>
+            <div className="p-2 rounded scratch-control space-y-1.5">
+              <div className="font-bold">重複無限次 ➔ 如果：</div>
+              <div className="p-1.5 rounded scratch-operator space-y-1">
+                <div className="px-1.5 py-0.5 rounded scratch-sensing font-bold">滑鼠鍵被按下？</div>
+                <select
+                  value={logicOp}
+                  onChange={(e) => setLogicOp(e.target.value as '且' | '或')}
+                  className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
+                >
+                  <option value="或">或 (OR)</option>
+                  <option value="且">且 (AND)</option>
+                </select>
+                <select
+                  value={touchTarget}
+                  onChange={(e) => setTouchTarget(e.target.value as typeof touchTarget)}
+                  className="w-full bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
+                >
+                  <option value="">-- 選擇碰撞條件 --</option>
+                  <option value="birdRole">碰到 [小鳥整個身體] ？</option>
+                  <option value="beakColor">碰到顏色 [🟧 小鳥嘴巴橘色] ？</option>
+                </select>
+              </div>
+              <div className="font-bold">那麼：</div>
+              <select
+                value={respawnOrder}
+                onChange={(e) => setRespawnOrder(e.target.value as typeof respawnOrder)}
+                className="w-full bg-white text-slate-900 rounded px-1.5 py-1 font-extrabold"
+              >
+                <option value="">-- 選擇被吃掉後的動作 --</option>
+                <option value="deleteOnly">只執行「分身刪除」（不補生蟲）</option>
+                <option value="spawnThenDelete">呼叫「產生蟲」補生 ➔ 執行「分身刪除」</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAssemble}
+          className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer"
+        >
+          ⚡ 編譯《小鳥吃蟲》模組化程式
+        </button>
+      </div>
+
+      <div className="md:col-span-5 p-4 rounded-xl bg-gradient-to-b from-emerald-950/70 to-slate-950 border border-emerald-500/40 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="font-extrabold text-emerald-300">🌿 生態園互動實測舞台</h4>
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-bold">
+              已捕食：{eatenCount} / 3 隻
+            </span>
+          </div>
+
+          <div className="relative h-44 rounded-xl bg-emerald-900/40 border border-emerald-600/40 overflow-hidden">
+            {!simReady ? (
+              <div className="inset-0 absolute flex items-center justify-center p-4 text-center text-slate-300">
+                請先完成左側積木組裝並點擊「編譯程式」，即可啟動小鳥彎腰捕蟲模擬！
+              </div>
+            ) : (
+              <>
+                <div className="absolute top-2 left-2 text-[11px] text-emerald-200 font-bold">
+                  👆 點擊草地上的蟲分身（模擬按下滑鼠＋鳥嘴橘色觸碰）！
+                </div>
+                {bugs.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => handleEatBug(b.id)}
+                    style={{ left: `${b.x}%`, top: `${b.y}%` }}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-full bg-lime-500/30 hover:bg-amber-500/40 border border-lime-300 text-base transition transform hover:scale-125 active:scale-90 cursor-pointer"
+                    title="點擊讓小鳥彎腰用橘色鳥嘴吃蟲！"
+                  >
+                    🐛
+                  </button>
+                ))}
+                <div className="absolute bottom-2 right-3 flex items-center gap-1.5 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-amber-400/50">
+                  <span className="text-lg">🐦</span>
+                  <span className="w-3 h-3 rounded-sm bg-orange-400 inline-block border border-white" />
+                  <span className="text-[10px] text-amber-200 font-bold">鳥嘴判定色</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {simReady && eatenCount >= 3 && (
+          <button
+            type="button"
+            onClick={() => onComplete({ score: calcScore(), wrongTags })}
+            className="w-full mt-3 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-extrabold text-sm cursor-pointer"
+          >
+            ✅ 生態園恢復平衡！完成 M06
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ==================== ⭐ S01: 幾何重構大師：反向座標與正 N 邊形 ====================
+const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> = ({
+  onComplete,
+}) => {
+  const { wrongTags, feedback, recordMistake, recordSuccess, calcScore } = useMistakeTracker();
+  const [upStepAxis, setUpStepAxis] = useState<'x60' | 'y60' | ''>('');
+  const [leftTurnDir, setLeftTurnDir] = useState<'right90' | 'left90' | ''>('');
+  const [polyRepeat, setPolyRepeat] = useState<'fixed4' | 'sidesParam' | ''>('');
+  const [polyAngle, setPolyAngle] = useState<'360divSides' | '180divSides' | 'fixed90' | ''>('');
+  const [previewSides, setPreviewSides] = useState(6);
+  const [verified, setVerified] = useState(false);
+
+  const handleCheck = () => {
+    if (upStepAxis !== 'y60') {
+      recordMistake('向上排列座標軸', '課本 p.138 練習：要「向上」依序畫出六個平行正方形，垂直方向是 y 軸，應將「y 改變 60」！（x 軸是左右移動）');
+      return;
+    }
+    if (leftTurnDir !== 'left90') {
+      recordMistake('向左擴大正方形轉向', '課本 p.149 練習：當小貓面朝上方（0度）或水平向左擴張時，將「右轉 90 度」改為「左轉 90 度」（或面朝 -90 度）即可讓正方形往左半邊擴張！');
+      return;
+    }
+    if (polyRepeat !== 'sidesParam' || polyAngle !== '360divSides') {
+      recordMistake(
+        '正多邊形雙參數公式',
+        '萬用正多邊形「畫正多邊形(邊數, 邊長)」：必須重複「(邊數)」次，且每次旋轉外角為「360 ÷ 邊數」度！（例如正六邊形轉 360÷6 = 60 度）'
+      );
+      return;
+    }
+    setVerified(true);
+    recordSuccess('幾何重構大師認證通過！試試調整右側滑桿預覽正五邊形、正六邊形與正八邊形！');
+  };
+
+  // Compute polygon SVG points
+  const polyPoints = Array.from({ length: previewSides }, (_, i) => {
+    const rad = ((i * 360) / previewSides - 90) * (Math.PI / 180);
+    const x = 110 + 55 * Math.cos(rad);
+    const y = 85 + 55 * Math.sin(rad);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+
+  return (
+    <div className="grid md:grid-cols-12 gap-4 text-xs">
+      <div className="md:col-span-7 space-y-3">
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl font-bold border ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200'
+                : 'bg-rose-950/70 border-rose-500/50 text-rose-200'
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <div className="p-3 rounded-xl bg-slate-900 border border-amber-500/40 space-y-2">
+          <div className="font-extrabold text-amber-300">⭐ 變體挑戰 1（課本 p.138 & p.149 動腦想一想）</div>
+          <div>
+            <label className="block text-slate-300 mb-1">
+              ① 若要改為「向上」依序畫出六個平行正方形，每次畫完一個後應如何位移？
+            </label>
+            <select
+              value={upStepAxis}
+              onChange={(e) => setUpStepAxis(e.target.value as typeof upStepAxis)}
+              className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold"
+            >
+              <option value="">-- 請選擇位移積木 --</option>
+              <option value="x60">x 改變 60（向右水平移動）</option>
+              <option value="y60">y 改變 60（或面朝 0 度向上移動 60 點）</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-slate-300 mb-1">
+              ② 當小貓面朝 0 度（上方）出發，若要「向左側」畫出四個逐漸擴大的正方形，轉彎積木應改為？
+            </label>
+            <select
+              value={leftTurnDir}
+              onChange={(e) => setLeftTurnDir(e.target.value as typeof leftTurnDir)}
+              className="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-white font-bold"
+            >
+              <option value="">-- 請選擇轉向積木 --</option>
+              <option value="right90">維持「右轉 90 度」（會往右擴張）</option>
+              <option value="left90">改為「左轉 90 度」（往左側擴張）</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-xl bg-slate-900 border border-pink-500/40 space-y-2">
+          <div className="px-2.5 py-1.5 rounded scratch-myblock font-extrabold">
+            定義 畫正多邊形 ( 邊數 ) ( 邊長 )
+          </div>
+          <div className="p-2 rounded scratch-control space-y-1.5">
+            <div className="flex items-center gap-2 font-bold">
+              <span>重複</span>
+              <select
+                value={polyRepeat}
+                onChange={(e) => setPolyRepeat(e.target.value as typeof polyRepeat)}
+                className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
+              >
+                <option value="">-- 次數 --</option>
+                <option value="fixed4">4</option>
+                <option value="sidesParam">邊數（參數）</option>
+              </select>
+              <span>次</span>
+            </div>
+            <div className="px-2 py-1 rounded scratch-motion font-bold">移動 ( 邊長 ) 點</div>
+            <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-2">
+              <span>右轉</span>
+              <select
+                value={polyAngle}
+                onChange={(e) => setPolyAngle(e.target.value as typeof polyAngle)}
+                className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
+              >
+                <option value="">-- 外角公式 --</option>
+                <option value="fixed90">90</option>
+                <option value="180divSides">180 / 邊數</option>
+                <option value="360divSides">360 / 邊數</option>
+              </select>
+              <span>度</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="md:col-span-5 p-4 rounded-xl bg-slate-950 border border-amber-500/40 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="font-extrabold text-amber-300">✨ 萬用正 N 邊形繪圖器</h4>
+            <span className="text-cyan-300 font-mono">
+              邊數 = {previewSides}（轉 {(360 / previewSides).toFixed(0)}°）
+            </span>
+          </div>
+          <svg viewBox="0 0 220 170" className="w-full rounded-lg bg-slate-900 border border-slate-800">
+            <polygon
+              points={polyPoints}
+              fill="rgba(251, 191, 36, 0.16)"
+              stroke="#fbbf24"
+              strokeWidth="3"
+            />
+          </svg>
+          <div className="mt-2">
+            <label className="text-[11px] text-slate-400 block mb-1">拖動測試傳入不同「邊數」參數 (3～10)：</label>
+            <input
+              type="range"
+              min={3}
+              max={10}
+              value={previewSides}
+              onChange={(e) => setPreviewSides(Number(e.target.value))}
+              className="w-full accent-amber-400"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2 mt-3">
+          <button
+            type="button"
+            onClick={handleCheck}
+            className="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 inline mr-1" />
+            驗證進階支線 S01 公式
+          </button>
+          {verified && (
+            <button
+              type="button"
+              onClick={() => onComplete({ score: calcScore(), wrongTags })}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold text-sm cursor-pointer"
+            >
+              ⭐ 領取 S01 支線榮譽加分！
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const L04PuzzleRouter: React.FC<MissionPuzzleProps> = ({ missionId, onComplete }) => {
+  switch (missionId) {
+    case 'M01':
+      return <M01Puzzle onComplete={onComplete} />;
+    case 'M02':
+      return <M02Puzzle onComplete={onComplete} />;
+    case 'M03':
+      return <M03Puzzle onComplete={onComplete} />;
+    case 'M04':
+      return <M04Puzzle onComplete={onComplete} />;
+    case 'M05':
+      return <M05Puzzle onComplete={onComplete} />;
+    case 'M06':
+      return <M06Puzzle onComplete={onComplete} />;
+    case 'S01':
+      return <S01Puzzle onComplete={onComplete} />;
+    default:
+      return null;
+  }
+};

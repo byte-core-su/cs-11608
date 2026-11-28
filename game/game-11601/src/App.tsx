@@ -99,7 +99,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="min-h-screen text-slate-800">
       {!profile ? (
         <LoginScreen
           initialProfile={getSavedProfile()}

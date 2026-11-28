@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ChevronRight,
-  Gavel,
+  Sparkles,
 } from 'lucide-react';
 import { MissionDefinition, StudentProfile } from '../types/game';
 import { CharacterPortrait } from './CharacterPortrait';
@@ -132,8 +132,8 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
   return (
     <div className="min-h-screen p-4 md:p-6 max-w-6xl mx-auto space-y-5">
-      {/* Warm Mahogany Courtroom Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#261c17] border-2 border-[#b8863b]/60 shadow-lg">
+      {/* Crisp White Academy Top Bar */}
+      <header className="cyber-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -141,59 +141,65 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               soundEngine.playSfx('click');
               onExitToHub();
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3a2a20] hover:bg-[#4c372a] border border-[#b8863b]/50 text-xs font-bold text-amber-100 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 border border-slate-200 text-xs font-extrabold text-slate-700 hover:text-blue-700 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            返回案件佈告欄
+            返回大廳
           </button>
 
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50 text-xs font-mono font-black">
-                {mission.type === 'SIDE' ? `⭐ ${mission.id}` : `卷宗 ${mission.id}`}
+              <span
+                className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black ${
+                  mission.type === 'SIDE'
+                    ? 'bg-amber-400 text-slate-900'
+                    : 'bg-blue-600 text-white'
+                }`}
+              >
+                {mission.type === 'SIDE' ? `⭐ ${mission.id}` : mission.id}
               </span>
-              <h2 className="text-sm md:text-base font-extrabold text-amber-50">{mission.title}</h2>
+              <h2 className="text-sm md:text-base font-black text-slate-800">{mission.title}</h2>
             </div>
-            <div className="text-[11px] text-amber-200/75">
-              📖 對應教材：{mission.bookPages}（單元 {mission.sectionCode}）
+            <div className="text-[11px] text-slate-500 font-medium">
+              📖 {mission.bookPages}（單元 {mission.sectionCode}）
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {phase === 'CHALLENGE' && (
             <div className="flex items-center gap-1.5">
               {mission.steps.map((_, idx) => (
                 <span
                   key={idx}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-black ${
+                  className={`px-2.5 py-1 rounded-xl text-xs font-black ${
                     idx === stepIdx
-                      ? 'bg-amber-400 text-[#26180d]'
+                      ? 'bg-blue-600 text-white shadow-sm'
                       : idx < stepIdx
-                      ? 'bg-emerald-800/70 text-emerald-100 border border-emerald-400/50'
-                      : 'bg-[#1a130f] text-amber-200/50 border border-[#6e5025]/40'
+                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                      : 'bg-slate-100 text-slate-400'
                   }`}
                 >
-                  第 {idx + 1} 審
+                  Step {idx + 1}
                 </span>
               ))}
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#18120f] border border-[#b8863b]/50 text-xs font-mono font-bold text-amber-300">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-mono font-black text-blue-700">
             <Clock className="w-3.5 h-3.5" />
             {formatTime(elapsedSec)}
           </div>
         </div>
       </header>
 
-      {/* PHASE 1: ACE ATTORNEY STYLE PARCHMENT BRIEFING */}
+      {/* PHASE 1: BRIEFING */}
       {phase === 'BRIEFING' && currentDialog && (
         <div className="cyber-panel p-6 md:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#8c6732]/40 pb-3">
-            <span className="text-xs font-extrabold tracking-wider text-amber-300 flex items-center gap-1.5">
-              <Gavel className="w-4 h-4" />
-              開庭前案情筆錄（{dialogIdx + 1} / {mission.briefing.length}）
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span className="text-xs font-black tracking-wider text-blue-600 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              任務前導劇情（{dialogIdx + 1} / {mission.briefing.length}）
             </span>
             <button
               type="button"
@@ -201,9 +207,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 soundEngine.playSfx('switch');
                 setPhase('CHALLENGE');
               }}
-              className="text-xs font-bold text-amber-200/75 hover:text-amber-300 underline cursor-pointer"
+              className="text-xs font-extrabold text-slate-400 hover:text-blue-600 underline cursor-pointer"
             >
-              略過筆錄直接開庭 ➔
+              略過劇情直接挑戰 ➔
             </button>
           </div>
 
@@ -216,13 +222,12 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               size="lg"
             />
 
-            {/* Cream Parchment Dialogue Box */}
             <div className="flex-1 parchment-card p-5 md:p-6 space-y-2.5 w-full">
-              <div className="inline-block px-3 py-0.5 rounded-md bg-[#3d2718] text-amber-200 text-xs font-extrabold">
+              <div className="inline-block px-3 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold">
                 {currentDialog.speakerName}
                 {currentDialog.speakerTitle ? ` ‧ ${currentDialog.speakerTitle}` : ''}
               </div>
-              <p className="text-base md:text-lg text-[#26180d] leading-relaxed font-bold">
+              <p className="text-base md:text-lg text-slate-800 leading-relaxed font-bold">
                 「{currentDialog.text}」
               </p>
             </div>
@@ -239,9 +244,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                   setPhase('CHALLENGE');
                 }
               }}
-              className="game-btn-primary flex items-center gap-2 px-6 py-3 text-white font-black text-sm md:text-base cursor-pointer"
+              className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
             >
-              {dialogIdx + 1 < mission.briefing.length ? '下一頁筆錄' : '⚖️ 正式開庭調查！'}
+              {dialogIdx + 1 < mission.briefing.length ? '下一句對話' : '⚡ 開始挑戰！'}
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
@@ -270,81 +275,80 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         </div>
       )}
 
-      {/* PHASE 3: PARCHMENT CASE CLOSED REPORT */}
+      {/* PHASE 3: DEBRIEF */}
       {phase === 'DEBRIEF' && (
         <div className="cyber-panel p-6 md:p-8 space-y-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-[#8c6732]/40 pb-5">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-4">
               <CharacterPortrait
                 characterId="commander_lin"
                 expression="happy"
-                name="林嵐 審判長"
+                name="林嵐 總指揮"
                 size="md"
               />
               <div>
-                <div className="text-xs font-extrabold tracking-widest text-amber-300">
-                  CASE CLOSED // 結案判決報告書
+                <div className="text-xs font-black tracking-widest text-blue-600">
+                  STAGE CLEAR // 過關結算
                 </div>
-                <h3 className="text-2xl font-black text-amber-50 mt-1">
-                  {mission.id}《{mission.title}》圓滿結案！
+                <h3 className="text-2xl font-black text-slate-800 mt-1">
+                  {mission.id}《{mission.title}》順利過關！
                 </h3>
-                <p className="text-xs text-amber-200/75 mt-1">
-                  審理耗時：{formatTime(elapsedSec)} ｜ 舉證失誤：{mistakeCount} 次 ｜ 翻閱提示：{hintsUsed} 次
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  耗時：{formatTime(elapsedSec)} ｜ 失誤：{mistakeCount} 次 ｜ 提示：{hintsUsed} 次
                 </p>
               </div>
             </div>
 
-            <div className="text-center px-6 py-4 rounded-2xl bg-[#18120f] border-2 border-amber-400">
+            <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300">
               <div className="flex justify-center gap-1 text-amber-400 mb-1">
                 {Array.from({ length: 3 }, (_, i) => (
                   <Star
                     key={i}
                     className={`w-7 h-7 ${
-                      i < finalStars ? 'fill-amber-400 drop-shadow' : 'text-stone-700'
+                      i < finalStars ? 'fill-amber-400 text-amber-500' : 'text-slate-200'
                     }`}
                   />
                 ))}
               </div>
-              <div className="text-3xl font-black text-amber-50">{finalScore} 分</div>
+              <div className="text-3xl font-black text-slate-800">{finalScore} 分</div>
             </div>
           </div>
 
-          {/* Warm Cream Parchment Textbook Review Card */}
           <div className="parchment-card p-5 md:p-6 space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#d5b785] pb-2">
-              <h4 className="text-base font-black text-[#2c1d10] flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-amber-800" />
-                📖 課本判決要旨復盤：{mission.review.coreTitle}
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-blue-200/70 pb-2">
+              <h4 className="text-base font-black text-blue-900 flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-blue-600" />
+                📖 課本重點復盤卡：{mission.review.coreTitle}
               </h4>
-              <span className="px-2.5 py-0.5 rounded bg-amber-800 text-amber-50 text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold">
                 {mission.review.bookPages}
               </span>
             </div>
 
-            <ul className="list-disc pl-5 space-y-1.5 text-xs md:text-sm text-[#3b2818] font-medium leading-relaxed">
+            <ul className="list-disc pl-5 space-y-1.5 text-xs md:text-sm text-slate-700 font-medium leading-relaxed">
               {mission.review.bulletPoints.map((pt, idx) => (
                 <li key={idx}>{pt}</li>
               ))}
             </ul>
 
             {mission.review.keyTermHighlight && (
-              <div className="p-3 rounded-xl bg-amber-500/20 border border-amber-700/40 text-xs md:text-sm text-[#5c2d0c] font-black">
-                🔑 必考關鍵判例：{mission.review.keyTermHighlight}
+              <div className="p-3 rounded-xl bg-amber-100/80 border border-amber-300 text-xs md:text-sm text-amber-950 font-black">
+                🔑 必考關鍵句：{mission.review.keyTermHighlight}
               </div>
             )}
           </div>
 
           {wrongTags.length > 0 && (
-            <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-400/50 space-y-2">
-              <div className="text-xs font-bold text-rose-200 flex items-center gap-1.5">
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
+              <div className="text-xs font-extrabold text-rose-700 flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4" />
-                本案曾觸發之易混淆觀念（已記入卷宗供複習）：
+                本關曾觸發之易錯觀念提醒：
               </div>
               <div className="flex flex-wrap gap-2">
                 {wrongTags.map((t) => (
                   <span
                     key={t}
-                    className="px-3 py-1 rounded-full bg-rose-900/80 border border-rose-300/40 text-xs text-rose-100 font-bold"
+                    className="px-3 py-1 rounded-full bg-white border border-rose-300 text-xs text-rose-700 font-bold"
                   >
                     #{t}
                   </span>
@@ -353,16 +357,15 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             </div>
           )}
 
-          {/* Cloud Upload Status */}
-          <div className="p-4 rounded-2xl bg-[#1a1411] border border-[#8c6732]/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs md:text-sm">
-              <CloudUpload className="w-5 h-5 text-amber-400 shrink-0" />
+              <CloudUpload className="w-5 h-5 text-blue-600 shrink-0" />
               {uploading ? (
-                <span className="text-amber-200">正在歸檔成績至 Google 試算表...</span>
+                <span className="text-blue-700 font-bold">正在同步成績至 Google 試算表...</span>
               ) : uploadStatus ? (
                 <span
                   className={
-                    uploadStatus.synced ? 'text-emerald-300 font-bold' : 'text-amber-200'
+                    uploadStatus.synced ? 'text-emerald-700 font-bold' : 'text-slate-600 font-medium'
                   }
                 >
                   {uploadStatus.synced && <CheckCircle2 className="w-4 h-4 inline mr-1" />}
@@ -377,7 +380,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 onClick={() =>
                   triggerScoreUpload(finalScore, finalStars, elapsedSec, wrongTags)
                 }
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 text-stone-950 text-xs font-black cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-xs font-black cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 重試上傳
@@ -392,9 +395,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 soundEngine.playSfx('confirm');
                 onExitToHub();
               }}
-              className="game-btn-primary px-7 py-3 text-white font-black text-sm md:text-base cursor-pointer"
+              className="game-btn-primary px-7 py-3 font-black text-sm md:text-base cursor-pointer"
             >
-              返回案件佈告欄繼續辦案 ➔
+              返回關卡大廳繼續挑戰 ➔
             </button>
           </div>
         </div>

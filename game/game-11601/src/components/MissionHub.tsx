@@ -43,11 +43,11 @@ interface MissionHubProps {
 }
 
 const CHAPTER_TABS: { id: ChapterId | 'ALL'; code: string; label: string }[] = [
-  { id: 'L01', code: '第一卷', label: '資訊倫理 (4+1)' },
-  { id: 'L02', code: '第二卷', label: 'Scratch 程式 (10+3)' },
-  { id: 'L03', code: '第三卷', label: '資訊法律 (5+2)' },
-  { id: 'FINAL', code: '終局卷', label: '期末總決戰 (1)' },
-  { id: 'ALL', code: '總覽', label: '全部卷宗 (26)' },
+  { id: 'L01', code: 'Ch.1', label: '資訊倫理 (4+1)' },
+  { id: 'L02', code: 'Ch.2', label: 'Scratch 程式 (10+3)' },
+  { id: 'L03', code: 'Ch.3', label: '資訊法律 (5+2)' },
+  { id: 'FINAL', code: 'Boss', label: '期末總決戰 (1)' },
+  { id: 'ALL', code: 'All', label: '全部關卡 (26)' },
 ];
 
 export const MissionHub: React.FC<MissionHubProps> = ({
@@ -92,10 +92,10 @@ export const MissionHub: React.FC<MissionHubProps> = ({
     completedMain.length >= 20
       ? '👑 特勤首席審判長'
       : completedMain.length >= 14
-      ? '🦅 資深王牌搜查官'
+      ? '🦅 王牌推理搜查官'
       : completedMain.length >= 5
-      ? '⚖️ 正式法庭搜查官'
-      : '🔰 見習特勤搜查官';
+      ? '🛡️ 正式學園探員'
+      : '🔰 見習學園探員';
 
   const agentAvatarUri = useMemo(() => {
     const seed = `Agent_${profile.classId}_${profile.seatNo}_${profile.studentName}`;
@@ -114,22 +114,22 @@ export const MissionHub: React.FC<MissionHubProps> = ({
       if (num > config.maxMainUnlocked) {
         return {
           unlocked: false,
-          reason: `老師目前開放至 M${String(config.maxMainUnlocked).padStart(2, '0')}`,
+          reason: `目前開放至 M${String(config.maxMainUnlocked).padStart(2, '0')}`,
         };
       }
       if (num === 1) return { unlocked: true };
       const prevId = `M${String(num - 1).padStart(2, '0')}`;
       if (!records[prevId]) {
-        return { unlocked: false, reason: `需先結案 ${prevId}` };
+        return { unlocked: false, reason: `需先完成 ${prevId}` };
       }
       return { unlocked: true };
     }
 
     if (!config.enableSideQuests) {
-      return { unlocked: false, reason: '未開放特別卷' };
+      return { unlocked: false, reason: '未開放支線' };
     }
     if (m.unlockAfterMainId && !records[m.unlockAfterMainId]) {
-      return { unlocked: false, reason: `結案 ${m.unlockAfterMainId} 後解鎖` };
+      return { unlocked: false, reason: `完成 ${m.unlockAfterMainId} 後解鎖` };
     }
     return { unlocked: true };
   };
@@ -147,76 +147,76 @@ export const MissionHub: React.FC<MissionHubProps> = ({
     { actCode: string; title: string; badge: string; accent: string }
   > = {
     L01: {
-      actCode: 'CASE FILE I ‧ 資訊倫理與數位包容',
-      title: '第一卷：資訊倫理與網路禮儀調解庭（課本 p.136–153）',
-      badge: '調解與倫理審查庭',
-      accent: 'from-[#3a281c] via-[#2a1f1a] to-[#1f2638] border-[#c89646]',
+      actCode: 'CHAPTER 01',
+      title: '第一章：資訊倫理與數位包容（課本 p.136–153）',
+      badge: '學園調解室',
+      accent: 'from-blue-600 to-sky-500',
     },
     L02: {
-      actCode: 'CASE FILE II ‧ 陣列清單、角色變數與分身',
-      title: '第二卷：Scratch 機關證物鑑定室（課本 p.154–219）',
-      badge: '戰車王 × 電子琴機關室',
-      accent: 'from-[#3f2c16] via-[#2b2017] to-[#212636] border-[#d97706]',
+      actCode: 'CHAPTER 02',
+      title: '第二章：Scratch 進階程式設計（課本 p.154–219）',
+      badge: '程式除錯實驗室',
+      accent: 'from-amber-500 to-orange-500',
     },
     L03: {
-      actCode: 'CASE FILE III ‧ 電腦犯罪、著作權與個資法',
-      title: '第三卷：資訊科技刑事與法規審判庭（課本 p.220–237）',
-      badge: '最高法規舉證庭',
-      accent: 'from-[#421c22] via-[#2b181d] to-[#1e2334] border-[#dc2626]',
+      actCode: 'CHAPTER 03',
+      title: '第三章：資訊科技與相關法律（課本 p.220–237）',
+      badge: '學園推理法庭',
+      accent: 'from-indigo-600 to-blue-600',
     },
     FINAL: {
-      actCode: 'FINAL VERDICT ‧ 跨章節總決戰',
-      title: '終局卷：資安全面防衛最高審判（L01 × L02 × L03）',
-      badge: '期末總驗收開庭',
-      accent: 'from-[#452715] via-[#341919] to-[#1a2824] border-[#fbbf24]',
+      actCode: 'FINAL STAGE',
+      title: '終局章：資安全面防衛總驗收（跨章三連戰）',
+      badge: '期末大魔王',
+      accent: 'from-rose-500 to-amber-500',
     },
   };
 
   return (
     <div className="min-h-screen p-3 sm:p-5 md:p-6 max-w-7xl mx-auto space-y-5">
-      {/* 1. Walnut & Brass Detective Status Header */}
+      {/* 1. Bright Student Detective Top HUD */}
       <header className="cyber-panel p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="relative w-14 h-14 rounded-2xl border-2 border-[#d49b3b] bg-[#f5e6c8] overflow-hidden shrink-0 shadow-md">
+          <div className="relative w-14 h-14 rounded-2xl border-2 border-blue-500 bg-sky-50 overflow-hidden shrink-0 shadow-sm">
             <img src={agentAvatarUri} alt={profile.studentName} className="w-full h-full object-cover" />
-            <span className="absolute bottom-0 inset-x-0 bg-[#991b1b] text-amber-100 text-[10px] font-black text-center">
+            <span className="absolute bottom-0 inset-x-0 bg-blue-600 text-white text-[10px] font-black text-center">
               LV.{playerLevel}
             </span>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-base md:text-lg font-black text-amber-50 tracking-wide">
+              <span className="text-base md:text-lg font-black text-slate-800">
                 {profile.studentName}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[#18120f] border border-[#b8863b]/50 text-xs font-bold text-amber-200">
+              <span className="px-2 py-0.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700">
                 {profile.classId} 班 {String(profile.seatNo).padStart(2, '0')} 號
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-xs font-extrabold">
                 {rankTitle}
               </span>
             </div>
 
             <div className="flex items-center gap-3.5 flex-wrap text-xs">
               <div className="flex items-center gap-2">
-                <span className="text-amber-200 font-bold">
-                  主線結案 {completedMain.length}/20
+                <span className="text-slate-600 font-extrabold">
+                  主線 {completedMain.length}/20
                 </span>
-                <div className="w-28 sm:w-36 h-2.5 rounded-full bg-[#16110e] overflow-hidden border border-[#8c6732]/60">
+                <div className="w-28 sm:w-36 h-2.5 rounded-full bg-slate-200 overflow-hidden">
                   <div
                     style={{ width: `${(completedMain.length / 20) * 100}%` }}
-                    className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all"
+                    className="h-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all"
                   />
                 </div>
               </div>
-              <span className="text-amber-300 font-bold flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                {totalStars} / 78 星
+              <span className="text-amber-600 font-extrabold flex items-center gap-1">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                {totalStars} / 78
               </span>
-              <span className="text-emerald-300 font-bold">平均 {mainAvg} 分</span>
-              <span className="text-amber-200 font-bold flex items-center gap-1">
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                特別卷加分 +{sideBonus}
+              <span className="text-emerald-600 font-extrabold">平均 {mainAvg} 分</span>
+              <span className="text-purple-600 font-extrabold flex items-center gap-1">
+                <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                支線 +{sideBonus}
               </span>
             </div>
           </div>
@@ -225,13 +225,13 @@ export const MissionHub: React.FC<MissionHubProps> = ({
         {/* Right Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold border ${
               syncMode === 'CLOUD'
-                ? 'bg-emerald-900/50 text-emerald-200 border-emerald-400/50'
-                : 'bg-amber-900/40 text-amber-200 border-amber-400/40'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
             }`}
           >
-            {syncMode === 'CLOUD' ? '🟢 雲端試算表連線' : '📜 本機展示模式'}
+            {syncMode === 'CLOUD' ? '🟢 雲端同步' : '☀️ 單機展示'}
           </span>
 
           <button
@@ -240,14 +240,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('switch');
               onToggleFreePlay();
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
               config.freePlayDemo
-                ? 'bg-emerald-800/70 border-emerald-400 text-emerald-100'
-                : 'bg-[#221914] border-[#8c6732]/60 text-amber-100/85 hover:border-amber-400'
+                ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm'
+                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
             }`}
           >
-            <Unlock className="w-3.5 h-3.5 text-amber-400" />
-            {config.freePlayDemo ? '自由跳關：開啟' : '自由跳關：關閉'}
+            <Unlock className="w-3.5 h-3.5" />
+            {config.freePlayDemo ? '自由跳關：開' : '自由跳關：關'}
           </button>
 
           <button
@@ -256,18 +256,18 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('open');
               onOpenHandbook('ethics');
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#3c291b] hover:bg-[#4e3523] border border-[#d49b3b] text-amber-100 text-xs font-bold cursor-pointer shadow"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-xs font-extrabold cursor-pointer"
           >
-            <BookOpen className="w-4 h-4 text-amber-400" />
-            📘 六法小本本
+            <BookOpen className="w-4 h-4 text-blue-600" />
+            📘 重點手冊
           </button>
 
           <button
             type="button"
             onClick={onToggleMute}
-            className="p-2 rounded-xl bg-[#221914] hover:bg-[#33251d] border border-[#8c6732]/60 text-amber-200 cursor-pointer"
+            className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 text-slate-600 cursor-pointer"
           >
-            {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-blue-600" />}
           </button>
 
           <button
@@ -276,7 +276,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('click');
               onOpenSettings();
             }}
-            className="p-2 rounded-xl bg-[#221914] hover:bg-[#33251d] border border-[#8c6732]/60 text-amber-200 cursor-pointer"
+            className="p-2 rounded-xl bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-600 cursor-pointer"
             title="教師設定"
           >
             <Settings className="w-4 h-4" />
@@ -288,15 +288,15 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('click');
               onLogout();
             }}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#221914] hover:bg-rose-950 border border-[#8c6732]/60 hover:border-rose-400 text-xs font-bold text-amber-100 hover:text-rose-100 cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-300 text-xs font-extrabold text-slate-600 hover:text-rose-600 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            返回標題
+            回首頁
           </button>
         </div>
       </header>
 
-      {/* 2. Warm Cream Parchment Next Case Launchpad */}
+      {/* 2. Sunny Sky Next Stage Banner */}
       {nextRecommendedMission && (
         <section className="parchment-card p-5 flex flex-col md:flex-row items-center justify-between gap-5">
           <div className="flex items-center gap-4">
@@ -308,14 +308,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-700 text-white text-xs font-black tracking-wide">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-slate-900 text-xs font-black">
                 <Flame className="w-3.5 h-3.5" />
-                當前待審重點卷宗（NEXT CASE）
+                下一關推薦挑戰
               </div>
-              <h2 className="text-xl md:text-2xl font-black text-[#26180d]">
+              <h2 className="text-xl md:text-2xl font-black text-slate-800">
                 {nextRecommendedMission.id}《{nextRecommendedMission.title}》
               </h2>
-              <p className="text-xs md:text-sm text-[#4f3824] font-medium max-w-2xl">
+              <p className="text-xs md:text-sm text-slate-600 font-medium max-w-2xl">
                 {nextRecommendedMission.subtitle}（{nextRecommendedMission.bookPages}）
               </p>
             </div>
@@ -327,15 +327,15 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playObjectionSting();
               onSelectMission(nextRecommendedMission);
             }}
-            className="game-btn-primary px-7 py-3.5 text-white font-black text-sm md:text-base tracking-wider flex items-center gap-2.5 shrink-0 cursor-pointer"
+            className="game-btn-primary px-7 py-3.5 font-black text-sm md:text-base tracking-wider flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            <Gavel className="w-5 h-5 text-amber-300" />
-            立即開庭審理 ➔
+            <Play className="w-4 h-4 fill-amber-300 text-amber-300" />
+            立即出發 ➔
           </button>
         </section>
       )}
 
-      {/* 3. Manila / Brass Case Folder Tabs */}
+      {/* 3. Crisp Academy Pill Tabs */}
       <nav className="flex flex-wrap gap-2">
         {CHAPTER_TABS.map((tab) => {
           const active = chapterFilter === tab.id;
@@ -347,15 +347,15 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                 soundEngine.playSfx('switch');
                 setChapterFilter(tab.id);
               }}
-              className={`px-4 py-2 rounded-xl text-xs md:text-sm font-black border-2 transition cursor-pointer flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-2xl text-xs md:text-sm font-black border-2 transition cursor-pointer flex items-center gap-2 ${
                 active
-                  ? 'bg-[#f8edd4] text-[#2c1d10] border-[#d97706] shadow-lg'
-                  : 'bg-[#261d18] text-amber-100/85 border-[#78592b]/60 hover:border-amber-400'
+                  ? 'bg-blue-600 text-white border-blue-700 shadow-md shadow-blue-500/20'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-blue-400'
               }`}
             >
               <span
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                  active ? 'bg-amber-700 text-white' : 'bg-[#3b2b20] text-amber-300'
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  active ? 'bg-amber-300 text-slate-900' : 'bg-blue-50 text-blue-600'
                 }`}
               >
                 {tab.code}
@@ -366,7 +366,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
         })}
       </nav>
 
-      {/* 4. Case Dossier Grid */}
+      {/* 4. Stage Cards */}
       <div className="space-y-8 pb-8">
         {visibleChapters.map((chId) => {
           const chMains = mainMissions.filter((m) => m.chapter === chId);
@@ -376,20 +376,20 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           return (
             <section key={chId} className="space-y-4">
               <div
-                className={`p-4 rounded-2xl bg-gradient-to-r ${meta.accent} border-2 flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-md`}
+                className={`p-4 rounded-2xl bg-gradient-to-r ${meta.accent} text-white flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-md`}
               >
                 <div>
-                  <div className="text-[11px] font-bold tracking-wider text-amber-300">
+                  <div className="text-[11px] font-mono font-black tracking-widest text-amber-200">
                     {meta.actCode}
                   </div>
-                  <h2 className="text-base md:text-lg font-black text-amber-50">{meta.title}</h2>
+                  <h2 className="text-base md:text-lg font-black">{meta.title}</h2>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-[#1a130f]/90 text-amber-200 text-xs font-bold border border-amber-400/40 self-start md:self-auto">
+                <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs font-extrabold border border-white/30 self-start md:self-auto">
                   {meta.badge}
                 </span>
               </div>
 
-              {/* Main Case Cards */}
+              {/* Main Stage Nodes */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {chMains.map((m) => {
                   const rec = records[m.id];
@@ -401,43 +401,43 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                       key={m.id}
                       className={`cyber-panel p-4 flex flex-col justify-between relative transition ${
                         status.unlocked
-                          ? 'hover:-translate-y-1 hover:border-amber-300'
-                          : 'opacity-60 grayscale-[30%]'
+                          ? 'hover:-translate-y-1 hover:border-blue-400'
+                          : 'opacity-60 grayscale-[25%]'
                       } ${isCurrentTarget ? 'ring-2 ring-amber-400' : ''}`}
                     >
                       {rec && (
-                        <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded border-2 border-rose-400 bg-rose-900/90 text-rose-100 text-[11px] font-black tracking-wider -rotate-6 shadow">
-                          【結案】
+                        <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 text-[11px] font-black">
+                          ✓ 過關
                         </div>
                       )}
                       {isCurrentTarget && (
-                        <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded bg-amber-400 text-[#26180d] text-[11px] font-black animate-pulse">
-                          待審中
+                        <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[11px] font-black animate-pulse">
+                          當前目標
                         </div>
                       )}
 
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded bg-[#422e1d] border border-[#c89646]/60 text-amber-200 font-mono text-xs font-black">
-                            卷宗 {m.id}
+                          <span className="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white font-mono text-xs font-black">
+                            {m.id}
                           </span>
-                          <span className="text-[11px] text-amber-200/75 flex items-center gap-1">
+                          <span className="text-[11px] text-slate-500 font-bold flex items-center gap-1">
                             {m.panelMode === 'SCRATCH_LAB' ? (
-                              <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+                              <Cpu className="w-3.5 h-3.5 text-blue-500" />
                             ) : (
-                              <Gavel className="w-3.5 h-3.5 text-amber-400" />
+                              <Gavel className="w-3.5 h-3.5 text-amber-500" />
                             )}
                             {m.bookPages}
                           </span>
                         </div>
 
-                        <h3 className="text-base font-black text-amber-50 mt-2.5">{m.title}</h3>
-                        <p className="text-xs text-amber-100/75 mt-1 line-clamp-2 leading-relaxed">
+                        <h3 className="text-base font-black text-slate-800 mt-2.5">{m.title}</h3>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                           {m.subtitle}
                         </p>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-[#78592b]/40 flex items-center justify-between">
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                         {rec ? (
                           <div className="flex items-center gap-2">
                             <div className="flex text-amber-400">
@@ -445,17 +445,17 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                                 <Star
                                   key={i}
                                   className={`w-4 h-4 ${
-                                    i < rec.stars ? 'fill-amber-400' : 'text-stone-600'
+                                    i < rec.stars ? 'fill-amber-400' : 'text-slate-200'
                                   }`}
                                 />
                               ))}
                             </div>
-                            <span className="text-xs font-black text-emerald-300">
+                            <span className="text-xs font-black text-emerald-600">
                               {rec.score} 分
                             </span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-amber-200/50">預計 10 分鐘</span>
+                          <span className="text-[11px] text-slate-400 font-medium">約 10 分鐘</span>
                         )}
 
                         {status.unlocked ? (
@@ -465,17 +465,17 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                               soundEngine.playSfx('confirm');
                               onSelectMission(m);
                             }}
-                            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-black text-xs shadow cursor-pointer transition ${
+                            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-black text-xs cursor-pointer transition ${
                               rec
-                                ? 'bg-[#3d2b1d] hover:bg-amber-500 text-amber-100 hover:text-stone-950 border border-[#c89646]/60'
-                                : 'bg-gradient-to-b from-[#dc2626] to-[#991b1b] hover:brightness-110 text-white border border-amber-300'
+                                ? 'bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200'
+                                : 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'
                             }`}
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
-                            {rec ? '重審卷宗' : '開庭調查'}
+                            {rec ? '再次挑戰' : '開始闖關'}
                           </button>
                         ) : (
-                          <span className="flex items-center gap-1 text-[11px] text-amber-200/60 bg-[#18120f] px-2.5 py-1 rounded-lg border border-[#574124]/60">
+                          <span className="flex items-center gap-1 text-[11px] text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
                             <Lock className="w-3.5 h-3.5" />
                             {status.reason}
                           </span>
@@ -486,12 +486,12 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                 })}
               </div>
 
-              {/* Gold Bonus Dossiers */}
+              {/* Sunshine Amber Side Quests */}
               {chSides.length > 0 && (
-                <div className="pl-3 md:pl-6 border-l-4 border-amber-400/80 space-y-2.5 pt-1">
-                  <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4" />
-                    ⭐ 特別懸賞卷宗（選修榮譽加分・未完成不阻擋主線推進）
+                <div className="pl-3 md:pl-6 border-l-4 border-amber-400 space-y-2.5 pt-1">
+                  <div className="text-xs font-black text-amber-700 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    ⭐ 進階榮譽支線（選修加分・未完成不影響主線推進）
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     {chSides.map((s) => {
@@ -506,23 +506,25 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="px-2.5 py-0.5 rounded bg-amber-500/25 border border-amber-300/60 text-amber-100 font-mono text-xs font-black">
-                                ⭐ 特別卷 {s.id}
+                              <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-900 font-mono text-xs font-black">
+                                ⭐ {s.id} 支線
                               </span>
-                              <span className="text-[11px] text-amber-200/85">{s.bookPages}</span>
+                              <span className="text-[11px] text-amber-800/80 font-bold">
+                                {s.bookPages}
+                              </span>
                             </div>
-                            <h3 className="text-base font-black text-amber-50 mt-2">{s.title}</h3>
-                            <p className="text-xs text-amber-100/80 mt-1">{s.subtitle}</p>
+                            <h3 className="text-base font-black text-slate-800 mt-2">{s.title}</h3>
+                            <p className="text-xs text-slate-600 mt-1">{s.subtitle}</p>
                           </div>
 
-                          <div className="mt-4 pt-3 border-t border-amber-400/25 flex items-center justify-between">
+                          <div className="mt-4 pt-3 border-t border-amber-200/70 flex items-center justify-between">
                             {rec ? (
-                              <span className="text-xs font-black text-amber-300">
+                              <span className="text-xs font-black text-amber-700">
                                 ★ {rec.stars} 星 ｜ 最高 {rec.score} 分
                               </span>
                             ) : (
-                              <span className="text-[11px] text-amber-200/75">
-                                建議於 {s.unlockAfterMainId} 結案後挑戰
+                              <span className="text-[11px] text-amber-800/70 font-medium">
+                                完成 {s.unlockAfterMainId} 後解鎖
                               </span>
                             )}
 
@@ -533,13 +535,13 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                                   soundEngine.playSfx('confirm');
                                   onSelectMission(s);
                                 }}
-                                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 font-black text-xs shadow cursor-pointer"
+                                className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs shadow-sm cursor-pointer"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
-                                {rec ? '再次挑戰' : '挑戰特別卷'}
+                                {rec ? '再次挑戰' : '挑戰支線'}
                               </button>
                             ) : (
-                              <span className="flex items-center gap-1 text-[11px] text-amber-200/70 bg-black/40 px-2.5 py-1 rounded-lg border border-amber-500/30">
+                              <span className="flex items-center gap-1 text-[11px] text-amber-800/60 bg-amber-100/70 px-2.5 py-1 rounded-lg">
                                 <Lock className="w-3.5 h-3.5" />
                                 {status.reason}
                               </span>

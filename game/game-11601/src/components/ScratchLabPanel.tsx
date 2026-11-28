@@ -72,7 +72,6 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
     setSlotValues(next);
     setBlocksVerified(false);
 
-    // Advance focus to next empty slot automatically
     const nextEmpty = step.slots.find((s) => s.slotId !== targetSlot && !next[s.slotId]);
     setActiveSlotId(nextEmpty ? nextEmpty.slotId : targetSlot);
   };
@@ -86,7 +85,6 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   };
 
   const handleRunTest = () => {
-    // Check if all slots filled
     const missing = step.slots.filter((s) => !slotValues[s.slotId]);
     if (missing.length > 0) {
       soundEngine.playSfx('error');
@@ -97,7 +95,6 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
       return;
     }
 
-    // Check correctness of every slot
     const wrongSlots = step.slots.filter((s) => {
       const val = (slotValues[s.slotId] || '').trim();
       const validList = [s.correctValue, ...(s.acceptedValues || [])];
@@ -137,18 +134,14 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Lab Header */}
-      <div
-        data-augmented-ui="tl-clip br-clip border"
-        className="cyber-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
-      >
+      <div className="cyber-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-            <Cpu className="w-4 h-4 text-amber-400" />
-            特勤機關證物鑑定室（Scratch 3.0 ＆ 模擬舞台）
+          <div className="text-xs font-black uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
+            <Cpu className="w-4 h-4 text-amber-500" />
+            學園程式除錯實驗室（Scratch 3.0 ＆ 模擬舞台）
           </div>
-          <h3 className="text-base md:text-lg font-extrabold text-amber-50 mt-0.5">{step.title}</h3>
-          <p className="text-xs md:text-sm text-amber-100/80 mt-0.5">{step.instruction}</p>
+          <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
+          <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
         </div>
 
         <button
@@ -160,87 +153,86 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             }
             setShowHint(true);
           }}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-bold transition shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs font-extrabold transition shrink-0 cursor-pointer"
         >
-          <HelpCircle className="w-4 h-4" />
+          <HelpCircle className="w-4 h-4 text-amber-600" />
           除錯提示
         </button>
       </div>
 
-      {/* Hint */}
       <AnimatePresence>
         {showHint && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="p-3.5 rounded-xl bg-amber-950/70 border border-amber-400/50 text-amber-100 text-xs md:text-sm flex items-start gap-2"
+            className="p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs md:text-sm font-medium flex items-start gap-2"
           >
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-amber-300">【特勤工程師提示】：</span>
+              <span className="font-black text-amber-800">【除錯提示】：</span>
               {step.hint}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Feedback */}
       <AnimatePresence>
         {feedback && (
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className={`p-3.5 rounded-xl border text-xs md:text-sm font-medium flex items-start gap-2.5 ${
+            className={`p-3.5 rounded-2xl border-2 text-xs md:text-sm font-bold flex items-start gap-2.5 ${
               feedback.type === 'error'
-                ? 'bg-rose-950/80 border-rose-500/60 text-rose-100'
-                : 'bg-emerald-950/80 border-emerald-400/60 text-emerald-100'
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
             }`}
           >
             {feedback.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             )}
             <div>{feedback.text}</div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Split Panel: Left Stage + Right Scratch Block Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Live Visual Stage */}
-        <div className="lg:col-span-5 p-4 rounded-2xl bg-[#261c17] border-2 border-[#b8863b]/55 space-y-3 shadow-lg">
-          <div className="flex items-center justify-between border-b border-[#78592b]/40 pb-2">
-            <span className="text-xs font-extrabold text-amber-200">🎭 即時證物模擬舞台</span>
-            <span className="px-2 py-0.5 rounded bg-[#3b2a1e] text-[11px] text-amber-300 font-bold">
+        {/* Left: Stage (kept dark slate inside the canvas card so bright sprites/monitors pop!) */}
+        <div className="lg:col-span-5 cyber-panel p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="text-xs font-black text-blue-700">🖥️ 即時視覺模擬舞台</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-[11px] text-amber-800 font-extrabold">
               角色：{step.spriteBadge}
             </span>
           </div>
 
-          <LabStageWidgets
-            visualType={step.visualType}
-            blocksVerified={blocksVerified}
-            runCount={runCount}
-            interactiveGoalMet={interactiveGoalMet}
-            onInteractiveGoalMet={() => {
-              setInteractiveGoalMet(true);
-              if (blocksVerified) {
-                setFeedback({
-                  type: 'success',
-                  text: `🎉 舞台互動與積木驗證雙重通過！${step.successRunMessage}`,
-                });
-              }
-            }}
-          />
+          <div className="p-3 rounded-2xl bg-slate-900 text-slate-100">
+            <LabStageWidgets
+              visualType={step.visualType}
+              blocksVerified={blocksVerified}
+              runCount={runCount}
+              interactiveGoalMet={interactiveGoalMet}
+              onInteractiveGoalMet={() => {
+                setInteractiveGoalMet(true);
+                if (blocksVerified) {
+                  setFeedback({
+                    type: 'success',
+                    text: `🎉 舞台互動與積木驗證雙重通過！${step.successRunMessage}`,
+                  });
+                }
+              }}
+            />
+          </div>
 
           {step.requireInteractiveGoal && (
             <div
-              className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+              className={`p-2.5 rounded-xl border-2 text-xs font-extrabold flex items-center gap-2 ${
                 interactiveGoalMet
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                  : 'bg-amber-950/50 border-amber-500/40 text-amber-200'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                  : 'bg-amber-50 border-amber-300 text-amber-800'
               }`}
             >
               <span>{interactiveGoalMet ? '✓' : '🎯'}</span>
@@ -249,24 +241,23 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
           )}
         </div>
 
-        {/* Right: Scratch 3.0 Block Assembler */}
-        <div className="lg:col-span-7 p-4 rounded-2xl bg-[#221915] border-2 border-[#b8863b]/55 space-y-4 shadow-lg">
-          <div className="flex items-center justify-between border-b border-[#78592b]/40 pb-2">
-            <span className="text-xs font-extrabold text-amber-300">
-              🧩 Scratch 3.0 積木組裝台（點選空格填入參數）
+        {/* Right: Authentic Scratch 3.0 Light Workspace */}
+        <div className="lg:col-span-7 cyber-panel p-4 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="text-xs font-black text-blue-700">
+              🧩 Scratch 3.0 積木組裝區（點選空格填入參數）
             </span>
             <button
               type="button"
               onClick={handleClearSlots}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#38281e] hover:bg-[#4a3528] text-xs text-amber-100 cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               重置空格
             </button>
           </div>
 
-          {/* Blocks Stack */}
-          <div className="space-y-1.5 p-3.5 rounded-xl bg-[#f7efe0] border-2 border-[#caa468] overflow-x-auto shadow-inner">
+          <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F9FBFF] border-2 border-blue-100 overflow-x-auto shadow-inner">
             {step.blocks.map((line) => (
               <div
                 key={line.id}
@@ -293,11 +284,11 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                         soundEngine.playSfx('select');
                         setActiveSlotId(seg.slotId);
                       }}
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                      className={`px-2.5 py-0.5 rounded-full text-xs font-black transition cursor-pointer ${
                         val
-                          ? 'bg-white text-slate-950 shadow-inner ring-2 ring-slate-900/20'
-                          : 'bg-slate-950/65 text-amber-200 border border-dashed border-white/70'
-                      } ${isFocused ? 'ring-2 ring-cyan-300 scale-105' : ''}`}
+                          ? 'bg-white text-slate-900 shadow-inner ring-2 ring-slate-900/15'
+                          : 'bg-black/35 text-amber-200 border border-dashed border-white/80'
+                      } ${isFocused ? 'ring-2 ring-blue-600 scale-105' : ''}`}
                     >
                       {val || `［${spec?.placeholder || '？'}］`}
                     </button>
@@ -307,10 +298,9 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             ))}
           </div>
 
-          {/* Candidate Word Bank */}
           <div className="space-y-2">
-            <div className="text-xs font-bold text-cyan-300">
-              🧰 候選積木與參數膠囊庫（點擊即可填入目前選取的空格）：
+            <div className="text-xs font-black text-slate-700">
+              🧰 候選積木與參數膠囊庫（點擊填入目前選取空格）：
             </div>
             <div className="flex flex-wrap gap-2">
               {step.wordBank.map((word, idx) => (
@@ -318,7 +308,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                   key={`${word}_${idx}`}
                   type="button"
                   onClick={() => handlePickChip(word)}
-                  className="px-3 py-1.5 rounded-full bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-white border border-cyan-500/40 text-xs font-bold transition shadow cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-900 border-2 border-blue-200 hover:border-blue-600 text-xs font-extrabold transition shadow-xs cursor-pointer"
                 >
                   {word}
                 </button>
@@ -326,12 +316,11 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             </div>
           </div>
 
-          {/* Run / Advance Bar */}
-          <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-800">
+          <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
             <button
               type="button"
               onClick={handleRunTest}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+              className="game-btn-secondary flex items-center gap-2 px-5 py-2.5 font-black text-sm cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
               ▶ 執行測試
@@ -344,9 +333,9 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                   soundEngine.playSfx('confirm');
                   onStepComplete();
                 }}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-cyan-400 hover:from-amber-300 hover:to-cyan-300 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer animate-bounce"
+                className="game-btn-primary px-6 py-2.5 font-black text-sm cursor-pointer animate-bounce"
               >
-                通過驗證，前往下一步 ➔
+                通過驗證，下一步 ➔
               </button>
             )}
           </div>

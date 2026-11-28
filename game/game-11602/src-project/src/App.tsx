@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { CampusRpgCanvas } from './components/CampusRpgCanvas';
 import { LoginScreen } from './components/LoginScreen';
 import { MissionHandbook } from './components/MissionHandbook';
@@ -44,6 +44,12 @@ export const App: React.FC = () => {
   const [currentZone, setCurrentZone] = useState<CampusZoneId>('admin_lab');
   const [teleportTarget, setTeleportTarget] = useState<{
     zone: CampusZoneId;
+    x: number;
+    y: number;
+    nonce: number;
+  } | null>(null);
+  const playerPosRef = useRef<{ x: number; y: number }>({ x: 3, y: 7 });
+  const [externalWalkRequest, setExternalWalkRequest] = useState<{
     x: number;
     y: number;
     nonce: number;
@@ -350,6 +356,8 @@ export const App: React.FC = () => {
           <CampusRpgCanvas
             zoneId={currentZone}
             playerTeleportTarget={teleportTarget}
+            playerPosRef={playerPosRef}
+            externalWalkRequest={externalWalkRequest}
             records={records}
             teacherConfig={teacherConfig}
             isModalOpen={Boolean(activeMission) || settingsOpen}
@@ -361,20 +369,22 @@ export const App: React.FC = () => {
 
           {/* Floating Wooden Toast Sign */}
           {toastMsg && (
-            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#4e2c1a]/95 border-2 border-[#f3cfa0] text-[#fffbeb] text-xs font-extrabold shadow-xl">
+            <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#4e2c1a]/95 border-2 border-[#f3cfa0] text-[#fffbeb] text-xs font-extrabold shadow-xl">
               {toastMsg}
             </div>
           )}
         </main>
 
-        {/* Desktop Persistent Wooden Noticeboard Sidebar */}
+        {/* Desktop Persistent Wooden Noticeboard Sidebar (with Top-Right Docked Mini-Map!) */}
         <div className="hidden lg:block w-84 xl:w-92 h-full shrink-0">
           <MissionHandbook
             currentZone={currentZone}
+            playerPosRef={playerPosRef}
             records={records}
             teacherConfig={teacherConfig}
             onTeleportToMission={handleTeleportToMission}
             onSwitchZone={(z) => handleSwitchZone(z)}
+            onWalkToTile={(tx, ty) => setExternalWalkRequest({ x: tx, y: ty, nonce: Date.now() })}
           />
         </div>
 
@@ -383,10 +393,15 @@ export const App: React.FC = () => {
           <div className="lg:hidden absolute inset-y-0 right-0 z-40 w-80 max-w-full shadow-2xl">
             <MissionHandbook
               currentZone={currentZone}
+              playerPosRef={playerPosRef}
               records={records}
               teacherConfig={teacherConfig}
               onTeleportToMission={handleTeleportToMission}
               onSwitchZone={(z) => handleSwitchZone(z)}
+              onWalkToTile={(tx, ty) => {
+                setExternalWalkRequest({ x: tx, y: ty, nonce: Date.now() });
+                setMobileHandbookOpen(false);
+              }}
             />
           </div>
         )}

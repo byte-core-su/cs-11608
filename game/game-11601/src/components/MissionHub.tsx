@@ -43,11 +43,11 @@ interface MissionHubProps {
 }
 
 const CHAPTER_TABS: { id: ChapterId | 'ALL'; code: string; label: string }[] = [
-  { id: 'ALL', code: '全卷宗', label: '全案件佈告欄 (26)' },
-  { id: 'L01', code: '第一卷', label: '資訊倫理調解庭' },
-  { id: 'L02', code: '第二卷', label: 'Scratch 機關證物室' },
-  { id: 'L03', code: '第三卷', label: '科技法律審判庭' },
-  { id: 'FINAL', code: '終局卷', label: '最高法庭總決戰' },
+  { id: 'L01', code: '第一卷', label: '資訊倫理 (4+1)' },
+  { id: 'L02', code: '第二卷', label: 'Scratch 程式 (10+3)' },
+  { id: 'L03', code: '第三卷', label: '資訊法律 (5+2)' },
+  { id: 'FINAL', code: '終局卷', label: '期末總決戰 (1)' },
+  { id: 'ALL', code: '總覽', label: '全部卷宗 (26)' },
 ];
 
 export const MissionHub: React.FC<MissionHubProps> = ({
@@ -64,7 +64,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   muted,
   onToggleMute,
 }) => {
-  const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('ALL');
+  const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
 
   const mainMissions = missions.filter((m) => m.type === 'MAIN');
   const sideMissions = missions.filter((m) => m.type === 'SIDE');

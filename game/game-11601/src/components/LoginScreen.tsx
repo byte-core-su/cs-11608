@@ -1,7 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { createAvatar } from '@dicebear/core';
-import { adventurer } from '@dicebear/collection';
 import {
   Sparkles,
   Play,
@@ -12,8 +10,14 @@ import {
   KeyRound,
   X,
   UserCheck,
+  Check,
 } from 'lucide-react';
-import { StudentProfile } from '../types/game';
+import { PlayerAvatarId, StudentProfile } from '../types/game';
+import {
+  PLAYER_AVATAR_OPTIONS,
+  getCharacterPortraitSrc,
+  getPlayerAvatarOption,
+} from '../data/avatars';
 import { getConfiguredGasUrl } from '../services/gasApi';
 import { soundEngine } from '../utils/sound';
 
@@ -42,35 +46,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [seatNo, setSeatNo] = useState(String(initialProfile?.seatNo || 12));
   const [studentName, setStudentName] = useState(initialProfile?.studentName || '');
   const [passcode, setPasscode] = useState(initialProfile?.passcode || '');
+  const [avatarId, setAvatarId] = useState<PlayerAvatarId>(
+    initialProfile?.avatarId || 'agent_01'
+  );
   const [localErr, setLocalErr] = useState('');
 
   const hasCloudUrl = !!getConfiguredGasUrl();
-
-  const commanderUri = useMemo(
-    () =>
-      createAvatar(adventurer, {
-        seed: 'CommanderLin11501',
-        size: 160,
-        hair: ['long14'],
-        hairColor: ['1e293b'],
-        skinColor: ['f2d3b1'],
-        glasses: ['variant02'],
-        glassesProbability: 100,
-        eyes: ['variant01'],
-        eyebrows: ['variant01'],
-        mouth: ['variant01'],
-      }).toDataUri(),
-    []
-  );
-
-  const agentAvatarUri = useMemo(() => {
-    const seed = `Agent_${classId}_${seatNo}_${studentName || 'Recruit'}`;
-    return createAvatar(adventurer, {
-      seed,
-      size: 128,
-      skinColor: ['f2d3b1', 'ecad80'],
-    }).toDataUri();
-  }, [classId, seatNo, studentName]);
+  const commanderSrc = getCharacterPortraitSrc('commander_lin');
+  const currentAvatar = getPlayerAvatarOption(avatarId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +84,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       seatNo: parsedSeat,
       studentName: trimmedName,
       passcode: passcode.trim(),
+      avatarId,
     });
   };
 
@@ -111,6 +95,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       seatNo: 12,
       studentName: '王小明（體驗）',
       passcode: '',
+      avatarId,
     });
   };
 
@@ -159,11 +144,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         >
           {/* Bright Academy Detective Emblem */}
           <div className="relative">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-blue-500 ring-4 ring-white bg-gradient-to-b from-sky-100 via-white to-amber-100 shadow-[0_12px_30px_rgba(37,99,235,0.2)] overflow-hidden">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-blue-500 ring-4 ring-white bg-gradient-to-b from-sky-100 via-white to-amber-100 shadow-[0_12px_30px_rgba(37,99,235,0.22)] overflow-hidden">
               <img
-                src={commanderUri}
-                alt="資安特勤局"
-                className="w-full h-full object-cover"
+                src={commanderSrc}
+                alt="資安特勤局 林嵐局長"
+                className="w-full h-full object-cover object-top"
               />
             </div>
             <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full bg-amber-400 border-2 border-white text-slate-900 text-xs font-black tracking-wider whitespace-nowrap flex items-center gap-1 shadow-md">
@@ -201,9 +186,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     soundEngine.playSfx('click');
                     setIdTerminalOpen(true);
                   }}
-                  className="game-btn-secondary w-full py-2.5 px-5 font-black text-sm tracking-wider cursor-pointer"
+                  className="game-btn-secondary w-full py-2.5 px-5 font-black text-sm tracking-wider cursor-pointer flex items-center justify-center gap-2"
                 >
-                  切換帳號（{initialProfile.classId}-{initialProfile.seatNo} {initialProfile.studentName}）
+                  <img
+                    src={getPlayerAvatarOption(initialProfile.avatarId).src}
+                    alt="探員頭像"
+                    className="w-5 h-5 rounded-full object-cover object-top border border-amber-700/40"
+                  />
+                  切換帳號／頭像（{initialProfile.classId}-{initialProfile.seatNo} {initialProfile.studentName}）
                 </button>
               </>
             ) : (
@@ -240,7 +230,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         八年級上學期《資訊科技》隨堂闖關系統
       </footer>
 
-      {/* Bright Student Detective Card Modal */}
+      {/* Bright Student Detective Card Modal with Anime Avatar Selector */}
       <AnimatePresence>
         {idTerminalOpen && (
           <motion.div
@@ -253,7 +243,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               initial={{ scale: 0.93, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="cyber-panel w-full max-w-md p-6 relative"
+              className="cyber-panel w-full max-w-md p-6 relative max-h-[92vh] overflow-y-auto"
             >
               <button
                 type="button"
@@ -266,20 +256,82 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-3.5 mb-5">
-                <div className="w-14 h-14 rounded-2xl border-2 border-blue-500 bg-sky-50 overflow-hidden shrink-0 shadow-sm">
-                  <img src={agentAvatarUri} alt="頭像" className="w-full h-full object-cover" />
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="relative w-16 h-16 rounded-2xl border-[3px] border-blue-500 ring-2 ring-amber-300 bg-sky-50 overflow-hidden shrink-0 shadow-md">
+                  <img
+                    src={currentAvatar.src}
+                    alt={currentAvatar.name}
+                    className="w-full h-full object-cover object-top"
+                  />
                 </div>
                 <div>
                   <h2 className="text-lg font-black text-slate-800 flex items-center gap-1.5">
                     <UserCheck className="w-5 h-5 text-blue-600" />
                     學園偵探學生證登錄
                   </h2>
-                  <p className="text-xs text-slate-500 font-medium">輸入班級與座號記錄闖關進度</p>
+                  <p className="text-xs text-slate-500 font-medium">
+                    已選形象：
+                    <span className="font-extrabold text-blue-700 ml-1">
+                      {currentAvatar.name}（{currentAvatar.roleTag}）
+                    </span>
+                  </p>
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Selectable Anime Detective Avatar Strip */}
+              <div className="mb-4 p-3 rounded-2xl bg-blue-50/75 border border-blue-200/90 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-blue-800">
+                    ✨ 點選切換探員頭像：
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500">
+                    共 {PLAYER_AVATAR_OPTIONS.length} 款日系角色
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {PLAYER_AVATAR_OPTIONS.map((opt) => {
+                    const selected = opt.id === avatarId;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playSfx('select');
+                          setAvatarId(opt.id);
+                        }}
+                        className={`group relative flex flex-col items-center p-1 rounded-xl border-2 transition cursor-pointer ${
+                          selected
+                            ? 'bg-white border-blue-600 ring-2 ring-amber-300 shadow-sm scale-105'
+                            : 'bg-white/70 border-slate-200 hover:border-blue-400 hover:bg-white'
+                        }`}
+                        title={`${opt.name}（${opt.roleTag}）`}
+                      >
+                        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-sky-50">
+                          <img
+                            src={opt.src}
+                            alt={opt.name}
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                        <span
+                          className={`mt-1 text-[10px] leading-tight font-extrabold truncate w-full text-center ${
+                            selected ? 'text-blue-700' : 'text-slate-600'
+                          }`}
+                        >
+                          {opt.name}
+                        </span>
+                        {selected && (
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 border border-white text-slate-900 flex items-center justify-center shadow">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-1">班級</label>

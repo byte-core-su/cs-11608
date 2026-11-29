@@ -63,6 +63,13 @@ export const App: React.FC = () => {
     setActiveMission(null);
   };
 
+  const handleChangeAvatar = (nextAvatarId: StudentProfile['avatarId']) => {
+    if (!profile) return;
+    const updated: StudentProfile = { ...profile, avatarId: nextAvatarId };
+    saveProfile(updated);
+    setProfile(updated);
+  };
+
   const handleMissionFinished = (missionId: string, score: number, stars: number) => {
     setRecords((prev) => {
       const existing = prev[missionId];
@@ -130,6 +137,7 @@ export const App: React.FC = () => {
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenHandbook={handleOpenHandbook}
           onToggleFreePlay={handleToggleFreePlay}
+          onChangeAvatar={handleChangeAvatar}
           onLogout={handleLogout}
           muted={muted}
           onToggleMute={handleToggleMute}

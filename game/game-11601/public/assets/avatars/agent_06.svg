@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <defs>
+    <linearGradient id="obg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="55%" stop-color="#f0f9ff"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="owlBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="owlBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" fill="url(#obg)"/>
+  <circle cx="160" cy="166" r="115" fill="#ffffff" opacity="0.55"/>
+  <!-- Owl Wings -->
+  <path d="M68 188 C42 206 44 268 76 292 L96 226 Z" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M252 188 C278 206 276 268 244 292 L224 226 Z" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Plump Chibi Owl Body & Head -->
+  <ellipse cx="160" cy="192" rx="92" ry="104" fill="url(#owlBody)" stroke="#1e293b" stroke-width="4.2"/>
+  <!-- Royal Blue Ear Tuft Feathers -->
+  <path d="M76 116 L54 72 L114 96 Z" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="3.8" stroke-linejoin="round"/>
+  <path d="M244 116 L266 72 L206 96 Z" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- Belly Feather Crest -->
+  <ellipse cx="160" cy="252" rx="58" ry="44" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
+  <path d="M138 242 Q148 252 158 242 M162 242 Q172 252 182 242 M148 262 Q160 272 172 262" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+  <!-- Academy Detective Tie -->
+  <polygon points="160,204 148,224 160,256 172,224" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="160" cy="208" r="6" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
+  <!-- Big Expressive Owl Eye Masks -->
+  <circle cx="122" cy="152" r="34" fill="#eff6ff" stroke="#1e293b" stroke-width="3.5"/>
+  <circle cx="198" cy="152" r="34" fill="#eff6ff" stroke="#1e293b" stroke-width="3.5"/>
+  <!-- Sparkling Sky-Blue Anime Eyes -->
+  <circle cx="122" cy="152" r="21" fill="#0284c7"/>
+  <circle cx="122" cy="152" r="12" fill="#0f172a"/>
+  <circle cx="115" cy="144" r="6.5" fill="#ffffff"/>
+  <circle cx="128" cy="158" r="3" fill="#bae6fd"/>
+  <circle cx="198" cy="152" r="21" fill="#0284c7"/>
+  <circle cx="198" cy="152" r="12" fill="#0f172a"/>
+  <circle cx="191" cy="144" r="6.5" fill="#ffffff"/>
+  <circle cx="204" cy="158" r="3" fill="#bae6fd"/>
+  <!-- Golden Detective Monocle on Right Eye -->
+  <circle cx="198" cy="152" r="37" fill="none" stroke="#fbbf24" stroke-width="5"/>
+  <circle cx="198" cy="152" r="37" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <path d="M235 156 Q244 184 236 212" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4 3"/>
+  <!-- Cute Golden Beak -->
+  <polygon points="160,164 148,180 160,192 172,180" fill="#fbbf24" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- Mini Royal Blue Detective Beret -->
+  <ellipse cx="160" cy="84" rx="58" ry="20" fill="url(#owlBlue)" stroke="#1e293b" stroke-width="3.8"/>
+  <rect x="154" y="56" width="12" height="12" rx="4" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
+</svg>

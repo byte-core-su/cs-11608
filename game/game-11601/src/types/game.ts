@@ -20,11 +20,20 @@ export type CharacterId =
   | 'judge_ai'
   | 'coach_wu';
 
+export type PlayerAvatarId =
+  | 'agent_01'
+  | 'agent_02'
+  | 'agent_03'
+  | 'agent_04'
+  | 'agent_05'
+  | 'agent_06';
+
 export interface StudentProfile {
   classId: string;
   seatNo: number;
   studentName: string;
   passcode?: string;
+  avatarId?: PlayerAvatarId;
 }
 
 export interface TeacherConfig {

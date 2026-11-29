@@ -1,6 +1,4 @@
-import React, { useState, useMemo } from 'react';
-import { createAvatar } from '@dicebear/core';
-import { adventurer } from '@dicebear/collection';
+import React, { useState } from 'react';
 import {
   Star,
   Lock,
@@ -16,14 +14,17 @@ import {
   Gavel,
   Cpu,
   Flame,
+  Check,
 } from 'lucide-react';
 import {
   ChapterId,
   MissionDefinition,
   MissionRecord,
+  PlayerAvatarId,
   StudentProfile,
   TeacherConfig,
 } from '../types/game';
+import { PLAYER_AVATAR_OPTIONS, getPlayerAvatarOption } from '../data/avatars';
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
 
@@ -37,6 +38,7 @@ interface MissionHubProps {
   onOpenSettings: () => void;
   onOpenHandbook: (tab?: string) => void;
   onToggleFreePlay: () => void;
+  onChangeAvatar: (avatarId: PlayerAvatarId) => void;
   onLogout: () => void;
   muted: boolean;
   onToggleMute: () => void;
@@ -60,11 +62,13 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   onOpenSettings,
   onOpenHandbook,
   onToggleFreePlay,
+  onChangeAvatar,
   onLogout,
   muted,
   onToggleMute,
 }) => {
   const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
 
   const mainMissions = missions.filter((m) => m.type === 'MAIN');
   const sideMissions = missions.filter((m) => m.type === 'SIDE');
@@ -97,14 +101,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
       ? '🛡️ 正式學園探員'
       : '🔰 見習學園探員';
 
-  const agentAvatarUri = useMemo(() => {
-    const seed = `Agent_${profile.classId}_${profile.seatNo}_${profile.studentName}`;
-    return createAvatar(adventurer, {
-      seed,
-      size: 96,
-      skinColor: ['f2d3b1', 'ecad80'],
-    }).toDataUri();
-  }, [profile]);
+  const currentAvatar = getPlayerAvatarOption(profile.avatarId);
 
   const isMissionUnlocked = (m: MissionDefinition): { unlocked: boolean; reason?: string } => {
     if (config.freePlayDemo) return { unlocked: true };
@@ -175,14 +172,79 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   return (
     <div className="min-h-screen p-3 sm:p-5 md:p-6 max-w-7xl mx-auto space-y-5">
       {/* 1. Bright Student Detective Top HUD */}
-      <header className="cyber-panel p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+      <header className="cyber-panel p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative">
         <div className="flex items-center gap-3.5">
-          <div className="relative w-14 h-14 rounded-2xl border-2 border-blue-500 bg-sky-50 overflow-hidden shrink-0 shadow-sm">
-            <img src={agentAvatarUri} alt={profile.studentName} className="w-full h-full object-cover" />
-            <span className="absolute bottom-0 inset-x-0 bg-blue-600 text-white text-[10px] font-black text-center">
-              LV.{playerLevel}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSfx('select');
+              setAvatarPickerOpen((v) => !v);
+            }}
+            title="點擊更換探員頭像"
+            className="group relative w-14 h-14 rounded-2xl border-2 border-blue-500 hover:border-amber-400 bg-sky-50 overflow-hidden shrink-0 shadow-sm transition cursor-pointer"
+          >
+            <img
+              src={currentAvatar.src}
+              alt={profile.studentName}
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition"
+            />
+            <span className="absolute bottom-0 inset-x-0 bg-blue-600 group-hover:bg-amber-500 text-white group-hover:text-slate-900 text-[10px] font-black text-center transition">
+              LV.{playerLevel} 換頭像
             </span>
-          </div>
+          </button>
+
+          {avatarPickerOpen && (
+            <div className="absolute top-20 left-4 z-30 p-3.5 rounded-2xl bg-white border-2 border-blue-400 shadow-2xl w-80 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-blue-800">✨ 點選切換探員頭像</span>
+                <button
+                  type="button"
+                  onClick={() => setAvatarPickerOpen(false)}
+                  className="text-xs font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
+                >
+                  關閉
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {PLAYER_AVATAR_OPTIONS.map((opt) => {
+                  const active = opt.id === currentAvatar.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playSfx('confirm');
+                        onChangeAvatar(opt.id);
+                        setAvatarPickerOpen(false);
+                      }}
+                      className={`relative flex flex-col items-center p-1.5 rounded-xl border-2 transition cursor-pointer ${
+                        active
+                          ? 'bg-blue-50 border-blue-600 ring-2 ring-amber-300'
+                          : 'bg-slate-50 border-slate-200 hover:border-blue-400 hover:bg-white'
+                      }`}
+                    >
+                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-sky-50">
+                        <img
+                          src={opt.src}
+                          alt={opt.name}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                      <span className="mt-1 text-[11px] font-extrabold text-slate-800">
+                        {opt.name}
+                      </span>
+                      <span className="text-[10px] text-slate-500">{opt.roleTag}</span>
+                      {active && (
+                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow">
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">

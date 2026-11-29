@@ -57,7 +57,7 @@ export const App: React.FC = () => {
 
   const [activeMission, setActiveMission] = useState<MissionMeta | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [mobileHandbookOpen, setMobileHandbookOpen] = useState(false);
+  const [handbookOpen, setHandbookOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundFX.isMuted());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -137,7 +137,7 @@ export const App: React.FC = () => {
       y: standY,
       nonce: Date.now(),
     });
-    setMobileHandbookOpen(false);
+    setHandbookOpen(false);
 
     if (startImmediately) {
       setActiveMission(mission);
@@ -158,7 +158,7 @@ export const App: React.FC = () => {
     } else {
       setTeleportTarget(null);
     }
-    setMobileHandbookOpen(false);
+    setHandbookOpen(false);
   };
 
   const handleFinishMission = async (
@@ -328,11 +328,19 @@ export const App: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setMobileHandbookOpen((o) => !o)}
-            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-[#16a34a] text-white text-xs font-extrabold flex items-center gap-1 border border-[#86efac] cursor-pointer"
+            onClick={() => {
+              soundFX.play('click');
+              setHandbookOpen((o) => !o);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer shadow-xs ${
+              handbookOpen
+                ? 'bg-[#d97706] hover:bg-[#b45309] text-white border-[#fef08a]'
+                : 'bg-[#16a34a] hover:bg-[#15803d] text-white border-[#86efac]'
+            }`}
+            title={handbookOpen ? '隱藏右側委託佈告欄' : '展開快速傳送委託佈告欄'}
           >
-            {mobileHandbookOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            <span>委託欄</span>
+            {handbookOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            <span>{handbookOpen ? '隱藏委託欄' : `委託欄 (${stats.mainDoneCount}/20)`}</span>
           </button>
 
           <button
@@ -375,28 +383,24 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        {/* Desktop Persistent Wooden Noticeboard Sidebar */}
-        <div className="hidden lg:block w-84 xl:w-92 h-full shrink-0">
-          <MissionHandbook
-            currentZone={currentZone}
-            records={records}
-            teacherConfig={teacherConfig}
-            onTeleportToMission={handleTeleportToMission}
-            onSwitchZone={(z) => handleSwitchZone(z)}
-          />
-        </div>
-
-        {/* Mobile / Tablet Drawer Noticeboard */}
-        {mobileHandbookOpen && (
-          <div className="lg:hidden absolute inset-y-0 right-0 z-40 w-80 max-w-full shadow-2xl">
-            <MissionHandbook
-              currentZone={currentZone}
-              records={records}
-              teacherConfig={teacherConfig}
-              onTeleportToMission={handleTeleportToMission}
-              onSwitchZone={(z) => handleSwitchZone(z)}
+        {/* Collapsible Quest Noticeboard Drawer (Toggleable on ALL screen sizes, hidden by default for full-screen map!) */}
+        {handbookOpen && (
+          <>
+            <div
+              className="lg:hidden fixed inset-0 top-14 bg-black/30 z-30"
+              onClick={() => setHandbookOpen(false)}
             />
-          </div>
+            <div className="absolute lg:relative inset-y-0 right-0 z-40 w-80 sm:w-84 xl:w-92 max-w-full h-full shrink-0 shadow-2xl">
+              <MissionHandbook
+                currentZone={currentZone}
+                records={records}
+                teacherConfig={teacherConfig}
+                onTeleportToMission={handleTeleportToMission}
+                onSwitchZone={(z) => handleSwitchZone(z)}
+                onClose={() => setHandbookOpen(false)}
+              />
+            </div>
+          </>
         )}
       </div>
 

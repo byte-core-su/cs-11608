@@ -3,7 +3,7 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, MissionMeta, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
 import { soundFX } from '../utils/soundManager';
-import { CheckCircle2, Lock, MapPin, Navigation, Play, Star, Zap } from 'lucide-react';
+import { CheckCircle2, Lock, MapPin, Navigation, Play, Star, X, Zap } from 'lucide-react';
 
 interface MissionHandbookProps {
   currentZone: CampusZoneId;
@@ -11,6 +11,7 @@ interface MissionHandbookProps {
   teacherConfig: TeacherConfig;
   onTeleportToMission: (mission: MissionMeta, startImmediately: boolean) => void;
   onSwitchZone: (zone: CampusZoneId) => void;
+  onClose?: () => void;
 }
 
 export const MissionHandbook: React.FC<MissionHandbookProps> = ({
@@ -19,6 +20,7 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
   teacherConfig,
   onTeleportToMission,
   onSwitchZone,
+  onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<'MAIN' | 'SIDE'>('MAIN');
   const [chapterFilter, setChapterFilter] = useState<'ALL' | 'L04' | 'L05' | 'L06' | 'BOSS'>('ALL');
@@ -42,16 +44,32 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
     <aside className="w-full h-full flex flex-col bg-[#f5e7cb] border-l-4 border-[#5c381e] shadow-inner select-none text-[#3b2314]">
       {/* Wooden Noticeboard Header */}
       <div className="p-3 border-b-2 border-[#c89d6c] bg-[#ead5b0]">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2 gap-2">
           <h3 className="text-sm font-black text-[#3b2314] flex items-center gap-1.5">
             <span>📋 偵探委託佈告欄</span>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#6b3e26] text-[#fef3c7] font-bold">
               快速傳送
             </span>
           </h3>
-          <span className="text-xs font-extrabold text-[#6e4624]">
-            主線 {mainDoneCount}/20 ｜ 支線 {sideDoneCount}/6
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-extrabold text-[#6e4624]">
+              {mainDoneCount}/20
+            </span>
+            {onClose && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.play('click');
+                  onClose();
+                }}
+                className="px-2 py-0.5 rounded-md bg-[#6b3e26] hover:bg-[#4e2c1a] text-[#fffbeb] text-[11px] font-extrabold flex items-center gap-1 cursor-pointer shadow-xs"
+                title="隱藏委託佈告欄"
+              >
+                <span>隱藏</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* 4 Campus Zone Quick Pills */}

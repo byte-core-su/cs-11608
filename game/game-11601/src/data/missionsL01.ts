@@ -52,18 +52,13 @@ export const MISSIONS_L01: MissionDefinition[] = [
         ],
         cards: [
           {
-            id: 'c1',
-            label: '教育部制訂《臺灣學術網路（TANet）管理規範》',
-            correctCategoryId: 'outer_rule',
-          },
-          {
             id: 'c2',
             label: '沒有人看見時，仍憑良知不偷看同學未鎖定的訊息',
             correctCategoryId: 'inner_ethic',
           },
           {
-            id: 'c3',
-            label: '入口網站明訂違規洗版者將予以警告或停權限制',
+            id: 'c1',
+            label: '教育部制訂《臺灣學術網路（TANet）管理規範》',
             correctCategoryId: 'outer_rule',
           },
           {
@@ -74,6 +69,11 @@ export const MISSIONS_L01: MissionDefinition[] = [
           {
             id: 'c5',
             label: '學校系統管理員簽署之《個資保密切結書》條款',
+            correctCategoryId: 'outer_rule',
+          },
+          {
+            id: 'c3',
+            label: '入口網站明訂違規洗版者將予以警告或停權限制',
             correctCategoryId: 'outer_rule',
           },
           {
@@ -360,14 +360,9 @@ export const MISSIONS_L01: MissionDefinition[] = [
         ],
         cards: [
           {
-            id: 'p1',
-            label: '疫情指揮中心公布確診用「案＋數字」而不公布姓名地址',
-            correctCategoryId: 'privacy',
-          },
-          {
-            id: 'a1',
-            label: '買口罩 App 因民眾輸錯手機號碼，導致單日七千多筆無法完成購買',
-            correctCategoryId: 'accuracy',
+            id: 'a2',
+            label: '政府於全臺偏鄉設置一百多個「數位機會中心（DOC）」提供電腦與網路',
+            correctCategoryId: 'accessibility',
           },
           {
             id: 'p2',
@@ -375,9 +370,14 @@ export const MISSIONS_L01: MissionDefinition[] = [
             correctCategoryId: 'property',
           },
           {
-            id: 'a2',
-            label: '政府於全臺偏鄉設置一百多個「數位機會中心（DOC）」提供電腦與網路',
-            correctCategoryId: 'accessibility',
+            id: 'p1',
+            label: '疫情指揮中心公布確診用「案＋數字」而不公布姓名地址',
+            correctCategoryId: 'privacy',
+          },
+          {
+            id: 'a3',
+            label: '切勿寄發或轉寄不實、可疑或未經查證的電子郵件與貼文',
+            correctCategoryId: 'accuracy',
           },
           {
             id: 'p3',
@@ -385,8 +385,8 @@ export const MISSIONS_L01: MissionDefinition[] = [
             correctCategoryId: 'privacy',
           },
           {
-            id: 'a3',
-            label: '切勿寄發或轉寄不實、可疑或未經查證的電子郵件與貼文',
+            id: 'a1',
+            label: '買口罩 App 因民眾輸錯手機號碼，導致單日七千多筆無法完成購買',
             correctCategoryId: 'accuracy',
           },
         ],
@@ -567,11 +567,11 @@ export const MISSIONS_L01: MissionDefinition[] = [
           },
         ],
         cards: [
-          { id: 'sm1', label: '運用 5G 網路通訊進行偏鄉「遠端看診」，強化醫療品質', correctCategoryId: 'eq' },
-          { id: 'sm2', label: '推廣中高齡人口學習手機與網路報稅等科技生活應用', correctCategoryId: 'eq' },
-          { id: 'sm3', label: '媒體宣導防範網路詐騙、預防信用卡盜刷以提升資安意識', correctCategoryId: 'eq' },
-          { id: 'sm4', label: '培育數位教育師資與資安專業人才，調節產業跨領域人力', correctCategoryId: 'talent' },
           { id: 'sm5', label: '建構校園 5G 網路並運用新興科技進行師生「遠距教學」互動', correctCategoryId: 'env' },
+          { id: 'sm1', label: '運用 5G 網路通訊進行偏鄉「遠端看診」，強化醫療品質', correctCategoryId: 'eq' },
+          { id: 'sm4', label: '培育數位教育師資與資安專業人才，調節產業跨領域人力', correctCategoryId: 'talent' },
+          { id: 'sm3', label: '媒體宣導防範網路詐騙、預防信用卡盜刷以提升資安意識', correctCategoryId: 'eq' },
+          { id: 'sm2', label: '推廣中高齡人口學習手機與網路報稅等科技生活應用', correctCategoryId: 'eq' },
         ],
         wrongTag: 'SMART_TAIWAN_2030數位包容三大政策分類',
         hint: '特別注意課本 p.148–149 圖例：「5G 遠端看診（醫療）」屬於【普及數位平權】；「5G 遠距教學（校園）」屬於【精進數位學習環境】！',
@@ -602,11 +602,11 @@ export const MISSIONS_L01: MissionDefinition[] = [
           },
         ],
         cards: [
-          { id: 'ac1', label: '提供「特殊的閱讀器」搭配系統內建螢幕語音朗讀與文字放大', correctCategoryId: 'vis' },
-          { id: 'ac2', label: '提供輔具呈現「代替文字（即時字幕）」傳達語音訊息', correctCategoryId: 'hear' },
           { id: 'ac3', label: '「音樂觸覺」技術：透過震動觸覺感受音樂節奏與律動', correctCategoryId: 'hear' },
-          { id: 'ac4', label: '提供特殊「操作介面輔具」取代一般滑鼠按鍵', correctCategoryId: 'motor' },
           { id: 'ac5', label: '「眼動追蹤」系統：透過眼球注視點與 3D 運算控制電腦游標', correctCategoryId: 'motor' },
+          { id: 'ac1', label: '提供「特殊的閱讀器」搭配系統內建螢幕語音朗讀與文字放大', correctCategoryId: 'vis' },
+          { id: 'ac4', label: '提供特殊「操作介面輔具」取代一般滑鼠按鍵', correctCategoryId: 'motor' },
+          { id: 'ac2', label: '提供輔具呈現「代替文字（即時字幕）」傳達語音訊息', correctCategoryId: 'hear' },
         ],
         wrongTag: '無障礙協助工具與眼動追蹤音樂觸覺配對',
         hint: '課本 p.150：視障用「特殊閱讀器」、聽障用「代替文字輔具」與「音樂觸覺」、行動障礙用「操作介面輔具」與「眼動追蹤」！',
@@ -699,9 +699,9 @@ export const MISSIONS_L01: MissionDefinition[] = [
           },
         ],
         cards: [
+          { id: 'ai3', label: '讓機器「理解」人類語言（聽懂人話），並用自然的語言回應使用者', correctCategoryId: 'nlp' },
           { id: 'ai1', label: '模仿生物神經元運作，設計數學模型模擬動物神經網絡的結構與功能', correctCategoryId: 'ann' },
           { id: 'ai2', label: '藉由大量閱讀與儲存資料，透過規則的學習建立分辨能力，自我進步', correctCategoryId: 'ml' },
-          { id: 'ai3', label: '讓機器「理解」人類語言（聽懂人話），並用自然的語言回應使用者', correctCategoryId: 'nlp' },
         ],
         wrongTag: 'AI三大核心技術ANN_ML_NLP辨析',
         hint: '模擬神經元數學模型＝ANN；大量讀資料學規則建立分辨力＝ML；聽懂人話並用自然語言回應＝NLP！',

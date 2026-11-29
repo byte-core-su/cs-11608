@@ -34,6 +34,15 @@ interface ScratchLabPanelProps {
   onUseHint: () => void;
 }
 
+function shuffleList<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   step,
   onStepComplete,
@@ -42,6 +51,8 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
 }) => {
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
+  const [shuffledBank, setShuffledBank] = useState<string[]>(() => shuffleList(step.wordBank));
+  const [stepMistakes, setStepMistakes] = useState(0);
   const [blocksVerified, setBlocksVerified] = useState(false);
   const [runCount, setRunCount] = useState(0);
   const [interactiveGoalMet, setInteractiveGoalMet] = useState(!step.requireInteractiveGoal);
@@ -53,6 +64,8 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   useEffect(() => {
     setSlotValues({});
     setActiveSlotId(step.slots[0]?.slotId ?? null);
+    setShuffledBank(shuffleList(step.wordBank));
+    setStepMistakes(0);
     setBlocksVerified(false);
     setRunCount(0);
     setInteractiveGoalMet(!step.requireInteractiveGoal);
@@ -103,11 +116,16 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
 
     if (wrongSlots.length > 0) {
       soundEngine.playSfx('error');
+      const nextMistakes = stepMistakes + 1;
+      setStepMistakes(nextMistakes);
       onMistake(step.wrongTag);
       setActiveSlotId(wrongSlots[0].slotId);
       setFeedback({
         type: 'error',
-        text: `程式邏輯測試發現異常（第「${wrongSlots[0].placeholder}」格數值或積木不符）！提示：${step.hint}`,
+        text:
+          nextMistakes >= 2 || showHint
+            ? `程式邏輯測試發現異常（請檢查「${wrongSlots[0].placeholder}」格）！引導提示：${step.hint}`
+            : `程式邏輯測試發現異常（共有 ${wrongSlots.length} 個空格數值或積木不符，已聚焦至第 1 處待檢查格）！請對照舞台邏輯重新推理，或點擊右上角「提示」。`,
       });
       return;
     }
@@ -303,7 +321,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
               🧰 候選積木與參數膠囊庫（點擊填入目前選取空格）：
             </div>
             <div className="flex flex-wrap gap-2">
-              {step.wordBank.map((word, idx) => (
+              {shuffledBank.map((word, idx) => (
                 <button
                   key={`${word}_${idx}`}
                   type="button"

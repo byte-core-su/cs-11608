@@ -27,6 +27,15 @@ import {
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
 
+function shuffleItems<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 interface CourtroomPanelProps {
   step: Exclude<MissionStep, { kind: 'scratch-lab' }>;
   onStepComplete: () => void;
@@ -198,6 +207,7 @@ const CourtVerdictSubEngine: React.FC<{
   const [pickedStatementId, setPickedStatementId] = useState<string | null>(null);
   const [pickedEvidenceId, setPickedEvidenceId] = useState<string | null>(null);
   const [pickedSecondaryId, setPickedSecondaryId] = useState<string | null>(null);
+  const [caseMistakes, setCaseMistakes] = useState(0);
   const [expression, setExpression] = useState<ExpressionType>('confident');
   const [stamped, setStamped] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
@@ -213,6 +223,7 @@ const CourtVerdictSubEngine: React.FC<{
     setPickedStatementId(null);
     setPickedEvidenceId(null);
     setPickedSecondaryId(null);
+    setCaseMistakes(0);
     setExpression(currentCase.initialExpression);
     setStamped(false);
     setFeedback(null);
@@ -251,11 +262,21 @@ const CourtVerdictSubEngine: React.FC<{
 
     if (!statementOk || !evidenceOk || !secondaryOk) {
       soundEngine.playSfx('error');
+      const nextMistakes = caseMistakes + 1;
+      setCaseMistakes(nextMistakes);
       setExpression('confident');
       onMistake(currentCase.wrongTag);
+      const baseDiagnostic = !statementOk
+        ? '上方對話框所選證言並非違規關鍵句，請重新檢視哪一句話違反了規範！'
+        : !evidenceOk
+        ? '所出示的法條或見解與本案構成要件不符！請重新比對選項內容，或開啟右上角「📘 重點手冊」查閱。'
+        : '主法條選取正確，但下方的「刑事偵辦方式」判定有誤！請再確認是否須受害人提告。';
       setFeedback({
         type: 'error',
-        text: `推理尚未命中關鍵！提示：${currentCase.hint}`,
+        text:
+          nextMistakes >= 2
+            ? `${baseDiagnostic} 引導提示：${currentCase.hint}`
+            : baseDiagnostic,
       });
       return;
     }
@@ -780,17 +801,22 @@ const MatrixSortSubEngine: React.FC<{
   onMistake: (tag: string) => void;
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
 }> = ({ step, onStepComplete, onMistake, setFeedback }) => {
+  const [shuffledCards, setShuffledCards] = useState(() => shuffleItems(step.cards));
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [wrongCardIds, setWrongCardIds] = useState<Record<string, boolean>>({});
+  const [sortMistakes, setSortMistakes] = useState(0);
 
   useEffect(() => {
+    const nextCards = shuffleItems(step.cards);
+    setShuffledCards(nextCards);
     setAssignments({});
     setWrongCardIds({});
-    setSelectedCardId(step.cards[0]?.id ?? null);
+    setSortMistakes(0);
+    setSelectedCardId(nextCards[0]?.id ?? null);
   }, [step]);
 
-  const unassignedCards = step.cards.filter((c) => !assignments[c.id]);
+  const unassignedCards = shuffledCards.filter((c) => !assignments[c.id]);
 
   const assignToCategory = (categoryId: string) => {
     const targetCardId = selectedCardId || unassignedCards[0]?.id;
@@ -800,7 +826,7 @@ const MatrixSortSubEngine: React.FC<{
     setAssignments(next);
     setWrongCardIds((prev) => ({ ...prev, [targetCardId]: false }));
 
-    const nextUnassigned = step.cards.find((c) => c.id !== targetCardId && !next[c.id]);
+    const nextUnassigned = shuffledCards.find((c) => c.id !== targetCardId && !next[c.id]);
     setSelectedCardId(nextUnassigned ? nextUnassigned.id : null);
   };
 
@@ -813,7 +839,7 @@ const MatrixSortSubEngine: React.FC<{
   };
 
   const handleVerify = () => {
-    if (Object.keys(assignments).length < step.cards.length) {
+    if (Object.keys(assignments).length < shuffledCards.length) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '還有未分類的卡片！請先將所有卡片放入下方對應分類框。' });
       return;
@@ -821,7 +847,7 @@ const MatrixSortSubEngine: React.FC<{
 
     const wrongs: Record<string, boolean> = {};
     let wrongCount = 0;
-    step.cards.forEach((c) => {
+    shuffledCards.forEach((c) => {
       if (assignments[c.id] !== c.correctCategoryId) {
         wrongs[c.id] = true;
         wrongCount++;
@@ -830,11 +856,16 @@ const MatrixSortSubEngine: React.FC<{
 
     if (wrongCount > 0) {
       soundEngine.playSfx('error');
+      const nextMistakes = sortMistakes + 1;
+      setSortMistakes(nextMistakes);
       setWrongCardIds(wrongs);
       onMistake(step.wrongTag);
       setFeedback({
         type: 'error',
-        text: `有 ${wrongCount} 張卡片分類有誤（已標紅框），點擊該卡片即可取回重新歸類！提示：${step.hint}`,
+        text:
+          nextMistakes >= 2
+            ? `有 ${wrongCount} 張卡片分類有誤（已標紅框），點擊該卡片即可取回重分！引導提示：${step.hint}`
+            : `有 ${wrongCount} 張卡片分類有誤（已標紅框），點擊紅框卡片即可取回重新歸類！可先查閱「📘 重點手冊」比對定義。`,
       });
       return;
     }
@@ -891,7 +922,7 @@ const MatrixSortSubEngine: React.FC<{
         } gap-3.5`}
       >
         {step.categories.map((cat) => {
-          const assignedHere = step.cards.filter((c) => assignments[c.id] === cat.id);
+          const assignedHere = shuffledCards.filter((c) => assignments[c.id] === cat.id);
           return (
             <div
               key={cat.id}
@@ -955,10 +986,12 @@ const SequenceOrderSubEngine: React.FC<{
 }> = ({ step, onStepComplete, onMistake, setFeedback }) => {
   const [ordered, setOrdered] = useState(step.items);
   const [quizPick, setQuizPick] = useState<string>('');
+  const [seqMistakes, setSeqMistakes] = useState(0);
 
   useEffect(() => {
     setOrdered([...step.items]);
     setQuizPick('');
+    setSeqMistakes(0);
   }, [step]);
 
   const moveItem = (idx: number, dir: -1 | 1) => {
@@ -978,12 +1011,16 @@ const SequenceOrderSubEngine: React.FC<{
 
     if (!orderOk || !quizOk) {
       soundEngine.playSfx('error');
+      const nextMistakes = seqMistakes + 1;
+      setSeqMistakes(nextMistakes);
       onMistake(step.wrongTag);
       setFeedback({
         type: 'error',
         text: !orderOk
-          ? `步驟順序尚未正確！提示：${step.hint}`
-          : '上方順序正確，請一併選對下方延伸確認題！',
+          ? nextMistakes >= 2
+            ? `步驟順序尚未正確！引導提示：${step.hint}`
+            : '步驟順序尚未正確！請依照運作先後邏輯上下調整，或點擊右上角「提示」查看引導。'
+          : '上方順序完全正確，但下方的延伸確認題選取有誤，請重新檢視選項！',
       });
       return;
     }
@@ -1084,9 +1121,11 @@ const LegalCalcSubEngine: React.FC<{
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
 }> = ({ step, onStepComplete, onMistake, setFeedback }) => {
   const [picks, setPicks] = useState<Record<string, string>>({});
+  const [calcMistakes, setCalcMistakes] = useState(0);
 
   useEffect(() => {
     setPicks({});
+    setCalcMistakes(0);
   }, [step]);
 
   const handleVerify = () => {
@@ -1099,10 +1138,15 @@ const LegalCalcSubEngine: React.FC<{
     const wrongProb = step.problems.find((p) => picks[p.id] !== p.correctOptionId);
     if (wrongProb) {
       soundEngine.playSfx('error');
+      const nextMistakes = calcMistakes + 1;
+      setCalcMistakes(nextMistakes);
       onMistake(step.wrongTag);
       setFeedback({
         type: 'error',
-        text: `「${wrongProb.badge}」計算有誤！解析提示：${wrongProb.explanation}`,
+        text:
+          nextMistakes >= 2
+            ? `「${wrongProb.badge}」計算有誤！解析引導：${wrongProb.explanation}`
+            : `「${wrongProb.badge}」判定或金額核算有誤！請重新核對執行條件與折算日數，或開啟「📘 重點手冊」查閱。`,
       });
       return;
     }

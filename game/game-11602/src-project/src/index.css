@@ -17,6 +17,27 @@
   image-rendering: crisp-edges;
 }
 
+@keyframes rpgSparkleFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.25);
+    opacity: 0.9;
+  }
+}
+
+.rpg-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background-color: #fde68a;
+  box-shadow: 0 0 8px #fcd34d;
+  animation: rpgSparkleFloat 3.4s ease-in-out infinite;
+}
+
 /* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel */
 .rpg-panel {
   background: linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);

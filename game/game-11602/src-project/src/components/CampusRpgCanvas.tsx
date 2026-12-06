@@ -39,6 +39,85 @@ function getNpcBaseRow(seed: string): number {
   return rows[hash % rows.length];
 }
 
+// Deterministic per-NPC hue shift so NPCs in the same room have unmistakable distinct outfits
+function getNpcHueShift(missionId: string, seed: string): number {
+  const palette = [0, 32, 72, 128, 178, 218, 265, 312];
+  let hash = 0;
+  const key = `${missionId}-${seed}`;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 37 + key.charCodeAt(i)) >>> 0;
+  }
+  return palette[hash % palette.length];
+}
+
+interface AmbientParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  phase: number;
+  color: string;
+}
+
+function createZoneParticles(zone: CampusZoneId): AmbientParticle[] {
+  const list: AmbientParticle[] = [];
+  const count = zone === 'principal_tower' ? 24 : 18;
+  for (let i = 0; i < count; i++) {
+    const seed = (i * 9301 + 49297) % 233280;
+    const r1 = seed / 233280;
+    const r2 = ((seed * 7 + 13) % 233280) / 233280;
+    const r3 = ((seed * 19 + 31) % 233280) / 233280;
+    if (zone === 'admin_lab') {
+      list.push({
+        x: (14 + r1 * 9) * TILE_PX,
+        y: (8 + r2 * 6) * TILE_PX,
+        vx: -8 - r3 * 10,
+        vy: 5 + r1 * 8,
+        size: 3 + (i % 3),
+        alpha: 0.45 + r2 * 0.35,
+        phase: r3 * Math.PI * 2,
+        color: i % 3 === 0 ? '#fef08a' : i % 3 === 1 ? '#bbf7d0' : '#fde68a',
+      });
+    } else if (zone === 'library_counseling') {
+      list.push({
+        x: (1 + r1 * 22) * TILE_PX,
+        y: (2 + r2 * 11) * TILE_PX,
+        vx: 3 + r3 * 4,
+        vy: -3 - r1 * 4,
+        size: 2.2 + (i % 2),
+        alpha: 0.3 + r2 * 0.35,
+        phase: r3 * Math.PI * 2,
+        color: i % 2 === 0 ? '#fef3c7' : '#fde68a',
+      });
+    } else if (zone === 'boardgame_arena') {
+      list.push({
+        x: (8 + r1 * 15) * TILE_PX,
+        y: (2 + r2 * 11) * TILE_PX,
+        vx: (r3 - 0.5) * 6,
+        vy: -4 - r1 * 5,
+        size: 2.5 + (i % 2),
+        alpha: 0.32 + r2 * 0.3,
+        phase: r3 * Math.PI * 2,
+        color: i % 2 === 0 ? '#fcd34d' : '#a7f3d0',
+      });
+    } else {
+      list.push({
+        x: (4 + r1 * 16) * TILE_PX,
+        y: (3 + r2 * 10) * TILE_PX,
+        vx: (r3 - 0.5) * 8,
+        vy: -12 - r1 * 14,
+        size: 2.5 + (i % 3),
+        alpha: 0.45 + r2 * 0.4,
+        phase: r3 * Math.PI * 2,
+        color: i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#67e8f9' : '#f0abfc',
+      });
+    }
+  }
+  return list;
+}
+
 function findNearestSafeTile(
   tx: number,
   ty: number,
@@ -199,12 +278,19 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
   const keysRef = useRef<Set<string>>(new Set());
   const dpadDirRef = useRef<Direction | null>(null);
+  const hoverTileRef = useRef<{ x: number; y: number } | null>(null);
+  const tintedSpriteCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const particlesRef = useRef<AmbientParticle[]>(createZoneParticles(zoneId));
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
   const [showDpad, setShowDpad] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches : false
   );
+
+  useEffect(() => {
+    particlesRef.current = createZoneParticles(zoneId);
+  }, [zoneId]);
 
   const imagesRef = useRef<{
     urban: HTMLImageElement | null;
@@ -331,6 +417,30 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       ctx.drawImage(img, sx, sy, 16, 16, dx, dy, dw, dh);
     };
 
+    const getTintedCharacterFrame = (
+      img: HTMLImageElement,
+      col: number,
+      row: number,
+      hueShift: number
+    ): HTMLCanvasElement | null => {
+      if (hueShift === 0) return null;
+      const cacheKey = `${col}_${row}_${hueShift}`;
+      const cached = tintedSpriteCacheRef.current.get(cacheKey);
+      if (cached) return cached;
+
+      const off = document.createElement('canvas');
+      off.width = 16;
+      off.height = 16;
+      const octx = off.getContext('2d');
+      if (!octx) return null;
+      octx.imageSmoothingEnabled = false;
+      octx.filter = `hue-rotate(${hueShift}deg) saturate(1.12)`;
+      octx.drawImage(img, col * 16, row * 16, 16, 16, 0, 0, 16, 16);
+      octx.filter = 'none';
+      tintedSpriteCacheRef.current.set(cacheKey, off);
+      return off;
+    };
+
     const drawCharacter = (
       ctx: CanvasRenderingContext2D,
       tileX: number,
@@ -338,7 +448,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       baseRow: number,
       dir: Direction,
       frameOffset: number,
-      highlightColor?: string
+      highlightColor?: string,
+      hueShift = 0
     ) => {
       const px = tileX * TILE_PX;
       const py = tileY * TILE_PX;
@@ -360,7 +471,12 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       if (img && img.complete && img.naturalWidth > 0) {
         const col = DIR_TO_COL[dir];
         const row = baseRow + frameOffset;
-        ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py - 6, TILE_PX, TILE_PX);
+        const tinted = getTintedCharacterFrame(img, col, row, hueShift);
+        if (tinted) {
+          ctx.drawImage(tinted, 0, 0, 16, 16, px, py - 6, TILE_PX, TILE_PX);
+        } else {
+          ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py - 6, TILE_PX, TILE_PX);
+        }
       } else {
         ctx.fillStyle = '#d97706';
         ctx.fillRect(px + 10, py + 6, 28, 36);
@@ -513,19 +629,79 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             }
           }
 
-          ctx.strokeStyle = 'rgba(92, 56, 30, 0.08)';
-          ctx.lineWidth = 1;
-          for (let x = 0; x <= mapCfg.width; x++) {
-            ctx.beginPath();
-            ctx.moveTo(x * TILE_PX, 0);
-            ctx.lineTo(x * TILE_PX, CANVAS_H);
-            ctx.stroke();
-          }
-          for (let y = 0; y <= mapCfg.height; y++) {
-            ctx.beginPath();
-            ctx.moveTo(0, y * TILE_PX);
-            ctx.lineTo(CANVAS_W, y * TILE_PX);
-            ctx.stroke();
+          // Wall Ambient Occlusion (AO) depth shadows along top/side/bottom interior edges
+          const topAo = ctx.createLinearGradient(0, 2 * TILE_PX, 0, 2 * TILE_PX + 18);
+          topAo.addColorStop(0, 'rgba(38, 22, 10, 0.28)');
+          topAo.addColorStop(1, 'rgba(38, 22, 10, 0)');
+          ctx.fillStyle = topAo;
+          ctx.fillRect(TILE_PX, 2 * TILE_PX, (mapCfg.width - 2) * TILE_PX, 18);
+
+          const leftAo = ctx.createLinearGradient(TILE_PX, 0, TILE_PX + 12, 0);
+          leftAo.addColorStop(0, 'rgba(38, 22, 10, 0.16)');
+          leftAo.addColorStop(1, 'rgba(38, 22, 10, 0)');
+          ctx.fillStyle = leftAo;
+          ctx.fillRect(TILE_PX, 2 * TILE_PX, 12, (mapCfg.height - 3) * TILE_PX);
+
+          const rightAo = ctx.createLinearGradient(
+            (mapCfg.width - 1) * TILE_PX,
+            0,
+            (mapCfg.width - 1) * TILE_PX - 12,
+            0
+          );
+          rightAo.addColorStop(0, 'rgba(38, 22, 10, 0.16)');
+          rightAo.addColorStop(1, 'rgba(38, 22, 10, 0)');
+          ctx.fillStyle = rightAo;
+          ctx.fillRect(
+            (mapCfg.width - 1) * TILE_PX - 12,
+            2 * TILE_PX,
+            12,
+            (mapCfg.height - 3) * TILE_PX
+          );
+
+          // Crisp Pixel Hover Tile Cursor (replaces noisy static full-map grid!)
+          const hovered = hoverTileRef.current;
+          if (hovered && !isModalOpen) {
+            const hx = hovered.x * TILE_PX;
+            const hy = hovered.y * TILE_PX;
+            const hoveredNpc = zoneMissions.find(
+              (m) => m.mapX === hovered.x && m.mapY === hovered.y
+            );
+            const isWalkable = !blockedSet.has(`${hovered.x},${hovered.y}`);
+            if (hoveredNpc || isWalkable) {
+              const cursorPulse = 0.65 + 0.3 * Math.sin(now / 180);
+              const color = hoveredNpc
+                ? `rgba(250, 204, 21, ${cursorPulse})`
+                : `rgba(255, 251, 235, ${cursorPulse * 0.9})`;
+              ctx.save();
+              ctx.fillStyle = hoveredNpc
+                ? 'rgba(250, 204, 21, 0.16)'
+                : 'rgba(255, 251, 235, 0.14)';
+              ctx.fillRect(hx + 2, hy + 2, TILE_PX - 4, TILE_PX - 4);
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 3;
+              const seg = 10;
+              const pad = 3;
+              // 4 JRPG corner brackets
+              ctx.beginPath();
+              // TL
+              ctx.moveTo(hx + pad, hy + pad + seg);
+              ctx.lineTo(hx + pad, hy + pad);
+              ctx.lineTo(hx + pad + seg, hy + pad);
+              // TR
+              ctx.moveTo(hx + TILE_PX - pad - seg, hy + pad);
+              ctx.lineTo(hx + TILE_PX - pad, hy + pad);
+              ctx.lineTo(hx + TILE_PX - pad, hy + pad + seg);
+              // BR
+              ctx.moveTo(hx + TILE_PX - pad, hy + TILE_PX - pad - seg);
+              ctx.lineTo(hx + TILE_PX - pad, hy + TILE_PX - pad);
+              ctx.lineTo(hx + TILE_PX - pad - seg, hy + TILE_PX - pad);
+              // BL
+              ctx.moveTo(hx + pad + seg, hy + TILE_PX - pad);
+              ctx.lineTo(hx + pad, hy + TILE_PX - pad);
+              ctx.lineTo(hx + pad, hy + TILE_PX - pad - seg);
+              ctx.stroke();
+              ctx.restore();
+            }
           }
 
           const pulse = 0.55 + 0.35 * Math.sin(now / 260);
@@ -567,15 +743,80 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           const renderables: RenderItem[] = [];
 
           for (const prop of mapCfg.props) {
+            const isOuterWall =
+              prop.y <= 1 || prop.y === mapCfg.height - 1 || prop.x === 0 || prop.x === mapCfg.width - 1;
+            const isWater = prop.sprite.sheet === 'urban' && prop.sprite.col === 9 && prop.sprite.row === 7;
+            const isCandelabra =
+              prop.sprite.sheet === 'indoor' && prop.sprite.col === 19 && prop.sprite.row === 7;
+            const isCrystal =
+              prop.sprite.sheet === 'indoor' && prop.sprite.col === 22 && prop.sprite.row === 10;
+
             renderables.push({
               sortY: prop.y,
-              draw: () => drawTileSprite(ctx, prop.sprite, prop.x * TILE_PX, prop.y * TILE_PX),
+              draw: () => {
+                const px = prop.x * TILE_PX;
+                const py = prop.y * TILE_PX;
+                if (!isOuterWall && !isWater) {
+                  ctx.fillStyle = 'rgba(44, 24, 16, 0.22)';
+                  ctx.beginPath();
+                  ctx.ellipse(px + TILE_PX / 2, py + TILE_PX * 0.88, 17, 6, 0, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                drawTileSprite(ctx, prop.sprite, px, py);
+
+                // Animated water shimmer ripples
+                if (isWater) {
+                  const wave = Math.sin(now / 380 + prop.x * 1.7) * 4;
+                  ctx.fillStyle = 'rgba(224, 242, 254, 0.65)';
+                  ctx.fillRect(px + 10 + wave, py + 14, 14, 3);
+                  ctx.fillRect(px + 20 - wave, py + 30, 12, 3);
+                }
+
+                // Warm candle flicker & Truth Core Crystal arcane aura
+                if (isCandelabra) {
+                  const flick = 0.28 + 0.1 * Math.sin(now / 110 + prop.x);
+                  const cg = ctx.createRadialGradient(
+                    px + TILE_PX / 2,
+                    py + 12,
+                    2,
+                    px + TILE_PX / 2,
+                    py + 12,
+                    38
+                  );
+                  cg.addColorStop(0, `rgba(253, 224, 71, ${flick})`);
+                  cg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                  ctx.fillStyle = cg;
+                  ctx.beginPath();
+                  ctx.arc(px + TILE_PX / 2, py + 12, 38, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+
+                if (isCrystal) {
+                  const glow = 0.42 + 0.2 * Math.sin(now / 260);
+                  const rg = ctx.createRadialGradient(
+                    px + TILE_PX / 2,
+                    py + TILE_PX / 2,
+                    6,
+                    px + TILE_PX / 2,
+                    py + TILE_PX / 2,
+                    64
+                  );
+                  rg.addColorStop(0, `rgba(103, 232, 249, ${glow})`);
+                  rg.addColorStop(0.55, `rgba(232, 121, 249, ${glow * 0.45})`);
+                  rg.addColorStop(1, 'rgba(232, 121, 249, 0)');
+                  ctx.fillStyle = rg;
+                  ctx.beginPath();
+                  ctx.arc(px + TILE_PX / 2, py + TILE_PX / 2, 64, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              },
             });
           }
 
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
             const npcRow = getNpcBaseRow(m.npcSeed);
+            const hueShift = getNpcHueShift(m.id, m.npcSeed);
             const idleFrame = Math.floor(now / 700 + m.orderIndex) % 2 === 0 ? 0 : 1;
             const aura = st.isCurrentRecommended
               ? `rgba(220, 38, 38, ${0.42 + 0.25 * Math.sin(now / 200)})`
@@ -588,7 +829,16 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             renderables.push({
               sortY: m.mapY,
               draw: () => {
-                drawCharacter(ctx, m.mapX, m.mapY, npcRow, 'down', idleFrame === 0 ? 0 : 1, aura);
+                drawCharacter(
+                  ctx,
+                  m.mapX,
+                  m.mapY,
+                  npcRow,
+                  'down',
+                  idleFrame === 0 ? 0 : 1,
+                  aura,
+                  hueShift
+                );
               },
             });
           }
@@ -613,6 +863,76 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           for (const item of renderables) {
             item.draw();
           }
+
+          // Zone-Specific Atmospheric Lighting & 60fps Lightweight Particles
+          ctx.save();
+          if (zoneId === 'library_counseling') {
+            // Diagonal warm golden window light shafts
+            for (const wx of [2, 6, 10, 14, 18, 22]) {
+              const bx = wx * TILE_PX + 10;
+              const by = 2 * TILE_PX;
+              const grad = ctx.createLinearGradient(bx, by, bx + 70, by + 165);
+              grad.addColorStop(0, 'rgba(255, 244, 200, 0.18)');
+              grad.addColorStop(1, 'rgba(255, 244, 200, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx + 32, by);
+              ctx.lineTo(bx + 96, by + 165);
+              ctx.lineTo(bx + 42, by + 165);
+              ctx.closePath();
+              ctx.fill();
+            }
+          } else if (zoneId === 'boardgame_arena') {
+            // Warm tabletop spotlight pools over poker tables
+            for (const spot of [
+              { x: 10.5 * TILE_PX, y: 4.5 * TILE_PX, r: 105 },
+              { x: 16.5 * TILE_PX, y: 4.5 * TILE_PX, r: 95 },
+              { x: 11.5 * TILE_PX, y: 11 * TILE_PX, r: 100 },
+            ]) {
+              const sg = ctx.createRadialGradient(spot.x, spot.y, 10, spot.x, spot.y, spot.r);
+              sg.addColorStop(0, 'rgba(254, 243, 199, 0.16)');
+              sg.addColorStop(1, 'rgba(254, 243, 199, 0)');
+              ctx.fillStyle = sg;
+              ctx.beginPath();
+              ctx.arc(spot.x, spot.y, spot.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (zoneId === 'admin_lab') {
+            // Gentle sunlight wash over bottom-right Eco-Garden
+            const eg = ctx.createRadialGradient(
+              19.5 * TILE_PX,
+              11 * TILE_PX,
+              20,
+              19.5 * TILE_PX,
+              11 * TILE_PX,
+              190
+            );
+            eg.addColorStop(0, 'rgba(254, 249, 195, 0.16)');
+            eg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+            ctx.fillStyle = eg;
+            ctx.fillRect(15 * TILE_PX, 8 * TILE_PX, 9 * TILE_PX, 7 * TILE_PX);
+          }
+
+          // Update & draw ambient zone particles
+          for (const pt of particlesRef.current) {
+            pt.x += pt.vx * dt + Math.sin(now / 900 + pt.phase) * 6 * dt;
+            pt.y += pt.vy * dt;
+            if (zoneId === 'admin_lab') {
+              if (pt.x < 14 * TILE_PX) pt.x = 23 * TILE_PX;
+              if (pt.y > 14 * TILE_PX) pt.y = 8 * TILE_PX;
+            } else {
+              if (pt.x < TILE_PX) pt.x = (mapCfg.width - 1) * TILE_PX;
+              if (pt.x > (mapCfg.width - 1) * TILE_PX) pt.x = TILE_PX;
+              if (pt.y < 2 * TILE_PX) pt.y = (mapCfg.height - 2) * TILE_PX;
+              if (pt.y > (mapCfg.height - 2) * TILE_PX) pt.y = 2 * TILE_PX;
+            }
+            const tw = 0.55 + 0.45 * Math.sin(now / 420 + pt.phase);
+            ctx.globalAlpha = pt.alpha * tw;
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+          }
+          ctx.restore();
 
           ctx.save();
           ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
@@ -863,6 +1183,25 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     walkToTile(clickX, clickY);
   };
 
+  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isModalOpen) {
+      hoverTileRef.current = null;
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = CANVAS_W / rect.width;
+    const scaleY = CANVAS_H / rect.height;
+    const tx = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_PX);
+    const ty = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_PX);
+    if (tx >= 0 && tx < mapCfg.width && ty >= 0 && ty < mapCfg.height) {
+      hoverTileRef.current = { x: tx, y: ty };
+    } else {
+      hoverTileRef.current = null;
+    }
+  };
+
   const handleMiniMapClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isModalOpen) return;
     const mini = miniCanvasRef.current;
@@ -984,6 +1323,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           width={CANVAS_W}
           height={CANVAS_H}
           onClick={handleCanvasClick}
+          onMouseMove={handleCanvasMouseMove}
+          onMouseLeave={() => {
+            hoverTileRef.current = null;
+          }}
           className="w-full h-full object-contain pixelated cursor-pointer"
         />
 

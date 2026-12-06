@@ -1314,16 +1314,54 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             onMouseDown={() => setIsPecking(true)}
             onMouseUp={() => setIsPecking(false)}
             onMouseLeave={() => setIsPecking(false)}
-            className="relative h-44 rounded-xl bg-[#2d6a4f] border-4 border-[#8b5a2b] overflow-hidden select-none"
+            className="relative h-48 rounded-xl border-4 border-[#8b5a2b] overflow-hidden select-none shadow-inner"
+            style={{
+              background:
+                'radial-gradient(circle at 25% 20%, #40916c 0%, #2d6a4f 58%, #1b4332 100%)',
+            }}
           >
+            {/* Layered Pixel-Inspired SVG Eco-Garden Backdrop (grass tufts, wildflowers, mini pond & wood fence) */}
+            <svg
+              viewBox="0 0 360 190"
+              preserveAspectRatio="none"
+              className="absolute inset-0 w-full h-full pointer-events-none opacity-85"
+              aria-hidden="true"
+            >
+              {/* Soft sunlit meadow patches */}
+              <ellipse cx="95" cy="115" rx="75" ry="38" fill="#52b788" opacity="0.28" />
+              <ellipse cx="265" cy="95" rx="68" ry="34" fill="#74c69d" opacity="0.22" />
+              {/* Mini shimmering eco-pond at bottom-left */}
+              <ellipse cx="48" cy="158" rx="34" ry="18" fill="#38bdf8" opacity="0.55" stroke="#bae6fd" strokeWidth="2" />
+              <line x1="34" y1="154" x2="54" y2="154" stroke="#e0f2fe" strokeWidth="2" strokeLinecap="round" />
+              <line x1="46" y1="162" x2="62" y2="162" stroke="#e0f2fe" strokeWidth="1.5" strokeLinecap="round" />
+              {/* Wooden garden fence top rail */}
+              <rect x="0" y="0" width="360" height="8" fill="#6b3e26" opacity="0.65" />
+              {[24, 72, 120, 168, 216, 264, 312].map((fx) => (
+                <rect key={fx} x={fx} y="0" width="8" height="14" rx="2" fill="#8b5a2b" opacity="0.8" />
+              ))}
+              {/* Grass tufts & tiny wildflowers */}
+              {[
+                { x: 40, y: 68, f: '#fef08a' },
+                { x: 145, y: 148, f: '#fbcfe8' },
+                { x: 215, y: 58, f: '#fef08a' },
+                { x: 305, y: 132, f: '#fde68a' },
+                { x: 112, y: 88, f: '#ffffff' },
+              ].map((g, i) => (
+                <g key={i} transform={`translate(${g.x}, ${g.y})`}>
+                  <path d="M0 10 L3 2 L6 10 M5 10 L9 4 L12 10" stroke="#95d5b2" strokeWidth="2" fill="none" strokeLinecap="round" />
+                  <circle cx="6" cy="2" r="2.6" fill={g.f} />
+                </g>
+              ))}
+            </svg>
+
             {!simReady ? (
-              <div className="inset-0 absolute flex items-center justify-center p-4 text-center text-[#fef9c3] font-bold leading-relaxed">
+              <div className="inset-0 absolute flex items-center justify-center p-4 text-center text-[#fef9c3] font-bold leading-relaxed bg-[#1b4332]/45 backdrop-blur-[1px]">
                 請先完成左側積木組裝並點擊「編譯程式」，即可啟動小鳥彎腰捕蟲模擬！
               </div>
             ) : (
               <>
-                <div className="absolute top-2 left-2 text-[11px] text-[#fef9c3] font-bold pointer-events-none">
-                  👆 移動滑鼠讓小鳥跟隨，點擊草地上的蟲分身（彎腰用鳥嘴捕食）！
+                <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-[#1b4332]/75 border border-[#95d5b2]/40 text-[11px] text-[#fef9c3] font-bold pointer-events-none z-10">
+                  👆 移動滑鼠讓小鳥跟隨，點擊草地上的蟲分身（彎腰用橘色鳥嘴捕食）！
                 </div>
                 {bugs.map((b) => (
                   <button
@@ -1331,24 +1369,64 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     type="button"
                     onClick={() => handleEatBug(b.id)}
                     style={{ left: `${b.x}%`, top: `${b.y}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-full bg-lime-500/30 hover:bg-amber-500/40 border border-lime-300 text-base transition transform hover:scale-125 active:scale-90 cursor-pointer z-10"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 p-1.5 rounded-full bg-lime-400/20 hover:bg-amber-400/35 border border-lime-200/70 transition transform hover:scale-125 active:scale-90 cursor-pointer z-10"
                     title="點擊讓小鳥彎腰用橘色鳥嘴吃蟲！"
                   >
-                    🐛
+                    {/* Custom SVG Cute Segmented Caterpillar */}
+                    <svg width="32" height="20" viewBox="0 0 32 20" className="drop-shadow-sm">
+                      <circle cx="7" cy="12" r="4" fill="#84cc16" stroke="#365314" strokeWidth="1.3" />
+                      <circle cx="13" cy="10" r="4.5" fill="#a3e635" stroke="#365314" strokeWidth="1.3" />
+                      <circle cx="19" cy="11.5" r="4.5" fill="#84cc16" stroke="#365314" strokeWidth="1.3" />
+                      <circle cx="25" cy="9.5" r="5" fill="#bef264" stroke="#365314" strokeWidth="1.4" />
+                      <circle cx="26.8" cy="8.2" r="1.3" fill="#1e293b" />
+                      <path d="M26 5 L28 2 M23 5 L22 2" stroke="#365314" strokeWidth="1.3" strokeLinecap="round" />
+                    </svg>
                   </button>
                 ))}
-                {/* Mouse-following Bird Sprite (switches between standing & bending pose!) */}
+                {/* Custom SVG Mouse-following Bird Sprite (switches between standing & orange-beak pecking!) */}
                 <div
                   style={{ left: `${birdPos.x}%`, top: `${birdPos.y}%` }}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20 transition-transform duration-75 ${
-                    isPecking ? 'rotate-25 scale-115' : 'rotate-0'
+                    isPecking ? 'rotate-18 scale-115' : 'rotate-0'
                   }`}
                 >
-                  <span className="text-2xl drop-shadow">🐦</span>
+                  <svg width="46" height="42" viewBox="0 0 46 42" className="drop-shadow-md">
+                    {/* Legs */}
+                    <path d="M18 33 L16 39 M24 33 L25 39" stroke="#d97706" strokeWidth="2.2" strokeLinecap="round" />
+                    {/* Tail feathers */}
+                    <path d="M10 24 L3 18 L6 27 Z" fill="#0284c7" stroke="#0c4a6e" strokeWidth="1.4" />
+                    {/* Plump body */}
+                    <ellipse cx="21" cy="24" rx="12" ry="10" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="1.8" />
+                    {/* Soft cream belly */}
+                    <ellipse cx="23" cy="27" rx="7.5" ry="5.5" fill="#fef9c3" />
+                    {/* Wing (spreads when pecking!) */}
+                    {isPecking ? (
+                      <path d="M13 20 Q6 10 18 14 Q23 17 19 23 Z" fill="#0ea5e9" stroke="#0c4a6e" strokeWidth="1.6" />
+                    ) : (
+                      <ellipse cx="17" cy="24" rx="6.5" ry="4" fill="#0ea5e9" stroke="#0c4a6e" strokeWidth="1.5" />
+                    )}
+                    {/* Head */}
+                    <circle cx="29" cy="14" r="8" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="1.8" />
+                    {/* Eye */}
+                    <circle cx="31.5" cy="12.5" r="2.2" fill="#ffffff" />
+                    <circle cx="32.2" cy="12.5" r="1.2" fill="#0f172a" />
+                    {/* Signature Bright Orange Beak (Scratch Touch-Color Detection Target!) */}
+                    {isPecking ? (
+                      <>
+                        <polygon points="36,12 45,10 37,16" fill="#ff7a00" stroke="#7c2d12" strokeWidth="1.4" />
+                        <polygon points="36,16 44,21 35,19" fill="#fb923c" stroke="#7c2d12" strokeWidth="1.4" />
+                        <circle cx="42" cy="15" r="4.5" fill="#fdba74" opacity="0.45" />
+                      </>
+                    ) : (
+                      <polygon points="36,13 44,15.5 36,18" fill="#ff7a00" stroke="#7c2d12" strokeWidth="1.4" />
+                    )}
+                  </svg>
                 </div>
-                <div className="absolute bottom-2 right-3 flex items-center gap-1.5 bg-[#f6ead3] px-2.5 py-1 rounded-lg border border-amber-400/50 pointer-events-none">
-                  <span className="text-sm">{isPecking ? '彎腰捕食中' : '小鳥站立'}</span>
-                  <span className="w-3 h-3 rounded-sm bg-orange-400 inline-block border border-white" />
+                <div className="absolute bottom-2 right-2.5 flex items-center gap-1.5 bg-[#fdf6e7]/95 px-2.5 py-1 rounded-lg border-2 border-[#d9a066] shadow-xs pointer-events-none">
+                  <span className="text-xs font-extrabold text-[#3b2314]">
+                    {isPecking ? '彎腰捕食中' : '小鳥站立'}
+                  </span>
+                  <span className="w-3 h-3 rounded-sm bg-[#ff7a00] inline-block border border-[#7c2d12]" />
                   <span className="text-[10px] text-[#78350f] font-bold">鳥嘴判定色</span>
                 </div>
               </>

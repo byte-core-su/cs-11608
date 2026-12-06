@@ -161,18 +161,30 @@ function addOuterWalls(
 // ==================== 1. 行政大樓與資訊研發室 (admin_lab) ====================
 function buildAdminLabMap(): ZoneMapConfig {
   const grid = createBaseGrid(T.stoneFloor);
-  // Top-left: Admin offices wood floor
+  // Top-left: Admin offices wood floor + gold carpet accent
   paintRect(grid, 1, 2, 8, 6, T.woodFloor);
-  // Top-right: Coding R&D classroom tech floor
+  grid[4][3] = T.carpetGoldL;
+  grid[4][4] = T.carpetGoldM;
+  grid[4][5] = T.carpetGoldR;
+  // Top-right: Coding R&D classroom tech floor + cyan carpet
   paintRect(grid, 9, 2, 22, 6, T.techFloor);
+  grid[3][12] = T.carpetCyanL;
+  grid[3][13] = T.carpetCyanM;
+  grid[3][14] = T.carpetCyanR;
   // Central hallway
   paintRect(grid, 1, 7, 23, 8, T.stoneFloor);
   // Bottom-left: Hardware & Locker Lab
   paintRect(grid, 1, 9, 15, 13, T.techFloor);
+  grid[12][5] = T.carpetCyanL;
+  grid[12][6] = T.carpetCyanM;
+  grid[12][7] = T.carpetCyanR;
   // Bottom-right: Outdoor Campus Eco-Garden (M06 Bird & Bug)
   paintRect(grid, 16, 9, 22, 13, T.grass);
-  grid[10][18] = T.grassFlower;
+  grid[10][17] = T.grassFlower;
+  grid[11][17] = T.grassFlower;
+  grid[12][19] = T.grassFlower;
   grid[12][21] = T.grassFlower;
+  grid[10][22] = T.grassFlower;
 
   const props: PropPlacement[] = [];
   addOuterWalls(props, T.redWallTop, T.redWallMid, { right: [7, 8] });
@@ -182,6 +194,8 @@ function buildAdminLabMap(): ZoneMapConfig {
   props.push({ x: 4, y: 3, sprite: T.officeCounter, solid: true });
   props.push({ x: 6, y: 3, sprite: T.officeCounter, solid: true });
   props.push({ x: 2, y: 2, sprite: T.fernPlant, solid: true });
+  props.push({ x: 1, y: 6, sprite: T.pottedBush, solid: true });
+  props.push({ x: 8, y: 2, sprite: T.noticeBoard, solid: true });
 
   // Coding R&D Whiteboards & Desks (M02 at 11,5; M03 at 17,5; S01 at 21,4)
   props.push({ x: 10, y: 2, sprite: T.whiteboardL, solid: true });
@@ -191,6 +205,8 @@ function buildAdminLabMap(): ZoneMapConfig {
   props.push({ x: 13, y: 4, sprite: T.deskSingle, solid: true });
   props.push({ x: 14, y: 4, sprite: T.deskSingle, solid: true });
   props.push({ x: 19, y: 3, sprite: T.bookshelf1, solid: true });
+  props.push({ x: 20, y: 3, sprite: T.bookshelf2, solid: true });
+  props.push({ x: 22, y: 2, sprite: T.fernPlant, solid: true });
 
   // Hardware workbench & Lockers (M04 at 6,11; M05 at 13,11)
   props.push({ x: 3, y: 10, sprite: T.labBench, solid: true });
@@ -198,14 +214,17 @@ function buildAdminLabMap(): ZoneMapConfig {
   props.push({ x: 8, y: 10, sprite: T.serverRack1, solid: true });
   props.push({ x: 9, y: 10, sprite: T.serverRack2, solid: true });
   props.push({ x: 11, y: 10, sprite: T.tableRound, solid: true });
+  props.push({ x: 1, y: 13, sprite: T.pottedBush, solid: true });
   props.push({ x: 2, y: 13, sprite: T.fernPlant, solid: true });
+  props.push({ x: 15, y: 9, sprite: T.pottedBush, solid: true });
 
-  // Eco-Garden fences & trees (M06 at 20,11)
+  // Eco-Garden fences, pond & trees (M06 at 20,11)
   props.push({ x: 16, y: 9, sprite: T.pottedTree, solid: true });
   props.push({ x: 22, y: 9, sprite: T.pottedTree, solid: true });
   props.push({ x: 17, y: 13, sprite: T.flowerBox, solid: true });
   props.push({ x: 21, y: 13, sprite: T.flowerBox, solid: true });
   props.push({ x: 18, y: 10, sprite: T.water, solid: true });
+  props.push({ x: 19, y: 10, sprite: T.water, solid: true });
 
   return {
     id: 'admin_lab',
@@ -248,10 +267,20 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
   paintRect(grid, 0, 7, 23, 8, T.stoneFloor);
   // AI Maker corner
   paintRect(grid, 7, 6, 10, 8, T.techFloor);
+  // Top library carpets
+  grid[3][3] = T.carpetGoldL;
+  grid[3][4] = T.carpetGoldM;
+  grid[3][5] = T.carpetGoldR;
+  grid[3][17] = T.carpetCyanL;
+  grid[3][18] = T.carpetCyanM;
+  grid[3][19] = T.carpetCyanR;
   // Warm Counseling room carpet
   grid[11][11] = T.carpetGoldL;
   grid[11][12] = T.carpetGoldM;
   grid[11][13] = T.carpetGoldR;
+  grid[12][11] = T.carpetGoldL;
+  grid[12][12] = T.carpetGoldM;
+  grid[12][13] = T.carpetGoldR;
   // Health center clean floor
   paintRect(grid, 16, 9, 22, 13, T.stoneFloor);
   grid[11][18] = T.carpetCyanL;
@@ -262,17 +291,21 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
   addOuterWalls(props, T.brownWallTop, T.brownWallMid, { left: [7, 8], right: [7, 8] });
 
   // Top Library Media Corridor & Bulletin Boards (M07 at 4,4; M08 at 11,4; M09 at 18,4)
+  props.push({ x: 1, y: 2, sprite: T.fernPlant, solid: true });
   props.push({ x: 2, y: 2, sprite: T.bookshelf1, solid: true });
   props.push({ x: 3, y: 2, sprite: T.bookshelf2, solid: true });
   props.push({ x: 6, y: 2, sprite: T.bookshelf3, solid: true });
+  props.push({ x: 7, y: 2, sprite: T.fernPlant, solid: true });
   props.push({ x: 10, y: 2, sprite: T.noticeBoard, solid: true });
   props.push({ x: 12, y: 2, sprite: T.noticeBoard, solid: true });
+  props.push({ x: 14, y: 2, sprite: T.bookshelf3, solid: true });
   props.push({ x: 16, y: 2, sprite: T.bookshelf1, solid: true });
   props.push({ x: 17, y: 2, sprite: T.bookshelf2, solid: true });
   props.push({ x: 20, y: 2, sprite: T.whiteboardL, solid: true });
   props.push({ x: 21, y: 2, sprite: T.whiteboardR, solid: true });
+  props.push({ x: 22, y: 2, sprite: T.fernPlant, solid: true });
 
-  // AI Maker & Legal Aid desk (S03 at 8,8; S02 at 21,7)
+  // AI Maker & Legal Aid desk (S03 at 8,8; S02 at 20,5)
   props.push({ x: 8, y: 6, sprite: T.serverRack1, solid: true });
   props.push({ x: 9, y: 6, sprite: T.labBench, solid: true });
   props.push({ x: 21, y: 5, sprite: T.officeCounter, solid: true });
@@ -280,6 +313,7 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
   // Bottom-left Anonymous Terminal (M10 at 5,11)
   props.push({ x: 3, y: 10, sprite: T.serverRack2, solid: true });
   props.push({ x: 4, y: 10, sprite: T.deskSingle, solid: true });
+  props.push({ x: 1, y: 13, sprite: T.pottedBush, solid: true });
   props.push({ x: 2, y: 13, sprite: T.fernPlant, solid: true });
 
   // Bottom-center Counseling Room (M11 at 12,11)
@@ -287,11 +321,13 @@ function buildLibraryCounselingMap(): ZoneMapConfig {
   props.push({ x: 13, y: 10, sprite: T.fernPlant, solid: true });
   props.push({ x: 10, y: 13, sprite: T.benchL, solid: true });
   props.push({ x: 11, y: 13, sprite: T.benchR, solid: true });
+  props.push({ x: 15, y: 13, sprite: T.pottedBush, solid: true });
 
   // Bottom-right Health Center (M12 at 19,11)
   props.push({ x: 17, y: 10, sprite: T.officeCounter, solid: true });
   props.push({ x: 18, y: 10, sprite: T.officeCounter, solid: true });
   props.push({ x: 21, y: 10, sprite: T.fernPlant, solid: true });
+  props.push({ x: 22, y: 13, sprite: T.pottedBush, solid: true });
 
   return {
     id: 'library_counseling',
@@ -355,16 +391,29 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
   grid[4][2] = T.crosswalk;
   grid[5][2] = T.crosswalk;
   paintRect(grid, 5, 2, 7, 3, T.grass);
+  grid[2][6] = T.grassFlower;
+  grid[3][7] = T.grassFlower;
 
   // Top-center & right: Poker Boardgame Club (M14, M15, S04)
   paintRect(grid, 8, 2, 19, 6, T.woodFloor);
+  grid[3][9] = T.carpetGoldL;
+  grid[3][10] = T.carpetGoldM;
+  grid[3][11] = T.carpetGoldR;
+  grid[3][16] = T.carpetGoldL;
+  grid[3][17] = T.carpetGoldM;
+  grid[3][18] = T.carpetGoldR;
 
   // Main Hallway
   paintRect(grid, 0, 7, 19, 8, T.stoneFloor);
 
   // Bottom-left & center: Class Party Room (M17, M18)
   paintRect(grid, 1, 9, 16, 13, T.woodFloor);
-  grid[11][12] = T.carpetCyanM;
+  grid[10][4] = T.carpetCyanL;
+  grid[10][5] = T.carpetCyanM;
+  grid[10][6] = T.carpetCyanR;
+  grid[10][11] = T.carpetCyanL;
+  grid[10][12] = T.carpetCyanM;
+  grid[10][13] = T.carpetCyanR;
 
   // Right Wing: High-Speed Algorithm Server Room (M16, M19, S05)
   paintRect(grid, 17, 7, 22, 13, T.techFloor);
@@ -373,6 +422,7 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
   addOuterWalls(props, T.redWallTop, T.redWallMid, { left: [7, 8], top: [11, 12] });
 
   // Bus Stop Signs (M13 at 4,4)
+  props.push({ x: 1, y: 2, sprite: T.pottedTree, solid: true });
   props.push({ x: 3, y: 2, sprite: T.signBlueTop, solid: true });
   props.push({ x: 3, y: 3, sprite: T.signBlueBot, solid: true });
   props.push({ x: 5, y: 2, sprite: T.signGreenTop, solid: true });
@@ -380,11 +430,14 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
   props.push({ x: 6, y: 5, sprite: T.benchL, solid: true });
   props.push({ x: 7, y: 5, sprite: T.benchR, solid: true });
 
-  // Authentic Green-Felt Poker Tables! (M14 at 11,4; M15 at 18,4; S04 at 15,7)
+  // Authentic Green-Felt Poker Tables! (M14 at 11,4; M15 at 18,4; S04 at 14,5)
+  props.push({ x: 8, y: 2, sprite: T.noticeBoard, solid: true });
+  props.push({ x: 13, y: 2, sprite: T.noticeBoard, solid: true });
   props.push({ x: 9, y: 4, sprite: T.pokerRectL, solid: true });
   props.push({ x: 10, y: 4, sprite: T.pokerRectR, solid: true });
   props.push({ x: 16, y: 4, sprite: T.pokerOval, solid: true });
   props.push({ x: 14, y: 6, sprite: T.pokerOval, solid: true });
+  props.push({ x: 22, y: 2, sprite: T.fernPlant, solid: true });
 
   // App Inventor station (S06 at 8,8)
   props.push({ x: 7, y: 8, sprite: T.labBench, solid: true });
@@ -394,9 +447,13 @@ function buildBoardgameArenaMap(): ZoneMapConfig {
   props.push({ x: 4, y: 11, sprite: T.deskSingle, solid: true });
   props.push({ x: 10, y: 11, sprite: T.deskSingle, solid: true });
   props.push({ x: 11, y: 11, sprite: T.tableRound, solid: true });
+  props.push({ x: 1, y: 13, sprite: T.fernPlant, solid: true });
   props.push({ x: 2, y: 13, sprite: T.pottedBush, solid: true });
+  props.push({ x: 15, y: 13, sprite: T.fernPlant, solid: true });
 
   // High-Speed Algorithm Server Racks (M16 at 21,8; M19 at 19,11; S05 at 21,12)
+  props.push({ x: 19, y: 2, sprite: T.serverRack1, solid: true });
+  props.push({ x: 20, y: 2, sprite: T.serverRack2, solid: true });
   props.push({ x: 20, y: 6, sprite: T.serverRack1, solid: true });
   props.push({ x: 21, y: 6, sprite: T.serverRack2, solid: true });
   props.push({ x: 18, y: 9, sprite: T.serverRack1, solid: true });
@@ -474,18 +531,30 @@ function buildPrincipalTowerMap(): ZoneMapConfig {
   props.push({ x: 11, y: 4, sprite: T.coreCrystal, solid: true });
   props.push({ x: 9, y: 4, sprite: T.goldCandelabra, solid: true });
   props.push({ x: 13, y: 4, sprite: T.goldCandelabra, solid: true });
+  props.push({ x: 8, y: 6, sprite: T.goldCandelabra, solid: true });
+  props.push({ x: 14, y: 6, sprite: T.goldCandelabra, solid: true });
+  props.push({ x: 8, y: 10, sprite: T.goldCandelabra, solid: true });
+  props.push({ x: 14, y: 10, sprite: T.goldCandelabra, solid: true });
 
   for (const y of [5, 7, 9, 11]) {
     props.push({ x: 6, y, sprite: T.serverRack1, solid: true });
     props.push({ x: 16, y, sprite: T.serverRack1, solid: true });
   }
+  props.push({ x: 6, y: 6, sprite: T.serverRack2, solid: true });
+  props.push({ x: 16, y: 6, sprite: T.serverRack2, solid: true });
+  props.push({ x: 6, y: 10, sprite: T.serverRack2, solid: true });
+  props.push({ x: 16, y: 10, sprite: T.serverRack2, solid: true });
 
+  props.push({ x: 2, y: 2, sprite: T.pottedTree, solid: true });
+  props.push({ x: 21, y: 2, sprite: T.pottedTree, solid: true });
   props.push({ x: 3, y: 3, sprite: T.bookshelf1, solid: true });
   props.push({ x: 4, y: 3, sprite: T.bookshelf2, solid: true });
   props.push({ x: 18, y: 3, sprite: T.bookshelf2, solid: true });
   props.push({ x: 19, y: 3, sprite: T.bookshelf3, solid: true });
+  props.push({ x: 2, y: 12, sprite: T.fernPlant, solid: true });
   props.push({ x: 4, y: 12, sprite: T.pottedTree, solid: true });
   props.push({ x: 18, y: 12, sprite: T.pottedTree, solid: true });
+  props.push({ x: 21, y: 12, sprite: T.fernPlant, solid: true });
 
   return {
     id: 'principal_tower',

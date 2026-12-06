@@ -72,35 +72,62 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }}
     >
       <div className="relative z-10 w-full max-w-4xl grid md:grid-cols-12 rounded-2xl overflow-hidden rpg-panel">
-        {/* Left Wooden Signboard Hero Column */}
-        <div className="md:col-span-6 p-6 md:p-8 bg-gradient-to-b from-[#6e4223] via-[#5a351b] to-[#472914] text-[#fef6e4] border-b-4 md:border-b-0 md:border-r-4 border-[#3c210f] flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#3c210f]/70 border border-[#d9a066] text-[#fde68a] text-xs font-bold mb-4">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>116 學年度八年級下學期（11602）資訊科技</span>
+        {/* Left Wooden Signboard Hero Column — Pixel RPG Title Cover */}
+        <div className="md:col-span-6 p-6 md:p-8 bg-gradient-to-b from-[#6e4223] via-[#5a351b] to-[#472914] text-[#fef6e4] border-b-4 md:border-b-0 md:border-r-4 border-[#3c210f] flex flex-col justify-between relative overflow-hidden">
+          {/* Subtle Pixel Campus Skyline Silhouette & Floating Fireflies */}
+          <svg
+            viewBox="0 0 420 120"
+            preserveAspectRatio="xMidYMax slice"
+            className="absolute inset-x-0 bottom-0 h-28 w-full opacity-15 pointer-events-none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 120 L0 84 L32 84 L32 62 L64 62 L64 84 L96 84 L96 52 L148 52 L148 84 L182 84 L182 32 L210 14 L238 32 L238 84 L274 84 L274 56 L326 56 L326 84 L362 84 L362 66 L398 66 L398 84 L420 84 L420 120 Z"
+              fill="#fde68a"
+            />
+          </svg>
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <span className="rpg-sparkle top-10 right-10" style={{ animationDelay: '0s' }} />
+            <span className="rpg-sparkle top-28 right-24" style={{ animationDelay: '1.1s' }} />
+            <span className="rpg-sparkle bottom-28 left-8" style={{ animationDelay: '0.6s' }} />
+          </div>
+
+          <div className="relative z-10">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#3c210f]/80 border border-[#d9a066] text-[#fde68a] text-xs font-bold shadow-xs">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>116 學年度八年級下學期（11602）資訊科技</span>
+              </div>
+              {/* Custom Pixel Detective Crest Emblem */}
+              <svg width="38" height="38" viewBox="0 0 36 36" className="shrink-0 drop-shadow" aria-hidden="true">
+                <polygon points="18,2 33,9 30,27 18,34 6,27 3,9" fill="#3c210f" stroke="#fcd34d" strokeWidth="2" />
+                <circle cx="16.5" cy="15.5" r="6" fill="#fef3c7" stroke="#d97706" strokeWidth="2.2" />
+                <line x1="21" y1="20" x2="26.5" y2="25.5" stroke="#fcd34d" strokeWidth="3" strokeLinecap="round" />
+                <circle cx="14.5" cy="13.5" r="1.5" fill="#ffffff" />
+              </svg>
             </div>
 
             <h1 className="text-2xl md:text-3xl font-black text-[#fffbeb] leading-tight tracking-wide mb-1 drop-shadow">
               校園數位偵探社：
               <span className="block text-[#fcd34d]">演算法迷宮</span>
             </h1>
-            <p className="text-xs text-[#e7cba4] font-mono mb-5">
+            <p className="text-xs text-[#e7cba4] font-mono mb-4">
               Campus Cyber Detectives: Algorithm Maze
             </p>
 
             {/* Pixel Character Cast on Parchment Plaque */}
-            <div className="grid grid-cols-4 gap-2.5 my-5 bg-[#fcf3df] p-3.5 rounded-xl border-2 border-[#d9a066] shadow-inner text-[#3b2314]">
+            <div className="grid grid-cols-4 gap-2.5 my-4 bg-[#fcf3df] p-3.5 rounded-xl border-2 border-[#d9a066] shadow-inner text-[#3b2314]">
               {[
                 { name: '偵探社員', seed: 'detective-hero-11502', tag: '主角' },
                 { name: '阿顯', seed: 'ah-xian-11502', tag: 'L04 程式' },
                 { name: '小米', seed: 'xiaomi-11502', tag: 'L05 素養' },
                 { name: '麗娜大師', seed: 'master-lina-11502', tag: 'L06 排序' },
               ].map((c) => (
-                <div key={c.name} className="flex flex-col items-center text-center">
+                <div key={c.name} className="flex flex-col items-center text-center group">
                   <img
                     src={getPixelAvatarUrl(c.seed, 'f3e3c3')}
                     alt={c.name}
-                    className="w-12 h-12 rounded-lg border-2 border-[#8b5a2b] pixelated mb-1 bg-[#f3e3c3]"
+                    className="w-12 h-12 rounded-lg border-2 border-[#8b5a2b] pixelated mb-1 bg-[#f3e3c3] shadow-xs group-hover:-translate-y-0.5 transition-transform"
                   />
                   <span className="text-xs font-extrabold text-[#3b2314]">{c.name}</span>
                   <span className="text-[10px] font-bold text-[#9a5b13]">{c.tag}</span>
@@ -125,7 +152,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Connection Status Footer */}
-          <div className="mt-6 pt-4 border-t border-[#8b5a2b]/60 flex items-center justify-between gap-2">
+          <div className="relative z-10 mt-6 pt-4 border-t border-[#8b5a2b]/60 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs">
               {isCloudConfigured ? (
                 <>

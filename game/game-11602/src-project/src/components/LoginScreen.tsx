@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { getStoredGasUrl, loadLastStudentProfile } from '../services/gasApi';
+import {
+  applyUrlBootstrapParams,
+  getStoredGasUrl,
+  loadLastStudentProfile,
+} from '../services/gasApi';
 import { getPixelAvatarUrl } from '../utils/pixelAvatar';
 import { soundFX } from '../utils/soundManager';
 import { BookOpen, Play, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
@@ -23,8 +27,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   loading,
   errorMsg,
 }) => {
+  const [bootstrap] = useState(() => applyUrlBootstrapParams());
   const [savedProfile] = useState(() => loadLastStudentProfile());
-  const [classId, setClassId] = useState(() => savedProfile?.classId || '801');
+  const [classId, setClassId] = useState(
+    () => bootstrap.prefillClassId || savedProfile?.classId || '801'
+  );
   const [seatNo, setSeatNo] = useState(() => (savedProfile ? String(savedProfile.seatNo) : '12'));
   const [studentName, setStudentName] = useState(() => savedProfile?.studentName || '');
   const [passcode, setPasscode] = useState('');
@@ -156,6 +163,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <p className="text-xs text-[#6e4b2b] mb-5">
             請填寫班級、座號與姓名以記錄委託進度；課堂展示亦可直接點擊下方按鈕進入體驗。
           </p>
+
+          {bootstrap.appliedGasUrl && (
+            <div className="mb-4 p-2.5 rounded-lg bg-[#e6f4ea] border-2 border-[#16a34a] text-[#14532d] text-xs font-extrabold">
+              🔗 已透過教師專屬連結自動串接 Google 試算表！直接填寫姓名座號即可開始。
+            </div>
+          )}
 
           {errorMsg && (
             <div className="mb-4 p-3 rounded-lg bg-rose-100 border-2 border-rose-500 text-rose-900 text-xs font-bold">

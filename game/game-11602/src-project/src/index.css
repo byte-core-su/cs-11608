@@ -131,3 +131,39 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #7c4f27;
 }
+
+/* Clean Print / PDF Export for Detective Notebook */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-notebook-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .print-notebook-sheet {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .print-notebook-body {
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 12px 0 !important;
+  }
+}

@@ -1,12 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { MissionMeta } from '../types/game';
 import { getPixelAvatarUrl } from '../utils/pixelAvatar';
 import { soundFX } from '../utils/soundManager';
-import { L04PuzzleRouter, PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
-import { L05PuzzleRouter } from '../puzzles/L05Puzzles';
-import { L06PuzzleRouter } from '../puzzles/L06Puzzles';
-import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Sparkles, X } from 'lucide-react';
+import type { PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
+import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Loader2, Sparkles, X } from 'lucide-react';
+
+const L04PuzzleRouter = lazy(() =>
+  import('../puzzles/L04Puzzles').then((m) => ({ default: m.L04PuzzleRouter }))
+);
+const L05PuzzleRouter = lazy(() =>
+  import('../puzzles/L05Puzzles').then((m) => ({ default: m.L05PuzzleRouter }))
+);
+const L06PuzzleRouter = lazy(() =>
+  import('../puzzles/L06Puzzles').then((m) => ({ default: m.L06PuzzleRouter }))
+);
 
 interface MissionRunnerModalProps {
   mission: MissionMeta | null;
@@ -87,18 +95,21 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     }
   };
 
+  const advanceDialogueRef = useRef<() => void>(() => {});
+  advanceDialogueRef.current = advanceDialogue;
+
   useEffect(() => {
     if (!mission || phase !== 'DIALOGUE') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        advanceDialogue();
+        advanceDialogueRef.current();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, [mission, phase]);
 
   if (!mission || !currentLine) return null;
 
@@ -305,7 +316,14 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
           )}
 
           {phase === 'PUZZLE' && (
-            <div>
+            <Suspense
+              fallback={
+                <div className="py-16 flex flex-col items-center justify-center gap-3 text-[#5c381e]">
+                  <Loader2 className="w-7 h-7 animate-spin text-[#b45309]" />
+                  <span className="text-sm font-extrabold">正在開啟現場調查機關...</span>
+                </div>
+              }
+            >
               {mission.category === 'L04_CODE' && (
                 <L04PuzzleRouter missionId={mission.id} onComplete={handlePuzzleComplete} />
               )}
@@ -315,7 +333,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
               {(mission.category === 'L06_ALGO' || mission.category === 'M20_BOSS') && (
                 <L06PuzzleRouter missionId={mission.id} onComplete={handlePuzzleComplete} />
               )}
-            </div>
+            </Suspense>
           )}
 
           {phase === 'DEBRIEF' && finalResult && (

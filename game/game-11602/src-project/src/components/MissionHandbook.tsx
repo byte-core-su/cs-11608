@@ -105,6 +105,7 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
             onClick={() => {
               soundFX.play('click');
               setActiveTab('MAIN');
+              setChapterFilter('ALL');
             }}
             className={`py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
               activeTab === 'MAIN'
@@ -119,6 +120,7 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
             onClick={() => {
               soundFX.play('click');
               setActiveTab('SIDE');
+              setChapterFilter('ALL');
             }}
             className={`py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
               activeTab === 'SIDE'

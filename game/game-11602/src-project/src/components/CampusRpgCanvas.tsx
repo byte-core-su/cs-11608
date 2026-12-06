@@ -4,7 +4,7 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
 import { soundFX } from '../utils/soundManager';
-import { Compass, Map as MapIcon, Sparkles } from 'lucide-react';
+import { Compass, Gamepad2, Map as MapIcon, Sparkles, X } from 'lucide-react';
 
 interface CampusRpgCanvasProps {
   zoneId: CampusZoneId;
@@ -202,6 +202,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
+  const [showDpad, setShowDpad] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches : false
+  );
 
   const imagesRef = useRef<{
     urban: HTMLImageElement | null;
@@ -1029,56 +1032,83 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           </div>
         )}
 
-        {/* Touch / Tablet Wooden D-Pad */}
-        <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 w-28 h-28 md:opacity-75 hover:opacity-100 transition-opacity">
-          <div />
-          <button
-            type="button"
-            aria-label="向上移動"
-            onPointerDown={() => (dpadDirRef.current = 'up')}
-            onPointerUp={() => (dpadDirRef.current = null)}
-            onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
-          >
-            ▲
-          </button>
-          <div />
-          <button
-            type="button"
-            aria-label="向左移動"
-            onPointerDown={() => (dpadDirRef.current = 'left')}
-            onPointerUp={() => (dpadDirRef.current = null)}
-            onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
-          >
-            ◀
-          </button>
-          <div className="bg-[#3c210f]/75 rounded-lg border border-[#b8824c] flex items-center justify-center text-[10px] text-[#f5dec0] font-bold">
-            移動
+        {/* Touch / Tablet Wooden D-Pad (Collapsed by default on desktop so S05/M06 are 100% unobstructed!) */}
+        {showDpad ? (
+          <div className="absolute bottom-3 right-3 grid grid-cols-3 gap-1 w-28 h-28 md:opacity-85 hover:opacity-100 transition-opacity z-20">
+            <div />
+            <button
+              type="button"
+              aria-label="向上移動"
+              onPointerDown={() => (dpadDirRef.current = 'up')}
+              onPointerUp={() => (dpadDirRef.current = null)}
+              onPointerLeave={() => (dpadDirRef.current = null)}
+              className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b] cursor-pointer"
+            >
+              ▲
+            </button>
+            <button
+              type="button"
+              aria-label="收合虛擬方向鍵"
+              onClick={() => {
+                soundFX.play('click');
+                dpadDirRef.current = null;
+                setShowDpad(false);
+              }}
+              className="bg-[#3c210f]/90 hover:bg-[#7f1d1d] border border-[#d9a066] rounded-lg text-[#fef3c7] flex items-center justify-center cursor-pointer"
+              title="收合虛擬方向鍵"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="向左移動"
+              onPointerDown={() => (dpadDirRef.current = 'left')}
+              onPointerUp={() => (dpadDirRef.current = null)}
+              onPointerLeave={() => (dpadDirRef.current = null)}
+              className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b] cursor-pointer"
+            >
+              ◀
+            </button>
+            <div className="bg-[#3c210f]/75 rounded-lg border border-[#b8824c] flex items-center justify-center text-[10px] text-[#f5dec0] font-bold">
+              移動
+            </div>
+            <button
+              type="button"
+              aria-label="向右移動"
+              onPointerDown={() => (dpadDirRef.current = 'right')}
+              onPointerUp={() => (dpadDirRef.current = null)}
+              onPointerLeave={() => (dpadDirRef.current = null)}
+              className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b] cursor-pointer"
+            >
+              ▶
+            </button>
+            <div />
+            <button
+              type="button"
+              aria-label="向下移動"
+              onPointerDown={() => (dpadDirRef.current = 'down')}
+              onPointerUp={() => (dpadDirRef.current = null)}
+              onPointerLeave={() => (dpadDirRef.current = null)}
+              className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b] cursor-pointer"
+            >
+              ▼
+            </button>
+            <div />
           </div>
+        ) : (
           <button
             type="button"
-            aria-label="向右移動"
-            onPointerDown={() => (dpadDirRef.current = 'right')}
-            onPointerUp={() => (dpadDirRef.current = null)}
-            onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
+            onClick={() => {
+              soundFX.play('click');
+              setShowDpad(true);
+            }}
+            className="absolute bottom-2.5 right-2.5 z-20 px-2.5 py-1.5 rounded-lg bg-[#563219]/85 hover:bg-[#563219] border-2 border-[#d9a066] text-[#fffbeb] text-[11px] font-extrabold flex items-center gap-1 shadow-md transition cursor-pointer"
+            title="展開觸控虛擬方向鍵"
           >
-            ▶
+            <Gamepad2 className="w-3.5 h-3.5 text-[#fde68a]" />
+            <span className="hidden sm:inline">方向鍵</span>
           </button>
-          <div />
-          <button
-            type="button"
-            aria-label="向下移動"
-            onPointerDown={() => (dpadDirRef.current = 'down')}
-            onPointerUp={() => (dpadDirRef.current = null)}
-            onPointerLeave={() => (dpadDirRef.current = null)}
-            className="bg-[#563219]/90 border-2 border-[#d9a066] rounded-lg text-[#fffbeb] font-bold flex items-center justify-center active:bg-[#8b5a2b]"
-          >
-            ▼
-          </button>
-          <div />
-        </div>
+        )}
       </div>
     </div>
   );

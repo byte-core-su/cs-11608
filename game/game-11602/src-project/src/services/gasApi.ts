@@ -40,6 +40,74 @@ export function setStoredGasUrl(url: string): void {
   localStorage.setItem(GAS_URL_STORAGE_KEY, url.trim());
 }
 
+export interface UrlBootstrapResult {
+  appliedGasUrl: string | null;
+  prefillClassId: string | null;
+}
+
+let cachedBootstrapResult: UrlBootstrapResult | null = null;
+
+/**
+ * 讀取教師分發的網址參數 (?gas=...&class=...)，自動寫入本機設定並清理網址列
+ */
+export function applyUrlBootstrapParams(): UrlBootstrapResult {
+  if (cachedBootstrapResult) return cachedBootstrapResult;
+  if (typeof window === 'undefined') {
+    cachedBootstrapResult = { appliedGasUrl: null, prefillClassId: null };
+    return cachedBootstrapResult;
+  }
+
+  let appliedGasUrl: string | null = null;
+  let prefillClassId: string | null = null;
+
+  try {
+    const url = new URL(window.location.href);
+    const gasParam = url.searchParams.get('gas')?.trim() || '';
+    const classParam = url.searchParams.get('class')?.trim() || '';
+
+    let modified = false;
+    if (gasParam && /^https?:\/\//i.test(gasParam)) {
+      setStoredGasUrl(gasParam);
+      appliedGasUrl = gasParam;
+      url.searchParams.delete('gas');
+      modified = true;
+    }
+    if (classParam) {
+      prefillClassId = classParam.slice(0, 16);
+      url.searchParams.delete('class');
+      modified = true;
+    }
+
+    if (modified) {
+      const cleanPath =
+        url.pathname + (url.searchParams.toString() ? `?${url.searchParams.toString()}` : '') + url.hash;
+      window.history.replaceState({}, '', cleanPath);
+    }
+  } catch {
+    // ignore malformed URL
+  }
+
+  cachedBootstrapResult = { appliedGasUrl, prefillClassId };
+  return cachedBootstrapResult;
+}
+
+/**
+ * 產生教師一鍵分享給全班的免設定連線網址
+ */
+export function buildStudentShareUrl(gasUrl: string, classId?: string): string {
+  if (typeof window === 'undefined') return '';
+  const trimmedGas = gasUrl.trim();
+  if (!trimmedGas) return '';
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('gas', trimmedGas);
+  if (classId && classId.trim()) {
+    url.searchParams.set('class', classId.trim());
+  }
+  return url.toString();
+}
+
 export function loadLastStudentProfile(): SavedStudentProfile | null {
   if (typeof window === 'undefined') return null;
   try {

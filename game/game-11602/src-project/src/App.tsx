@@ -307,7 +307,7 @@ export const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-[#ead7b7] text-[#3b2314] overflow-hidden">
       {/* Top Stardew-Style Wooden Plaque HUD */}
-      <header className="h-14 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30">
+      <header className="no-print h-14 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
             src={getPixelAvatarUrl(`${session.classId}-${session.seatNo}-${session.studentName}`, 'f3e3c3')}
@@ -456,7 +456,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Split Workspace: 2D Campus RPG Map + Wooden Quest Noticeboard */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="no-print flex-1 flex overflow-hidden relative">
         <main className="flex-1 h-full relative overflow-hidden">
           <CampusRpgCanvas
             zoneId={currentZone}
@@ -510,6 +510,7 @@ export const App: React.FC = () => {
       {/* Detective Review Notebook Modal */}
       <DetectiveNotebookModal
         isOpen={notebookOpen}
+        studentLabel={`${session.classId} 班 ${session.seatNo} 號・${session.studentName}`}
         records={records}
         teacherConfig={teacherConfig}
         onClose={() => setNotebookOpen(false)}

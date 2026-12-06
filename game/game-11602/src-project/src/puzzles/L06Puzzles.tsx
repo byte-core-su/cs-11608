@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { soundFX } from '../utils/soundManager';
 import { MissionPuzzleProps, PuzzleCompletionPayload } from './L04Puzzles';
+import { TaiwanRailRouteVisual, TruthCoreBossVisual } from '../components/PuzzleIllustrations';
 import { CheckCircle2, Cpu, Play, Radar, RotateCcw, Smartphone, Sparkles } from 'lucide-react';
 
 function useAlgoTracker() {
@@ -137,6 +138,7 @@ const M13Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       {stage === 1 ? (
         <div className="space-y-3">
+          <TaiwanRailRouteVisual xianChoice={xianChoice} xingChoice={xingChoice} />
           <div className="grid sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b]">
             <div className="p-3 rounded-lg bg-[#eff6ff] border border-sky-500/40">
               <div className="font-black text-[#1e40af] text-sm">🚆 方案 A：臺鐵（自強號）</div>
@@ -1182,6 +1184,9 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
 
   return (
     <div className="space-y-3.5 text-xs">
+      {/* Truth Core 3-Shield Boss Visual Arena */}
+      <TruthCoreBossVisual wave={wave} victory={victory} />
+
       {/* Boss Progress Bar */}
       <div className="grid grid-cols-3 gap-2">
         {[

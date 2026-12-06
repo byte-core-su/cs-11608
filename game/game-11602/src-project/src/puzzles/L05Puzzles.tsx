@@ -1,6 +1,17 @@
 import React, { useState } from 'react';
 import { soundFX } from '../utils/soundManager';
 import { MissionPuzzleProps, PuzzleCompletionPayload } from './L04Puzzles';
+import {
+  AiSpotlightBanner,
+  BullyTypeIcon,
+  FactCheckConsoleBanner,
+  LegalDetectiveBanner,
+  MediaEraIcon,
+  RescueShieldBanner,
+  ScreenTimeChartVisual,
+  SocialPostIllustration,
+  SpeechJusticeBanner,
+} from '../components/PuzzleIllustrations';
 import { CheckCircle2, PhoneCall, Search, ShieldAlert, Sparkles } from 'lucide-react';
 
 function useSocialTracker() {
@@ -122,6 +133,8 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       )}
 
+      <AiSpotlightBanner stage={stage} />
+
       {stage === 1 ? (
         <div className="space-y-3">
           <div className="p-3 rounded-xl bg-[#fffaf0] border border-emerald-500/30">
@@ -134,14 +147,17 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 return (
                   <div
                     key={e.id}
-                    className={`p-2 rounded-lg border text-[11px] ${
+                    className={`p-2 rounded-lg border text-[11px] flex items-center gap-2 ${
                       filled
                         ? 'bg-[#dcfce7] border-emerald-400 text-[#14532d]'
                         : 'bg-[#fffdf8] border-[#dec39b] text-[#8c6b48]'
                     }`}
                   >
-                    <div className="font-black text-[#7c2d12]">#{i + 1} {e.year}</div>
-                    <div className="mt-0.5">{filled ? e.media : '（待放入展板）'}</div>
+                    <MediaEraIcon eraId={e.id} active={filled} />
+                    <div className="min-w-0">
+                      <div className="font-black text-[#7c2d12]">#{i + 1} {e.year}</div>
+                      <div className="mt-0.5 leading-tight">{filled ? e.media : '（待放入展板）'}</div>
+                    </div>
                   </div>
                 );
               })}
@@ -156,13 +172,14 @@ const M07Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     type="button"
                     disabled={used}
                     onClick={() => handlePickEra(item.id)}
-                    className={`px-3 py-2 rounded-xl font-bold border transition cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer flex items-center gap-1.5 ${
                       used
                         ? 'bg-[#fffaf0] border-[#dec39b] text-[#9c8265] opacity-40'
                         : 'bg-[#efe0c2] hover:bg-[#f5e3c3] border-[#b88b58] text-[#2c1810]'
                     }`}
                   >
-                    📜 {item.media}
+                    <MediaEraIcon eraId={item.id} active={used} />
+                    <span>{item.media}</span>
                   </button>
                 );
               })}
@@ -303,8 +320,19 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <span className="text-[#7a5638]">{cur.author}</span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#fffdf8] border border-[#cfa977] text-sm text-[#2c1810] leading-relaxed">
-          {cur.content}
+        <div className="p-3.5 rounded-xl bg-[#fffdf8] border-2 border-[#cfa977] shadow-inner space-y-2.5">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5">
+            <SocialPostIllustration postId={cur.id} />
+            <div className="flex-1 text-sm text-[#2c1810] leading-relaxed font-medium">
+              {cur.content}
+            </div>
+          </div>
+          <div className="pt-2 border-t border-[#efe0c2] flex items-center justify-between text-[10px] font-bold text-[#8c6b48]">
+            <span>👍 1,204 讚　💬 389 則留言　↪ 512 次轉傳</span>
+            <span className="px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e] border border-[#f59e0b]/50">
+              待偵探鑑定真偽與意圖
+            </span>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
@@ -479,9 +507,9 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       )}
 
-      <div className="text-[11px] text-[#7c2d12] bg-[#fef3c7]/80 border border-[#cfa977] px-3 py-2 rounded-lg">
-        💡 先點擊「🔍 Cofacts/MyGoPen 查核」掃描課本案例真相，再為每則情境配對正確的<strong>「三不二要」</strong>行動！
-      </div>
+      <FactCheckConsoleBanner scannedCount={scanned.length} total={rumors.length} />
+
+      <LegalDetectiveBanner />
 
       <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
         {rumors.map((r) => {
@@ -597,6 +625,8 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           {feedback.text}
         </div>
       )}
+
+      <SpeechJusticeBanner />
 
       <div className="grid md:grid-cols-2 gap-3">
         <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
@@ -769,6 +799,8 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       )}
 
+      <AiSpotlightBanner stage={stage} />
+
       {stage === 1 ? (
         <div className="space-y-2.5">
           <div className="font-extrabold text-[#92400e]">
@@ -777,9 +809,12 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           {bullyActs.map((b) => (
             <div
               key={b.id}
-              className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
-              <span className="text-[#2c1810] font-medium">{b.desc}</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BullyTypeIcon id={b.id} />
+                <span className="text-[#2c1810] font-medium">{b.desc}</span>
+              </div>
               <select
                 value={typesMap[b.id] || ''}
                 onChange={(e) => setTypesMap({ ...typesMap, [b.id]: e.target.value })}
@@ -803,6 +838,8 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       ) : (
         <div className="space-y-3">
+          <RescueShieldBanner rescued={rescued} sopCount={chosenSop.length} />
+
           <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#cfa977] space-y-2">
             <div className="font-extrabold text-[#7c2d12]">
               🛡️ 第二階段：① 點擊卡片排出正確救援順序（已選 {chosenSop.length}/4）：
@@ -911,6 +948,8 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           {feedback.text}
         </div>
       )}
+
+      <ScreenTimeChartVisual />
 
       <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#5b8a72] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
@@ -1044,6 +1083,8 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         </div>
       )}
 
+      <LegalDetectiveBanner />
+
       <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
         {cases.map((c) => (
           <div
@@ -1162,6 +1203,8 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           {feedback.text}
         </div>
       )}
+
+      <AiSpotlightBanner stage={stage} />
 
       {stage === 1 ? (
         <div className="space-y-2.5">

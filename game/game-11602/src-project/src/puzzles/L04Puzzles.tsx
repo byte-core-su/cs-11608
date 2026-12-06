@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MissionId } from '../types/game';
 import { soundFX } from '../utils/soundManager';
+import { MotherboardSchematicVisual } from '../components/PuzzleIllustrations';
 import { CheckCircle2, Cpu, Play, RotateCcw, Sparkles } from 'lucide-react';
 
 export interface PuzzleCompletionPayload {
@@ -220,6 +221,7 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
           <div className="p-4 rounded-xl bg-[#eef7f0] border-2 border-emerald-500/40 space-y-2.5">
             <h4 className="text-xs font-extrabold text-[#166534]">② 主機板（Motherboard）模組插槽區：</h4>
+            <MotherboardSchematicVisual installed={installed} />
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { id: 'cpu', label: '中央方形運算腳座', hint: '核心大腦插座' },

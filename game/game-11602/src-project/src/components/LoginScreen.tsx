@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getStoredGasUrl } from '../services/gasApi';
+import { getStoredGasUrl, loadLastStudentProfile } from '../services/gasApi';
 import { getPixelAvatarUrl } from '../utils/pixelAvatar';
 import { soundFX } from '../utils/soundManager';
 import { BookOpen, Play, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
@@ -23,9 +23,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   loading,
   errorMsg,
 }) => {
-  const [classId, setClassId] = useState('801');
-  const [seatNo, setSeatNo] = useState('12');
-  const [studentName, setStudentName] = useState('');
+  const [savedProfile] = useState(() => loadLastStudentProfile());
+  const [classId, setClassId] = useState(() => savedProfile?.classId || '801');
+  const [seatNo, setSeatNo] = useState(() => (savedProfile ? String(savedProfile.seatNo) : '12'));
+  const [studentName, setStudentName] = useState(() => savedProfile?.studentName || '');
   const [passcode, setPasscode] = useState('');
 
   const gasUrl = getStoredGasUrl();
@@ -144,7 +145,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
         {/* Right Parchment Registration Form */}
         <div className="md:col-span-6 p-6 md:p-8 bg-[#fdf6e7] text-[#3b2314] flex flex-col justify-center">
-          <h2 className="text-lg font-black text-[#3b2314] mb-1">📜 偵探社員報到簿</h2>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <h2 className="text-lg font-black text-[#3b2314]">📜 偵探社員報到簿</h2>
+            {savedProfile && (
+              <span className="px-2 py-0.5 rounded-full bg-[#e6f4ea] border border-[#4ade80] text-[10px] font-extrabold text-[#166534]">
+                📌 已帶入上次報到資料
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[#6e4b2b] mb-5">
             請填寫班級、座號與姓名以記錄委託進度；課堂展示亦可直接點擊下方按鈕進入體驗。
           </p>

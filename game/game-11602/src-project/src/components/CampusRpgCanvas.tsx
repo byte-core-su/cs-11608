@@ -4,13 +4,11 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
 import { soundFX } from '../utils/soundManager';
-import { Compass, Map as MapIcon, Minimize2, Sparkles } from 'lucide-react';
+import { Compass, Map as MapIcon, Sparkles } from 'lucide-react';
 
 interface CampusRpgCanvasProps {
   zoneId: CampusZoneId;
   playerTeleportTarget: { zone: CampusZoneId; x: number; y: number; nonce: number } | null;
-  playerPosRef: React.MutableRefObject<{ x: number; y: number }>;
-  externalWalkRequest: { x: number; y: number; nonce: number } | null;
   records: RecordsMap;
   teacherConfig: TeacherConfig;
   isModalOpen: boolean;
@@ -143,8 +141,6 @@ function getMiniTileColor(tile: TileSpriteRef): string {
 export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   zoneId,
   playerTeleportTarget,
-  playerPosRef,
-  externalWalkRequest,
   records,
   teacherConfig,
   isModalOpen,
@@ -723,9 +719,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         }
       }
 
-      // Sync live player coordinates
-      playerPosRef.current = { x: p.x, y: p.y };
-
       // Render Always-Visible Top-Right Mini-Map Canvas (Outside Playable Map!)
       const mini = miniCanvasRef.current;
       if (mini) {
@@ -794,7 +787,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     teacherConfig,
     isModalOpen,
     studentName,
-    playerPosRef,
     onChangeZone,
     onTriggerMission,
     onLockedNotice,
@@ -855,13 +847,6 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       p.pendingMission = null;
     }
   };
-
-  // Handle walk requests clicked from the external docked mini-map
-  useEffect(() => {
-    if (!externalWalkRequest || isModalOpen) return;
-    walkToTile(externalWalkRequest.x, externalWalkRequest.y);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalWalkRequest]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isModalOpen) return;

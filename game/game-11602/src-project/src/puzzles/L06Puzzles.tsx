@@ -621,7 +621,7 @@ const M16Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div className="p-2 rounded scratch-control space-y-1.5">
           <div className="font-bold">重複 ( 清單 [原始資料] 的長度 ) 次</div>
           <div className="p-2 rounded scratch-operator space-y-1">
-            <div className="font-bold text-[#2c1810]">如果：</div>
+            <div className="font-bold text-white">如果：</div>
             <select
               value={cmpOp}
               onChange={(e) => setCmpOp(e.target.value)}

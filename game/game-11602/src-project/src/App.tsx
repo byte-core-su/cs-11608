@@ -1,12 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CampusRpgCanvas } from './components/CampusRpgCanvas';
+import { DetectiveNotebookModal } from './components/DetectiveNotebookModal';
 import { LoginScreen } from './components/LoginScreen';
 import { MissionHandbook } from './components/MissionHandbook';
 import { MissionRunnerModal } from './components/MissionRunnerModal';
 import { TeacherSettingsModal } from './components/TeacherSettingsModal';
 import { MISSIONS } from './data/missions';
 import {
+  flushPendingQueue,
   getLocalDemoConfig,
+  getPendingQueue,
   initStudentSession,
   loadLocalRecords,
   submitMissionScore,
@@ -22,9 +25,11 @@ import { getMissionStatus } from './utils/missionUnlock';
 import { getPixelAvatarUrl } from './utils/pixelAvatar';
 import { soundFX } from './utils/soundManager';
 import {
+  BookMarked,
   BookOpenCheck,
   LogOut,
   Menu,
+  RefreshCw,
   Settings,
   Trophy,
   Volume2,
@@ -48,16 +53,13 @@ export const App: React.FC = () => {
     y: number;
     nonce: number;
   } | null>(null);
-  const playerPosRef = useRef<{ x: number; y: number }>({ x: 3, y: 7 });
-  const [externalWalkRequest, setExternalWalkRequest] = useState<{
-    x: number;
-    y: number;
-    nonce: number;
-  } | null>(null);
 
   const [activeMission, setActiveMission] = useState<MissionMeta | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
+  const [notebookOpen, setNotebookOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(() => getPendingQueue().length);
+  const [syncingPending, setSyncingPending] = useState(false);
   const [muted, setMuted] = useState(() => soundFX.isMuted());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -66,6 +68,62 @@ export const App: React.FC = () => {
     setTimeout(() => {
       setToastMsg((prev) => (prev === msg ? null : prev));
     }, 3200);
+  };
+
+  // Global keyboard shortcuts: Esc closes modals/drawers; M toggles handbook; N toggles notebook
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (activeMission) {
+          setActiveMission(null);
+        } else if (notebookOpen) {
+          setNotebookOpen(false);
+        } else if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (handbookOpen) {
+          setHandbookOpen(false);
+        }
+        return;
+      }
+
+      if (!session || activeMission || settingsOpen) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const k = e.key.toLowerCase();
+      if (k === 'm') {
+        e.preventDefault();
+        soundFX.play('click');
+        setHandbookOpen((o) => !o);
+      } else if (k === 'n') {
+        e.preventDefault();
+        soundFX.play('click');
+        setNotebookOpen((o) => !o);
+      }
+    };
+
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen]);
+
+  const handleManualFlushPending = async () => {
+    if (syncingPending) return;
+    soundFX.play('click');
+    setSyncingPending(true);
+    const { flushed, remaining } = await flushPendingQueue();
+    setSyncingPending(false);
+    setPendingCount(remaining);
+    if (flushed > 0) {
+      soundFX.play('confirm');
+      showToast(`☁️ 已成功補傳 ${flushed} 筆離線成績至雲端試算表！`);
+    } else if (remaining > 0) {
+      soundFX.play('error');
+      showToast(`⚠️ 目前仍無法連線雲端，尚有 ${remaining} 筆成績保存在本機待補傳`);
+    }
   };
 
   const handleLogin = async (info: {
@@ -109,6 +167,7 @@ export const App: React.FC = () => {
 
     setTeacherConfig(res.config);
     setRecords(res.records);
+    setPendingCount(getPendingQueue().length);
     setSession({
       classId: info.classId,
       seatNo: info.seatNo,
@@ -119,6 +178,8 @@ export const App: React.FC = () => {
 
     if (res.errorMsg) {
       showToast(res.errorMsg);
+    } else if (res.flushedCount && res.flushedCount > 0) {
+      showToast(`☁️ 已自動補傳 ${res.flushedCount} 筆離線暫存成績！`);
     }
   };
 
@@ -181,6 +242,7 @@ export const App: React.FC = () => {
       wrongTags,
     });
     setRecords(res.updatedRecords);
+    setPendingCount(getPendingQueue().length);
     return {
       syncedToCloud: res.syncedToCloud,
       message: res.message,
@@ -326,6 +388,39 @@ export const App: React.FC = () => {
             <Settings className="w-4 h-4" />
           </button>
 
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={handleManualFlushPending}
+              disabled={syncingPending}
+              className="px-2.5 py-1.5 rounded-lg bg-[#b45309] hover:bg-[#92400e] text-[#fffbeb] border border-[#fde68a] text-xs font-extrabold flex items-center gap-1 cursor-pointer disabled:opacity-60"
+              title="點擊立即補傳離線期間暫存的成績至 Google 試算表"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingPending ? 'animate-spin' : ''}`} />
+              <span>待補傳 ({pendingCount})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.play('click');
+              setNotebookOpen((o) => !o);
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer shadow-xs ${
+              notebookOpen
+                ? 'bg-[#7c2d12] hover:bg-[#5c1f0c] text-[#fef3c7] border-[#fcd34d]'
+                : 'bg-[#d97706] hover:bg-[#b45309] text-white border-[#fde68a]'
+            }`}
+            title="開啟課本重點復盤筆記本 (快捷鍵 N)"
+          >
+            <BookMarked className="w-4 h-4" />
+            <span className="hidden sm:inline">筆記本</span>
+            <span className="text-[11px] opacity-90">
+              ({stats.mainDoneCount + stats.sideDoneCount}/{MISSIONS.length})
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -337,7 +432,7 @@ export const App: React.FC = () => {
                 ? 'bg-[#d97706] hover:bg-[#b45309] text-white border-[#fef08a]'
                 : 'bg-[#16a34a] hover:bg-[#15803d] text-white border-[#86efac]'
             }`}
-            title={handbookOpen ? '隱藏右側委託佈告欄' : '展開快速傳送委託佈告欄'}
+            title={handbookOpen ? '隱藏右側委託佈告欄 (快捷鍵 M)' : '展開快速傳送委託佈告欄 (快捷鍵 M)'}
           >
             {handbookOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             <span>{handbookOpen ? '隱藏委託欄' : `委託欄 (${stats.mainDoneCount}/20)`}</span>
@@ -349,6 +444,8 @@ export const App: React.FC = () => {
               soundFX.play('click');
               setSession(null);
               setActiveMission(null);
+              setNotebookOpen(false);
+              setHandbookOpen(false);
             }}
             className="p-2 rounded-lg bg-[#472914] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title="登出切換學生"
@@ -364,11 +461,9 @@ export const App: React.FC = () => {
           <CampusRpgCanvas
             zoneId={currentZone}
             playerTeleportTarget={teleportTarget}
-            playerPosRef={playerPosRef}
-            externalWalkRequest={externalWalkRequest}
             records={records}
             teacherConfig={teacherConfig}
-            isModalOpen={Boolean(activeMission) || settingsOpen}
+            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen}
             studentName={session.studentName}
             onChangeZone={(z, sx, sy) => handleSwitchZone(z, sx, sy)}
             onTriggerMission={(m) => setActiveMission(m)}
@@ -410,6 +505,15 @@ export const App: React.FC = () => {
         onClose={() => setActiveMission(null)}
         onFinishMission={handleFinishMission}
         onGoNextMission={handleGoNextMission}
+      />
+
+      {/* Detective Review Notebook Modal */}
+      <DetectiveNotebookModal
+        isOpen={notebookOpen}
+        records={records}
+        teacherConfig={teacherConfig}
+        onClose={() => setNotebookOpen(false)}
+        onJumpToMission={(m) => handleTeleportToMission(m, false)}
       />
 
       {/* Teacher Settings Modal */}

@@ -1152,6 +1152,8 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     { id: 2, x: 58, y: 65 },
     { id: 3, x: 76, y: 30 },
   ]);
+  const [birdPos, setBirdPos] = useState({ x: 50, y: 50 });
+  const [isPecking, setIsPecking] = useState(false);
 
   const handleAssemble = () => {
     if (hideMaster !== '隱藏') {
@@ -1302,15 +1304,26 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </span>
           </div>
 
-          <div className="relative h-44 rounded-xl bg-[#2d6a4f] border-4 border-[#8b5a2b] overflow-hidden">
+          <div
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+              const y = Math.max(15, Math.min(88, ((e.clientY - rect.top) / rect.height) * 100));
+              setBirdPos({ x, y });
+            }}
+            onMouseDown={() => setIsPecking(true)}
+            onMouseUp={() => setIsPecking(false)}
+            onMouseLeave={() => setIsPecking(false)}
+            className="relative h-44 rounded-xl bg-[#2d6a4f] border-4 border-[#8b5a2b] overflow-hidden select-none"
+          >
             {!simReady ? (
-              <div className="inset-0 absolute flex items-center justify-center p-4 text-center text-[#5c3d24]">
+              <div className="inset-0 absolute flex items-center justify-center p-4 text-center text-[#fef9c3] font-bold leading-relaxed">
                 請先完成左側積木組裝並點擊「編譯程式」，即可啟動小鳥彎腰捕蟲模擬！
               </div>
             ) : (
               <>
-                <div className="absolute top-2 left-2 text-[11px] text-[#fef9c3] font-bold">
-                  👆 點擊草地上的蟲分身（模擬按下滑鼠＋鳥嘴橘色觸碰）！
+                <div className="absolute top-2 left-2 text-[11px] text-[#fef9c3] font-bold pointer-events-none">
+                  👆 移動滑鼠讓小鳥跟隨，點擊草地上的蟲分身（彎腰用鳥嘴捕食）！
                 </div>
                 {bugs.map((b) => (
                   <button
@@ -1318,14 +1331,23 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     type="button"
                     onClick={() => handleEatBug(b.id)}
                     style={{ left: `${b.x}%`, top: `${b.y}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-full bg-lime-500/30 hover:bg-amber-500/40 border border-lime-300 text-base transition transform hover:scale-125 active:scale-90 cursor-pointer"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-full bg-lime-500/30 hover:bg-amber-500/40 border border-lime-300 text-base transition transform hover:scale-125 active:scale-90 cursor-pointer z-10"
                     title="點擊讓小鳥彎腰用橘色鳥嘴吃蟲！"
                   >
                     🐛
                   </button>
                 ))}
-                <div className="absolute bottom-2 right-3 flex items-center gap-1.5 bg-[#f6ead3] px-2.5 py-1 rounded-lg border border-amber-400/50">
-                  <span className="text-lg">🐦</span>
+                {/* Mouse-following Bird Sprite (switches between standing & bending pose!) */}
+                <div
+                  style={{ left: `${birdPos.x}%`, top: `${birdPos.y}%` }}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20 transition-transform duration-75 ${
+                    isPecking ? 'rotate-25 scale-115' : 'rotate-0'
+                  }`}
+                >
+                  <span className="text-2xl drop-shadow">🐦</span>
+                </div>
+                <div className="absolute bottom-2 right-3 flex items-center gap-1.5 bg-[#f6ead3] px-2.5 py-1 rounded-lg border border-amber-400/50 pointer-events-none">
+                  <span className="text-sm">{isPecking ? '彎腰捕食中' : '小鳥站立'}</span>
                   <span className="w-3 h-3 rounded-sm bg-orange-400 inline-block border border-white" />
                   <span className="text-[10px] text-[#78350f] font-bold">鳥嘴判定色</span>
                 </div>

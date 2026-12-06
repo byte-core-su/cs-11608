@@ -7,6 +7,28 @@ export const DEFAULT_GAS_WEB_APP_URL = '';
 
 const GAS_URL_STORAGE_KEY = 'ccd_11502_gas_url';
 const LOCAL_CONFIG_STORAGE_KEY = 'ccd_11502_demo_config';
+const LAST_PROFILE_STORAGE_KEY = 'ccd_11502_last_profile';
+const PENDING_QUEUE_STORAGE_KEY = 'ccd_11502_pending_queue';
+
+export interface SavedStudentProfile {
+  classId: string;
+  seatNo: number;
+  studentName: string;
+}
+
+export interface QueuedScoreSubmission {
+  semester: '11502';
+  classId: string;
+  seatNo: number;
+  studentName: string;
+  missionId: MissionId;
+  missionType: MissionType;
+  score: number;
+  stars: 1 | 2 | 3;
+  durationSec: number;
+  wrongTags: string[];
+  queuedAt: string;
+}
 
 export function getStoredGasUrl(): string {
   if (typeof window === 'undefined') return DEFAULT_GAS_WEB_APP_URL;
@@ -16,6 +38,118 @@ export function getStoredGasUrl(): string {
 export function setStoredGasUrl(url: string): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(GAS_URL_STORAGE_KEY, url.trim());
+}
+
+export function loadLastStudentProfile(): SavedStudentProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(LAST_PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.classId && parsed.studentName) {
+      return {
+        classId: String(parsed.classId),
+        seatNo: Math.min(45, Math.max(1, Number(parsed.seatNo) || 1)),
+        studentName: String(parsed.studentName),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function saveLastStudentProfile(profile: SavedStudentProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LAST_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // ignore
+  }
+}
+
+export function getPendingQueue(): QueuedScoreSubmission[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PENDING_QUEUE_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as QueuedScoreSubmission[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePendingQueue(queue: QueuedScoreSubmission[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PENDING_QUEUE_STORAGE_KEY, JSON.stringify(queue));
+  } catch {
+    // ignore
+  }
+}
+
+function enqueuePendingSubmission(item: QueuedScoreSubmission): void {
+  const queue = getPendingQueue();
+  const idx = queue.findIndex(
+    (q) =>
+      q.classId === item.classId &&
+      q.seatNo === item.seatNo &&
+      q.missionId === item.missionId
+  );
+  if (idx >= 0) {
+    if (item.score >= queue[idx].score) {
+      queue[idx] = item;
+    }
+  } else {
+    queue.push(item);
+  }
+  savePendingQueue(queue);
+}
+
+/**
+ * 嘗試補傳所有離線期間暫存的成績至 Google 試算表
+ */
+export async function flushPendingQueue(): Promise<{ flushed: number; remaining: number }> {
+  const gasUrl = getStoredGasUrl();
+  const queue = getPendingQueue();
+  if (!gasUrl || queue.length === 0) {
+    return { flushed: 0, remaining: queue.length };
+  }
+
+  const stillPending: QueuedScoreSubmission[] = [];
+  let flushed = 0;
+
+  for (const item of queue) {
+    try {
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submitScore',
+          semester: item.semester,
+          classId: item.classId,
+          seatNo: item.seatNo,
+          studentName: item.studentName,
+          missionId: item.missionId,
+          missionType: item.missionType,
+          score: item.score,
+          stars: item.stars,
+          durationSec: item.durationSec,
+          wrongTags: item.wrongTags,
+        }),
+      });
+      const data = await res.json();
+      if (data && data.ok) {
+        flushed += 1;
+      } else {
+        stillPending.push(item);
+      }
+    } catch {
+      stillPending.push(item);
+    }
+  }
+
+  savePendingQueue(stillPending);
+  return { flushed, remaining: stillPending.length };
 }
 
 export function getLocalDemoConfig(): TeacherConfig {
@@ -77,6 +211,7 @@ export interface InitResponse {
   ok: boolean;
   isCloudSynced: boolean;
   errorMsg?: string;
+  flushedCount?: number;
   config: TeacherConfig;
   records: RecordsMap;
 }
@@ -90,6 +225,12 @@ export async function initStudentSession(session: Omit<StudentSession, 'isOfflin
   const localCfg = getLocalDemoConfig();
   const gasUrl = getStoredGasUrl();
 
+  saveLastStudentProfile({
+    classId: session.classId.trim(),
+    seatNo: Number(session.seatNo),
+    studentName: session.studentName.trim(),
+  });
+
   if (!gasUrl) {
     return {
       ok: true,
@@ -100,6 +241,9 @@ export async function initStudentSession(session: Omit<StudentSession, 'isOfflin
   }
 
   try {
+    // 優先補傳離線期間的待傳紀錄
+    const { flushed } = await flushPendingQueue();
+
     const payload = {
       action: 'init',
       semester: '11502',
@@ -136,6 +280,7 @@ export async function initStudentSession(session: Omit<StudentSession, 'isOfflin
     return {
       ok: true,
       isCloudSynced: true,
+      flushedCount: flushed,
       config: remoteConfig,
       records: merged,
     };
@@ -198,29 +343,32 @@ export async function submitMissionScore(params: SubmitScoreParams): Promise<Sub
     return {
       syncedToCloud: false,
       updatedRecords,
-      message: '已儲存於本機偵探檔案（離線展示模式）',
+      message: '已儲存於本機偵探檔案（離線手札模式）',
     };
   }
 
-  try {
-    const payload = {
-      action: 'submitScore',
-      semester: '11502',
-      classId: session.classId.trim(),
-      seatNo: Number(session.seatNo),
-      studentName: session.studentName.trim(),
-      missionId,
-      missionType,
-      score,
-      stars,
-      durationSec,
-      wrongTags,
-    };
+  const queueItem: QueuedScoreSubmission = {
+    semester: '11502',
+    classId: session.classId.trim(),
+    seatNo: Number(session.seatNo),
+    studentName: session.studentName.trim(),
+    missionId,
+    missionType,
+    score,
+    stars,
+    durationSec,
+    wrongTags,
+    queuedAt: nowIso,
+  };
 
+  try {
     const res = await fetch(gasUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        action: 'submitScore',
+        ...queueItem,
+      }),
     });
     const data = await res.json();
     if (data && data.ok) {
@@ -230,17 +378,19 @@ export async function submitMissionScore(params: SubmitScoreParams): Promise<Sub
         message: '已同步上傳至 Google 試算表成績總表！',
       };
     }
+    enqueuePendingSubmission(queueItem);
     return {
       syncedToCloud: false,
       updatedRecords,
-      message: data?.message || '雲端回應異常，成績已安全保留於本機快取',
+      message: data?.message || '雲端回應異常，已加入離線待補傳佇列',
     };
   } catch (err) {
     console.warn('[GAS Submit Fallback]', err);
+    enqueuePendingSubmission(queueItem);
     return {
       syncedToCloud: false,
       updatedRecords,
-      message: '網路離線，成績已安全保留於本機快取',
+      message: '網路離線，成績已暫存本機並將於恢復連線時自動補傳',
     };
   }
 }

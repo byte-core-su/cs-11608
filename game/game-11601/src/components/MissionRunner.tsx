@@ -11,6 +11,7 @@ import {
   AlertCircle,
   ChevronRight,
   Sparkles,
+  RotateCcw,
 } from 'lucide-react';
 import { MissionDefinition, StudentProfile } from '../types/game';
 import { CharacterPortrait } from './CharacterPortrait';
@@ -19,10 +20,36 @@ import { ScratchLabPanel } from './ScratchLabPanel';
 import { submitMissionScore, SubmitScoreResult } from '../services/gasApi';
 import { soundEngine } from '../utils/sound';
 
+function renderInlineMarkdown(text: string): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-black text-slate-900">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code
+          key={idx}
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-blue-100/80 border border-blue-200/80 text-blue-900 font-mono text-[0.9em] font-bold"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 interface MissionRunnerProps {
   mission: MissionDefinition;
+  nextMission?: MissionDefinition | null;
   profile: StudentProfile;
   onExitToHub: () => void;
+  onGoNextMission?: (mission: MissionDefinition) => void;
   onMissionFinished: (missionId: string, score: number, stars: number) => void;
   onOpenHandbook: (tab?: string) => void;
 }
@@ -31,8 +58,10 @@ type RunnerPhase = 'BRIEFING' | 'CHALLENGE' | 'DEBRIEF';
 
 export const MissionRunner: React.FC<MissionRunnerProps> = ({
   mission,
+  nextMission,
   profile,
   onExitToHub,
+  onGoNextMission,
   onMissionFinished,
   onOpenHandbook,
 }) => {
@@ -111,6 +140,22 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     });
     setUploadStatus(result);
     setUploading(false);
+  };
+
+  const handleReplayMission = () => {
+    soundEngine.playSfx('switch');
+    if (timerRef.current) clearInterval(timerRef.current);
+    setPhase('CHALLENGE');
+    setDialogIdx(0);
+    setStepIdx(0);
+    setElapsedSec(0);
+    setMistakeCount(0);
+    setWrongTags([]);
+    setHintsUsed(0);
+    setUploadStatus(null);
+    timerRef.current = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+    }, 1000);
   };
 
   const handleStepComplete = () => {
@@ -262,6 +307,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               onStepComplete={handleStepComplete}
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}
+              onOpenHandbook={onOpenHandbook}
             />
           ) : (
             <CourtroomPanel
@@ -327,13 +373,13 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
             <ul className="list-disc pl-5 space-y-1.5 text-xs md:text-sm text-slate-700 font-medium leading-relaxed">
               {mission.review.bulletPoints.map((pt, idx) => (
-                <li key={idx}>{pt}</li>
+                <li key={idx}>{renderInlineMarkdown(pt)}</li>
               ))}
             </ul>
 
             {mission.review.keyTermHighlight && (
               <div className="p-3 rounded-xl bg-amber-100/80 border border-amber-300 text-xs md:text-sm text-amber-950 font-black">
-                🔑 必考關鍵句：{mission.review.keyTermHighlight}
+                🔑 必考關鍵句：{renderInlineMarkdown(mission.review.keyTermHighlight)}
               </div>
             )}
           </div>
@@ -388,17 +434,43 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             )}
           </div>
 
-          <div className="flex justify-end pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playSfx('confirm');
-                onExitToHub();
-              }}
-              className="game-btn-primary px-7 py-3 font-black text-sm md:text-base cursor-pointer"
-            >
-              返回關卡大廳繼續挑戰 ➔
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playSfx('click');
+                  onExitToHub();
+                }}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-black text-sm cursor-pointer transition"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                返回關卡大廳
+              </button>
+
+              <button
+                type="button"
+                onClick={handleReplayMission}
+                className="game-btn-secondary flex items-center gap-1.5 px-5 py-2.5 font-black text-sm cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                {finalStars < 3 ? '再挑戰衝三星' : '重新練習本關'}
+              </button>
+            </div>
+
+            {nextMission && onGoNextMission && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playObjectionSting();
+                  onGoNextMission(nextMission);
+                }}
+                className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
+              >
+                下一關：{nextMission.id}《{nextMission.title}》
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            )}
           </div>
         </div>
       )}

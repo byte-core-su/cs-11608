@@ -4,6 +4,7 @@ import {
   Play,
   RotateCcw,
   HelpCircle,
+  BookOpen,
   CheckCircle2,
   AlertTriangle,
   Cpu,
@@ -32,6 +33,7 @@ interface ScratchLabPanelProps {
   onStepComplete: () => void;
   onMistake: (wrongTag: string) => void;
   onUseHint: () => void;
+  onOpenHandbook: (tab?: string) => void;
 }
 
 function shuffleList<T>(items: T[]): T[] {
@@ -48,6 +50,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   onStepComplete,
   onMistake,
   onUseHint,
+  onOpenHandbook,
 }) => {
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -162,20 +165,34 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
           <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (!showHint) {
-              onUseHint();
-              soundEngine.playSfx('clue');
-            }
-            setShowHint(true);
-          }}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs font-extrabold transition shrink-0 cursor-pointer"
-        >
-          <HelpCircle className="w-4 h-4 text-amber-600" />
-          除錯提示
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSfx('open');
+              onOpenHandbook('scratch');
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-xs font-extrabold transition cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4 text-blue-600" />
+            📘 程式手冊
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!showHint) {
+                onUseHint();
+                soundEngine.playSfx('clue');
+              }
+              setShowHint(true);
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs font-extrabold transition cursor-pointer"
+          >
+            <HelpCircle className="w-4 h-4 text-amber-600" />
+            除錯提示
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>

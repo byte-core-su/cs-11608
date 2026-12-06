@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BookOpen, ShieldAlert, Scale, Cpu, Sparkles, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { BookOpen, ShieldAlert, Scale, Cpu, Sparkles, Code2, X } from 'lucide-react';
 import { soundEngine } from '../utils/sound';
 
 interface LawHandbookDrawerProps {
@@ -11,6 +11,7 @@ interface LawHandbookDrawerProps {
 const TABS = [
   { id: 'ethics', label: '倫理・禮儀・PAPA', icon: BookOpen },
   { id: 'inclusion', label: '數位包容・AI素養', icon: Sparkles },
+  { id: 'scratch', label: 'Scratch 程式速查', icon: Code2 },
   { id: 'criminal', label: '刑法電腦網路犯罪', icon: ShieldAlert },
   { id: 'civil', label: '著作權・個資・常識', icon: Scale },
   { id: 'ailaw', label: '歐盟與臺灣 AI 法案', icon: Cpu },
@@ -23,15 +24,30 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (initialTab) setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm">
-      <div className="w-full max-w-2xl h-full bg-white border-l-2 border-blue-200 shadow-2xl flex flex-col">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl h-full bg-white border-l-2 border-blue-200 shadow-2xl flex flex-col"
+      >
         {/* Header */}
         <div className="px-5 py-4 bg-gradient-to-r from-blue-600 to-sky-500 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -165,6 +181,39 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
             </>
           )}
 
+          {activeTab === 'scratch' && (
+            <>
+              <div className="p-4 rounded-2xl bg-white border border-amber-300 space-y-2 shadow-xs">
+                <h4 className="font-black text-amber-700">2-1 陣列與 Scratch 清單（p.156–174）</h4>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">
+                  <li><strong>陣列三要素</strong>：陣列名稱（清單名稱）、索引值 index（項目編號，<strong>Scratch 從 1 開始</strong>）、元素 element（項目資料）。</li>
+                  <li><strong>音階對照表</strong>：中音 Do(1)=<strong>60</strong>、Re(2)=<strong>62</strong>、Mi(3)=<strong>64</strong>、Fa(4)=<strong>65</strong>、Sol(5)=<strong>67</strong>、La(6)=<strong>69</strong>、Si(7)=<strong>71</strong>、高音 Do2=<strong>72</strong>。</li>
+                  <li><strong>成績平均</strong>：累加前先將「總分」與「第幾項」設為 <strong>0</strong>；迴圈內逐項累加，<strong>迴圈外</strong>除以「清單長度」。</li>
+                  <li><strong>不重複抽籤 ＆ 撲克洗牌</strong>：隨機上限必用「清單長度」，抽出後立即<strong>刪除該項</strong>；撲克發牌須先「廣播訊息並等待」換造型，再刪除洗牌第 1 項。</li>
+                </ul>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white border border-blue-200 space-y-2 shadow-xs">
+                <h4 className="font-black text-blue-700">2-2 角色變數與《戰車王》（p.175–186）</h4>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">
+                  <li><strong>全域變數</strong>（適用於所有角色）：大家共用同一份數值。<strong>角色變數</strong>（僅適用當前角色）：各角色與分身各自獨立，舞台顯示 <code className="px-1 rounded bg-blue-50 font-mono font-bold">角色名: 變數名</code>。</li>
+                  <li><strong>Scratch 方向角度</strong>：向上 <strong>0°</strong>、向右 <strong>90°</strong>、向下 <strong>180°</strong>、向左 <strong>-90°</strong>；敵車四向隨機公式為 <code className="px-1 rounded bg-blue-50 font-mono font-bold">90 * 隨機取數 0 到 3</code>。</li>
+                  <li><strong>幻影特效</strong>：<code className="px-1 rounded bg-blue-50 font-mono font-bold">0</code> ＝ 完全不透明、<code className="px-1 rounded bg-blue-50 font-mono font-bold">100</code> ＝ 完全透明；每次改變 25 會逐漸變透明。</li>
+                </ul>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-white border border-emerald-300 space-y-2 shadow-xs">
+                <h4 className="font-black text-emerald-700">2-3 分身機制、《電子琴》與 TinyDB（p.187–219）</h4>
+                <ul className="list-disc pl-5 space-y-1 text-xs text-slate-700">
+                  <li><strong>分身黃金寫法</strong>：綠旗下<strong>本尊先隱藏</strong>、角色變數 <code className="px-1 rounded bg-emerald-50 font-mono font-bold">編號</code> 每次改變 1 再建立分身；「當分身產生」時<strong>顯示</strong>。</li>
+                  <li><strong>電子琴白鍵（10 鍵）</strong>：起算點 <code className="px-1 rounded bg-emerald-50 font-mono font-bold">x = -147 + 31 * 編號</code>，<code className="px-1 rounded bg-emerald-50 font-mono font-bold">y = -26</code>。</li>
+                  <li><strong>電子琴黑鍵（7 鍵，移至最上層）</strong>：起算點 <code className="px-1 rounded bg-emerald-50 font-mono font-bold">x = -132</code>、<code className="px-1 rounded bg-emerald-50 font-mono font-bold">y = 7</code>；跨越 Mi-Fa 與 Si-Do 空位：<code className="px-1 rounded bg-emerald-50 font-mono font-bold">編號 &lt; 3</code> (+0)、<code className="px-1 rounded bg-emerald-50 font-mono font-bold">編號 &lt; 6</code> (+31)、否則 (+62)。</li>
+                  <li><strong>補充範例</strong>：《跨欄比賽》靠樹叢與跨欄向<strong>左</strong>移動營造前進感；App Inventor 用「求清單的長度」刪末筆，並用不可見元件<strong>微型資料庫（TinyDB）</strong>在 <code className="px-1 rounded bg-emerald-50 font-mono font-bold">Screen1.初始化</code> 取回資料。</li>
+                </ul>
+              </div>
+            </>
+          )}
+
           {activeTab === 'criminal' && (
             <>
               <div className="p-4 rounded-2xl bg-white border border-rose-200 space-y-2 shadow-xs">
@@ -219,7 +268,7 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
 
               <div className="p-4 rounded-2xl bg-white border border-amber-300 space-y-1.5 text-xs shadow-xs">
                 <h4 className="font-black text-amber-800 text-sm">其他常見網路違法案例（p.226–228）</h4>
-                <p>• <strong>網拍隱形眼鏡（醫療器材）</strong>：違反《<strong>藥事法</strong>》，處新臺幣 <strong>3 萬元以上、15 萬元以下罰鍰</strong>。</p>
+                <p>• <strong>網拍隱形眼鏡（醫療器材）</strong>：課本載明違反《<strong>藥事法</strong>》，處新臺幣 <strong>3 萬元以上、15 萬元以下罰鍰</strong>。<span className="text-slate-500">（※ 現行法規補充：自 2021 年起已改依《醫療器材管理法》處 3 萬～100 萬元罰鍰。）</span></p>
                 <p>• <strong>公開網路相簿散布色情漫畫連結</strong>：觸犯刑法第 <strong>235 條</strong>「散布、播送或販賣猥褻物品罪」。</p>
                 <p>• <strong>假電信積分簡訊騙取小額付款驗證碼</strong>：觸犯刑法第 <strong>339 條</strong>「普通詐欺罪」與第 <strong>339-3 條</strong>「電腦設備詐欺罪」。</p>
               </div>
@@ -246,7 +295,7 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
                 <h4 className="font-black text-amber-800 text-sm">法律小知識 6 大辨析（p.233）</h4>
                 <p>• <strong>告訴乃論</strong>（須受害人提告）vs <strong>非告訴乃論</strong>（檢察官得主動偵查）。</p>
                 <p>• <strong>併科罰金</strong>（連帶處罰：坐牢＋繳罰金都要）vs <strong>易科罰金</strong>（替代處罰：如每日 1,000 元折算，可選擇坐牢或繳錢免坐牢）。</p>
-                <p>• <strong>拘役</strong>：短期自由刑（<strong>1 個月～6 個月</strong>），刑度介於「有期徒刑（較重）」與「罰金（較輕）」之間。</p>
+                <p>• <strong>拘役</strong>：短期自由刑，刑度介於「有期徒刑（較重）」與「罰金（較輕）」之間；課本 p.233 載明 <strong>1 個月～6 個月</strong>。<span className="text-slate-500">（※ 現行法規補充：實務依我國《刑法》第 33 條為 1 日以上、60 日未滿，遇加重得至 120 日。）</span></p>
                 <p>• <strong>罰鍰</strong>（行政罰，行政機關開罰，不留前科）vs <strong>罰金</strong>（刑罰，法院判決，<strong>會留刑事前科紀錄</strong>）。</p>
               </div>
             </>
@@ -265,9 +314,10 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
               </div>
 
               <div className="p-4 rounded-2xl bg-white border border-purple-200 space-y-2 text-xs shadow-xs">
-                <h4 className="font-black text-purple-700 text-sm">臺灣《人工智慧基本法》草案（2024/7/15 國科會預告）</h4>
+                <h4 className="font-black text-purple-700 text-sm">臺灣《人工智慧基本法》（課本 p.237 ＆ 現行補充）</h4>
                 <p>• <strong>風險分級推動機關</strong>：由<strong>數位發展部</strong>參考國際標準推動 AI 風險分級框架。</p>
                 <p>• <strong>七大基本原則</strong>：① 永續發展與福祉、② 人類自主、③ 隱私保護與資料治理、④ 資安與安全、⑤ 透明與可解釋、⑥ 公平與不歧視、⑦ 確保承擔相應之責任。</p>
+                <p className="text-slate-500">※ 現行法制更新：課本撰寫於 2024/7/15 國科會預告草案階段；後續立法院已三讀通過《人工智慧基本法》，明定國科會為中央主管機關，並由數發部推動風險分類框架。</p>
               </div>
             </>
           )}

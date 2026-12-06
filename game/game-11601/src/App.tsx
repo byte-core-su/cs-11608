@@ -105,6 +105,27 @@ export const App: React.FC = () => {
     setHandbookOpen(true);
   };
 
+  const getNextAvailableMission = (current: MissionDefinition): MissionDefinition | null => {
+    if (current.type === 'MAIN') {
+      const num = parseInt(current.id.replace('M', ''), 10);
+      const nextNum = num + 1;
+      if (nextNum <= 20 && (config.freePlayDemo || nextNum <= config.maxMainUnlocked)) {
+        const nextMainId = `M${String(nextNum).padStart(2, '0')}`;
+        return ALL_MISSIONS.find((m) => m.id === nextMainId) || null;
+      }
+      return null;
+    }
+    const sideList = ALL_MISSIONS.filter((m) => m.type === 'SIDE');
+    const idx = sideList.findIndex((s) => s.id === current.id);
+    if (idx >= 0 && idx + 1 < sideList.length && (config.freePlayDemo || config.enableSideQuests)) {
+      const candidate = sideList[idx + 1];
+      if (config.freePlayDemo || !candidate.unlockAfterMainId || records[candidate.unlockAfterMainId]) {
+        return candidate;
+      }
+    }
+    return null;
+  };
+
   return (
     <div className="min-h-screen text-slate-800">
       {!profile ? (
@@ -120,9 +141,12 @@ export const App: React.FC = () => {
         />
       ) : activeMission ? (
         <MissionRunner
+          key={activeMission.id}
           mission={activeMission}
+          nextMission={getNextAvailableMission(activeMission)}
           profile={profile}
           onExitToHub={() => setActiveMission(null)}
+          onGoNextMission={(m) => setActiveMission(m)}
           onMissionFinished={handleMissionFinished}
           onOpenHandbook={handleOpenHandbook}
         />

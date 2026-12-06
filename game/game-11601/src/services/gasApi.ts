@@ -281,7 +281,7 @@ export async function submitMissionScore(
       synced: true,
       mode: 'CLOUD',
       bestScore: data.bestScore ?? bestScore,
-      message: '已成功同步上傳至 Google 試算表（成績總表_11501 ＆ 作答明細_Logs）！',
+      message: '已成功同步上傳至 Google 雲端試算表！',
     };
   } catch (err) {
     const queue = getPendingQueue();

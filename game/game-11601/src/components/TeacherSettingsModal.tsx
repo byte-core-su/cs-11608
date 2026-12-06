@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Settings, X, Cloud, HardDrive, RefreshCw, CheckCircle2 } from 'lucide-react';
 import {
   flushPendingQueue,
@@ -29,6 +29,24 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
   const [freePlay, setFreePlay] = useState(!!config.freePlayDemo);
   const [syncMsg, setSyncMsg] = useState('');
   const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setGasUrl(getConfiguredGasUrl());
+    setMaxMain(config.maxMainUnlocked);
+    setEnableSide(config.enableSideQuests);
+    setFreePlay(!!config.freePlayDemo);
+    setSyncMsg('');
+  }, [isOpen, config]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -64,8 +82,14 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
-      <div className="cyber-panel w-full max-w-xl p-6 space-y-5 text-slate-800">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="cyber-panel w-full max-w-xl p-6 space-y-5 text-slate-800 max-h-[92vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
             <Settings className="w-5 h-5 text-blue-600" />

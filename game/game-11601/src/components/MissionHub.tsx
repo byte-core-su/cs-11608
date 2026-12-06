@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Star,
   Lock,
@@ -15,6 +15,7 @@ import {
   Cpu,
   Flame,
   Check,
+  CloudUpload,
 } from 'lucide-react';
 import {
   ChapterId,
@@ -25,6 +26,7 @@ import {
   TeacherConfig,
 } from '../types/game';
 import { PLAYER_AVATAR_OPTIONS, getPlayerAvatarOption } from '../data/avatars';
+import { flushPendingQueue, getPendingQueue } from '../services/gasApi';
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
 
@@ -69,6 +71,30 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 }) => {
   const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number>(() => getPendingQueue().length);
+  const [flushing, setFlushing] = useState(false);
+
+  useEffect(() => {
+    setPendingCount(getPendingQueue().length);
+  }, [records, syncMode]);
+
+  useEffect(() => {
+    if (!avatarPickerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAvatarPickerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [avatarPickerOpen]);
+
+  const handleQuickFlush = async () => {
+    setFlushing(true);
+    soundEngine.playSfx('click');
+    const res = await flushPendingQueue();
+    setPendingCount(res.remaining);
+    setFlushing(false);
+    if (res.sent > 0) soundEngine.playSfx('confirm');
+  };
 
   const mainMissions = missions.filter((m) => m.type === 'MAIN');
   const sideMissions = missions.filter((m) => m.type === 'SIDE');
@@ -194,7 +220,12 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           </button>
 
           {avatarPickerOpen && (
-            <div className="absolute top-20 left-4 z-30 p-3.5 rounded-2xl bg-white border-2 border-blue-400 shadow-2xl w-80 space-y-2">
+            <>
+              <div
+                onClick={() => setAvatarPickerOpen(false)}
+                className="fixed inset-0 z-20"
+              />
+              <div className="absolute top-20 left-4 z-30 p-3.5 rounded-2xl bg-white border-2 border-blue-400 shadow-2xl w-80 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-blue-800">✨ 點選切換探員頭像</span>
                 <button
@@ -243,7 +274,8 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                   );
                 })}
               </div>
-            </div>
+              </div>
+            </>
           )}
 
           <div className="space-y-1">
@@ -296,21 +328,36 @@ export const MissionHub: React.FC<MissionHubProps> = ({
             {syncMode === 'CLOUD' ? '🟢 雲端同步' : '☀️ 單機展示'}
           </span>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playSfx('switch');
-              onToggleFreePlay();
-            }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
-              config.freePlayDemo
-                ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm'
-                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
-            }`}
-          >
-            <Unlock className="w-3.5 h-3.5" />
-            {config.freePlayDemo ? '自由跳關：開' : '自由跳關：關'}
-          </button>
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              disabled={flushing}
+              onClick={handleQuickFlush}
+              title="點擊補傳暫存的離線成績"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-700 text-xs font-extrabold cursor-pointer transition"
+            >
+              <CloudUpload className={`w-3.5 h-3.5 ${flushing ? 'animate-bounce' : ''}`} />
+              待補傳 {pendingCount} 筆
+            </button>
+          )}
+
+          {syncMode !== 'CLOUD' && (
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playSfx('switch');
+                onToggleFreePlay();
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
+                config.freePlayDemo
+                  ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
+              }`}
+            >
+              <Unlock className="w-3.5 h-3.5" />
+              {config.freePlayDemo ? '自由跳關：開' : '自由跳關：關'}
+            </button>
+          )}
 
           <button
             type="button"

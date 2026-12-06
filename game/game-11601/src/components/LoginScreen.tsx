@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
@@ -54,6 +54,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const hasCloudUrl = !!getConfiguredGasUrl();
   const commanderSrc = getCharacterPortraitSrc('commander_lin');
   const currentAvatar = getPlayerAvatarOption(avatarId);
+
+  useEffect(() => {
+    if (!idTerminalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIdTerminalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [idTerminalOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,12 +246,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onClick={() => setIdTerminalOpen(false)}
             className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.93, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
               className="cyber-panel w-full max-w-md p-6 relative max-h-[92vh] overflow-y-auto"
             >
               <button

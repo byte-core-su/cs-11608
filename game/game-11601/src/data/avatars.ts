@@ -36,17 +36,15 @@ export const PLAYER_AVATAR_OPTIONS: PlayerAvatarOption[] = [
     id: 'agent_05',
     name: '柴犬探長',
     roleTag: '特勤萌犬',
-    src: './assets/avatars/agent_05.svg',
+    src: './assets/avatars/agent_05.jpg',
   },
   {
     id: 'agent_06',
     name: '機甲貓頭鷹',
     roleTag: '智慧精靈',
-    src: './assets/avatars/agent_06.svg',
+    src: './assets/avatars/agent_06.jpg',
   },
 ];
-
-const SVG_CHARACTERS = new Set<CharacterId>(['judge_ai', 'hacker_zero']);
 
 export function getPlayerAvatarOption(avatarId?: string): PlayerAvatarOption {
   return (
@@ -55,6 +53,5 @@ export function getPlayerAvatarOption(avatarId?: string): PlayerAvatarOption {
 }
 
 export function getCharacterPortraitSrc(characterId: CharacterId): string {
-  const ext = SVG_CHARACTERS.has(characterId) ? 'svg' : 'jpg';
-  return `./assets/avatars/${characterId}.${ext}`;
+  return `./assets/avatars/${characterId}.jpg`;
 }

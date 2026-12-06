@@ -700,33 +700,33 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
         </div>
 
         {/* Tactical Controls */}
-        <div className="flex items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+        <div className="flex items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-700">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => moveTank(0, 0, -18)}
-              className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
             >
               ▲ 0°
             </button>
             <button
               type="button"
               onClick={() => moveTank(180, 0, 18)}
-              className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
             >
               ▼ 180°
             </button>
             <button
               type="button"
               onClick={() => moveTank(-90, -18, 0)}
-              className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
             >
               ◀ -90°
             </button>
             <button
               type="button"
               onClick={() => moveTank(90, 18, 0)}
-              className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
             >
               ▶ 90°
             </button>
@@ -734,7 +734,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
           <button
             type="button"
             onClick={() => fireTankShot()}
-            className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow cursor-pointer transition"
           >
             🔥 空白鍵發射砲彈
           </button>
@@ -801,8 +801,8 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
   if (visualType === 'ants-cheese') {
     return (
       <div className="space-y-3">
-        <div className="relative h-48 rounded-2xl bg-amber-950/30 border-2 border-amber-500/30 overflow-hidden p-3">
-          <div className="absolute top-3 left-3 w-12 h-12 rounded-full bg-black border-2 border-amber-500/60 flex items-center justify-center text-[10px] font-bold text-amber-200">
+        <div className="relative h-48 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-2 border-amber-300 overflow-hidden p-3 shadow-inner">
+          <div className="absolute top-3 left-3 w-12 h-12 rounded-full bg-slate-900 border-2 border-amber-400 flex items-center justify-center text-[10px] font-black text-amber-200 shadow">
             🕳️ 洞口
           </div>
 
@@ -813,8 +813,8 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                 y1="135"
                 x2="38"
                 y2="38"
-                stroke="#22d3ee"
-                strokeWidth="3"
+                stroke="#2563eb"
+                strokeWidth="3.5"
                 strokeDasharray="6 4"
               />
               <line
@@ -823,7 +823,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                 x2="38"
                 y2="38"
                 stroke="#f59e0b"
-                strokeWidth="3"
+                strokeWidth="3.5"
                 strokeDasharray="6 4"
               />
             </svg>
@@ -834,8 +834,10 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
               blocksVerified ? 'top-10 left-16' : 'bottom-6 right-10'
             } transition-all duration-700 text-center`}
           >
-            <div className="text-2xl">🧀</div>
-            <span className="text-[10px] text-amber-200 font-bold">乳酪</span>
+            <div className="text-2xl drop-shadow">🧀</div>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 font-black">
+              乳酪
+            </span>
           </div>
 
           {[
@@ -850,7 +852,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
             </div>
           ))}
         </div>
-        <div className="text-xs text-slate-300">
+        <div className="text-xs text-slate-200 font-medium">
           {blocksVerified
             ? '✨ 螞蟻碰到乳酪後「面朝洞口 ＋ 下筆 ＋ 廣播【找到食物】」，成功留下彩色搬運軌跡！'
             : '📌 牆角左上角為【洞口】，5 隻螞蟻分身隨機搜尋【乳酪】。'}
@@ -949,7 +951,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-500/40 flex items-center justify-around min-h-[168px]">
+        <div className="p-4 rounded-2xl bg-gradient-to-b from-emerald-800 to-emerald-950 border-2 border-amber-400/50 shadow-inner flex items-center justify-around min-h-[168px]">
           {/* Deck Back Role (發牌角色 - hides when length = 0!) */}
           <div className="text-center">
             {shuffledDeck.length > 0 ? (
@@ -1020,7 +1022,9 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
             </span>
           </div>
 
-          <div className="absolute top-12 right-8 text-2xl animate-pulse">🌳 🌲 ← 向左移動</div>
+          <div className="absolute top-12 right-5 px-2.5 py-1 rounded-full bg-slate-900/45 text-white text-sm font-black animate-pulse backdrop-blur-xs">
+            🌳 🌲 ← 向左移動
+          </div>
 
           <div
             className={`absolute left-12 ${

@@ -18,7 +18,7 @@ const STORAGE_KEYS = {
   PROFILE: 'cb11501_student_profile',
   RECORDS_PREFIX: 'cb11501_records_',
   PENDING_QUEUE: 'cb11501_pending_queue',
-  DEMO_CONFIG: 'cb11501_demo_config',
+  DEMO_CONFIG: 'cb11601_demo_config_v2',
 };
 
 export function getConfiguredGasUrl(): string {
@@ -94,7 +94,7 @@ export function getDemoConfig(): TeacherConfig {
       return {
         maxMainUnlocked: parsed.maxMainUnlocked ?? 20,
         enableSideQuests: parsed.enableSideQuests ?? true,
-        freePlayDemo: parsed.freePlayDemo ?? false,
+        freePlayDemo: parsed.freePlayDemo ?? true,
       };
     }
   } catch {
@@ -103,7 +103,7 @@ export function getDemoConfig(): TeacherConfig {
   return {
     maxMainUnlocked: 20,
     enableSideQuests: true,
-    freePlayDemo: false,
+    freePlayDemo: true,
   };
 }
 
@@ -205,7 +205,7 @@ export async function initStudentSession(profile: StudentProfile): Promise<InitS
       config: {
         maxMainUnlocked: data.config?.maxMainUnlocked ?? 20,
         enableSideQuests: data.config?.enableSideQuests ?? true,
-        freePlayDemo: demoCfg.freePlayDemo ?? false,
+        freePlayDemo: demoCfg.freePlayDemo ?? true,
       },
       records: merged,
     };

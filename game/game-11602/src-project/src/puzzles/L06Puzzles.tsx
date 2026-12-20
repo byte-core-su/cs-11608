@@ -359,7 +359,7 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           </div>
           <div className="min-h-[120px] flex flex-wrap items-center gap-3">
             {rawList.length === 0 ? (
-              <div className="text-[#7a5638] italic">（原始資料已全部取出清空 `[]`）</div>
+              <div className="text-[#7a5638] italic">（原始資料已全部取出清空 <code className="font-mono font-bold">[]</code>）</div>
             ) : (
               rawList.map((num, i) => (
                 <PlayingCardView
@@ -513,13 +513,19 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 badge={idx === 0 ? '👈 本回取出' : `第 ${idx + 1} 項`}
               />
             ))}
-            {rawList.length === 0 && <span className="text-[#8c6b48] italic">已全部取出 `[]`</span>}
+            {rawList.length === 0 && (
+              <span className="text-[#8c6b48] italic">
+                已全部取出 <code className="font-mono font-bold">[]</code>
+              </span>
+            )}
           </div>
         </div>
 
         <div className="md:col-span-7 p-3.5 rounded-2xl bg-[#eef7f0] border-2 border-emerald-500/40">
           <div className="font-extrabold text-[#166534] mb-2">
-            ✋ 清單 2：【已排序資料】（請點擊要把「{currentFirstCard ?? '-'}」插在哪個空隙）
+            {currentFirstCard !== null
+              ? `✋ 清單 2：【已排序資料】（請點擊要把「${currentFirstCard}」插在哪個空隙）`
+              : '🎉 清單 2：【已排序資料】（全部 5 張卡牌皆已插入排序完成！）'}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 min-h-[115px]">
             {!isDone && (
@@ -789,7 +795,7 @@ const M17Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     <div className="space-y-3.5 text-xs">
       <div className="p-3 rounded-xl bg-[#fffaf0] border border-amber-500/40 flex items-center justify-between">
         <span className="font-extrabold text-[#92400e] text-sm">
-          🎁 第 {phase} / 2 輪實測：在未排序紙牌 `[8, 5, 10, 1, 7]` 搜尋目標數字【{target}】
+          🎁 第 {phase} / 2 輪實測：在未排序紙牌 <code className="font-mono font-bold text-[#92400e]">[8, 5, 10, 1, 7]</code> 搜尋目標數字【{target}】
         </span>
         <span className="text-[#7c2d12] font-mono">已比對次數：{flippedCount} 次</span>
       </div>
@@ -1305,7 +1311,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
           </div>
           <div>
             <label className="block text-[#3b2314] mb-1">
-              2. 防禦開關參數只有 `true`（開啟）與 `false`（關閉）兩種狀態，電腦使用最小記憶體儲存的型態稱為？
+              2. 防禦開關參數只有 <code className="font-mono font-bold text-[#92400e]">true</code>（開啟）與 <code className="font-mono font-bold text-[#92400e]">false</code>（關閉）兩種狀態，電腦使用最小記憶體儲存的型態稱為？
             </label>
             <select
               value={w1Bool}
@@ -1386,7 +1392,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
           <div className="font-extrabold text-[#6b21a8] text-sm">🎯 最終戰：演算法排序與折半雷達掃除核心病毒</div>
           <div>
             <label className="block text-[#3b2314] mb-1">
-              1. 病毒原始數列 `[9, 3, 12, 5]` 經過第 1 回合後，變為 `原始資料 [9, 12, 5]`、`已排序資料 [3]`，這是哪種排序法？
+              1. 病毒原始數列 <code className="font-mono font-bold text-[#92400e]">[9, 3, 12, 5]</code> 經過第 1 回合後，變為 <code className="font-mono font-bold">原始資料 [9, 12, 5]</code>、<code className="font-mono font-bold">已排序資料 [3]</code>，這是哪種排序法？
             </label>
             <select
               value={w3SortType}
@@ -1400,7 +1406,7 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
           </div>
           <div>
             <label className="block text-[#3b2314] mb-1">
-              2. 將 8 筆特徵碼排序為 `[11, 24, 35, 48, 59, 63, 77, 90]`（位置 1～8），以二元搜尋法找 `63`，第 1 回合的「二分位置」應取第幾項？
+              2. 將 8 筆特徵碼排序為 <code className="font-mono font-bold text-[#92400e]">[11, 24, 35, 48, 59, 63, 77, 90]</code>（位置 1～8），以二元搜尋法找 <code className="font-mono font-bold text-[#15803d]">63</code>，第 1 回合的「二分位置」應取第幾項？
             </label>
             <select
               value={w3BinMid}
@@ -1506,11 +1512,11 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       {stage === 1 ? (
         <div className="space-y-3">
           <div className="font-extrabold text-[#92400e]">
-            🕵️ 第一關：已知初始數列皆為 `[8, 5, 10, 1, 7]`，請由「第 2 回合結束快照」逆推是哪一種排序法：
+            🕵️ 第一關：已知初始數列皆為 <code className="font-mono">[8, 5, 10, 1, 7]</code>，請由「第 2 回合結束快照」逆推是哪一種排序法：
           </div>
           <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
             <div>
-              <strong>快照 A（第 2 回合後）</strong>：`原始資料 [10, 1, 7]` ｜ `已排序資料 [5, 8]`
+              <strong>快照 A（第 2 回合後）</strong>：<code className="font-mono font-bold">原始資料 [10, 1, 7]</code> ｜ <code className="font-mono font-bold">已排序資料 [5, 8]</code>
             </div>
             <select
               value={snapA}
@@ -1525,7 +1531,7 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
           <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
             <div>
-              <strong>快照 B（第 2 回合後）</strong>：`原始資料 [8, 10, 7]` ｜ `已排序資料 [1, 5]`
+              <strong>快照 B（第 2 回合後）</strong>：<code className="font-mono font-bold">原始資料 [8, 10, 7]</code> ｜ <code className="font-mono font-bold">已排序資料 [1, 5]</code>
             </div>
             <select
               value={snapB}
@@ -1550,7 +1556,7 @@ const S04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div className="space-y-3">
           <div className="p-2.5 rounded-lg bg-[#fffaf0] border border-amber-500/40 flex items-center justify-between">
             <span className="font-extrabold text-[#92400e]">
-              🎯 搜尋不存在目標：【40】｜ 點擊每回合二分位置 `⌊({low}+{high})÷2⌋`
+              🎯 搜尋不存在目標：【40】｜ 點擊每回合二分位置 <code className="font-mono">⌊({low}+{high})÷2⌋</code>
             </span>
             <span className="font-mono text-[#7c2d12]">範圍 [{low}..{high}]</span>
           </div>

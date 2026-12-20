@@ -49,6 +49,11 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   } | null>(null);
 
   const startTimeRef = useRef<number>(Date.now());
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bodyScrollRef.current?.scrollTo({ top: 0 });
+  }, [mission, phase]);
 
   useEffect(() => {
     if (mission) {
@@ -245,7 +250,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
         </div>
 
         {/* Parchment Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 text-[#3b2314]">
+        <div ref={bodyScrollRef} className="p-4 sm:p-6 overflow-y-auto flex-1 text-[#3b2314]">
           {phase === 'DIALOGUE' && (
             <div className="space-y-4 py-2 select-none">
               <div
@@ -404,7 +409,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                 <div className="flex items-center justify-between border-b border-[#e2c799] pb-2">
                   <h3 className="text-sm font-black text-[#5c381e] flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-[#b45309]" />
-                    <span>📓 偵探手札復盤筆記（對應 {mission.textbookPages}）</span>
+                    <span>偵探手札復盤筆記（對應 {mission.textbookPages}）</span>
                   </h3>
                   <span className="text-xs font-bold text-[#8c6b48]">{mission.chapter}</span>
                 </div>

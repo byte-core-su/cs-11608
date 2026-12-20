@@ -132,14 +132,14 @@ export const MissionHandbook: React.FC<MissionHandbookProps> = ({
           </button>
         </div>
 
-        {/* Chapter Filter */}
-        <div className="flex items-center gap-1 mt-2 overflow-x-auto pb-0.5">
+        {/* Chapter Filter (flex-wrap so all pills stay visible without horizontal clipping!) */}
+        <div className="flex flex-wrap items-center gap-1 mt-2">
           {[
             { id: 'ALL', label: '全部' },
             { id: 'L04', label: 'L04 副程式' },
-            { id: 'L05', label: 'L05 社會議題' },
+            { id: 'L05', label: 'L05 素養' },
             { id: 'L06', label: 'L06 演算法' },
-            ...(activeTab === 'MAIN' ? [{ id: 'BOSS', label: 'M20 總驗收' }] : []),
+            ...(activeTab === 'MAIN' ? [{ id: 'BOSS', label: 'M20 驗收' }] : []),
           ].map((f) => (
             <button
               key={f.id}

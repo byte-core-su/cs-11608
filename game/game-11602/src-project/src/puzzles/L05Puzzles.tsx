@@ -423,24 +423,27 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <div className="grid sm:grid-cols-3 gap-2">
               <button
                 type="button"
+                disabled={Boolean(stampedCat)}
                 onClick={() => handleStamp('mis')}
-                className="p-2.5 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] border border-sky-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] disabled:opacity-50 border border-sky-400/60 text-left cursor-pointer disabled:cursor-not-allowed"
               >
                 <div className="font-black text-[#1e40af]">錯誤資訊 (Mis-info)</div>
                 <div className="text-[10px] text-[#5c3d24]">虛假 ＋ 沒有惡意</div>
               </button>
               <button
                 type="button"
+                disabled={Boolean(stampedCat)}
                 onClick={() => handleStamp('dis')}
-                className="p-2.5 rounded-xl bg-[#fee2e2] hover:bg-[#fecaca] border border-rose-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#fee2e2] hover:bg-[#fecaca] disabled:opacity-50 border border-rose-400/60 text-left cursor-pointer disabled:cursor-not-allowed"
               >
                 <div className="font-black text-[#991b1b]">不實資訊 (Dis-info)</div>
                 <div className="text-[10px] text-[#5c3d24]">虛假 ＋ 懷有惡意</div>
               </button>
               <button
                 type="button"
+                disabled={Boolean(stampedCat)}
                 onClick={() => handleStamp('mal')}
-                className="p-2.5 rounded-xl bg-[#fef3c7] hover:bg-[#fde68a] border border-amber-400/60 text-left cursor-pointer"
+                className="p-2.5 rounded-xl bg-[#fef3c7] hover:bg-[#fde68a] disabled:opacity-50 border border-amber-400/60 text-left cursor-pointer disabled:cursor-not-allowed"
               >
                 <div className="font-black text-[#92400e]">惡意資訊 (Mal-info)</div>
                 <div className="text-[10px] text-[#5c3d24]">部分事實 ＋ 惡意誇大傷害</div>
@@ -947,7 +950,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               onClick={handleFinalRescue}
               className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold cursor-pointer"
             >
-              啟動 1953 守護救援連線！
+              啟動守護救援專線連線！
             </button>
           ) : (
             <button

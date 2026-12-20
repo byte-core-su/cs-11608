@@ -355,7 +355,7 @@ export const App: React.FC = () => {
               <h1 className="text-xs sm:text-sm font-black text-[#fffbeb] truncate drop-shadow-sm">
                 《校園數位偵探社：演算法迷宮》
               </h1>
-              <span className="hidden md:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/70">
+              <span className="hidden md:inline-block shrink-0 whitespace-nowrap text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/70">
                 11602 下學期
               </span>
             </div>
@@ -370,8 +370,8 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Carved Wood Progress Badges */}
-        <div className="hidden xl:flex items-center gap-2.5 text-xs">
+        {/* Carved Wood Progress Badges (2XL+ only so 1280/1366 classroom screens have generous title breathing room) */}
+        <div className="hidden 2xl:flex items-center gap-2.5 text-xs shrink-0">
           <div className="px-3 py-1 rounded-lg bg-[#3c210f]/80 border border-[#b8824c] text-[#fef3c7] flex items-center gap-1.5">
             <BookOpenCheck className="w-4 h-4 text-[#86efac]" />
             <span>
@@ -392,7 +392,7 @@ export const App: React.FC = () => {
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div
-            className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+            className={`hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
               session.isOfflineDemo
                 ? 'bg-[#3c210f]/80 border-[#d9a066]/70 text-[#fde68a]'
                 : 'bg-[#14532d]/90 border-[#86efac]/60 text-[#bbf7d0]'
@@ -599,10 +599,10 @@ export const App: React.FC = () => {
         onClose={() => setAchievementsOpen(false)}
       />
 
-      {/* Steam-Style Golden Achievement Unlocked Banner */}
+      {/* Steam-Style Golden Achievement Unlocked Banner (Bottom-Right so it never covers Top HUD or Zone Header!) */}
       {unlockedToast && (
-        <div className="fixed top-16 left-1/2 z-[80] achievement-toast-in pointer-events-none">
-          <div className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#563219] via-[#78350f] to-[#563219] border-2 border-[#fcd34d] shadow-2xl flex items-center gap-3 text-[#fffbeb]">
+        <div className="fixed bottom-5 right-5 z-[80] pointer-events-none">
+          <div className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#563219] via-[#78350f] to-[#563219] border-2 border-[#fcd34d] shadow-2xl flex items-center gap-3 text-[#fffbeb] max-w-sm">
             <div className="w-9 h-9 rounded-xl bg-[#eab308] border-2 border-[#fef08a] flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5 text-[#3c210f]" />
             </div>

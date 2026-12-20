@@ -383,6 +383,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     playerRef.current.path = [];
     playerRef.current.pendingMission = null;
     playerRef.current.portalCooldown = 0.85;
+    setNearbyMission(null);
+    setNearbyPortal(null);
   }, [zoneId, playerTeleportTarget, mapCfg, blockedSet]);
 
   useEffect(() => {
@@ -1508,8 +1510,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         )}
 
         {/* Interactive NPC Prompt Button */}
-        {nearbyMission && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
+        {nearbyMission && !isModalOpen && (
+          <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 max-w-[92%]">
             <button
               type="button"
               onClick={() => {
@@ -1522,17 +1524,17 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                   onLockedNotice(st.lockReason || '此任務尚未開放');
                 }
               }}
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl font-extrabold text-sm md:text-base shadow-xl border-2 transition transform hover:scale-105 active:scale-95 cursor-pointer ${
+              className={`max-w-full flex items-center gap-2 px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-xl border-2 transition transform hover:scale-105 active:scale-95 cursor-pointer ${
                 nearbyMission.type === 'SIDE'
                   ? 'bg-[#d97706] hover:bg-[#b45309] border-[#fef08a] text-white'
                   : 'bg-[#16a34a] hover:bg-[#15803d] border-[#dcfce7] text-white'
               }`}
             >
               <Sparkles className="w-4 h-4 shrink-0" />
-              <span>
-                與【{nearbyMission.npcName}】對話 — 承接 {nearbyMission.id}《{nearbyMission.title}》
+              <span className="truncate">
+                與【{nearbyMission.npcName}】對話 — {nearbyMission.id}《{nearbyMission.title}》
               </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-black/25 border border-white/30">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-black/25 border border-white/30 shrink-0">
                 Space / 點擊
               </span>
             </button>

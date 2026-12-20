@@ -254,7 +254,7 @@ export const RescueShieldBanner: React.FC<{ rescued: boolean; sopCount: number }
         strokeWidth="3"
       />
       <text x="28" y="31" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fffbeb">
-        1953
+        {rescued ? '1953' : '????'}
       </text>
       <text x="28" y="42" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#fef08a">
         反霸凌守護
@@ -262,10 +262,10 @@ export const RescueShieldBanner: React.FC<{ rescued: boolean; sopCount: number }
     </svg>
     <div className="text-xs">
       <div className="font-black text-[#3b2314]">
-        {rescued ? '🌈 守護盾牌已全面啟動！小米重拾笑容！' : '🛡️ 溫暖輔導室：啟動反霸凌四步驟救援'}
+        {rescued ? '🌈 1953 守護盾牌已全面啟動！小米重拾笑容！' : '🛡️ 溫暖輔導室：啟動反霸凌四步驟救援'}
       </div>
       <div className="text-[11px] text-[#6e4b2b] mt-0.5">
-        SOP 進度：<strong>{sopCount} / 4 步</strong>（先截圖保留證據 → 再封鎖 → 告知師長父母 → 撥打 <strong>1953</strong> 專線）
+        SOP 進度：<strong>{sopCount} / 4 步</strong>（先截圖保留證據 → 再封鎖 → 告知師長父母 → 撥打 <strong>4 碼教育部反霸凌專線</strong>）
       </div>
     </div>
   </div>

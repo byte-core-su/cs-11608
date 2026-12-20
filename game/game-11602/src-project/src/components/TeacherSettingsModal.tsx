@@ -109,7 +109,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
         <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4 text-xs overflow-y-auto">
           <div>
             <label className="block font-extrabold text-[#4a2e16] mb-1">
-              Google Apps Script 網頁應用程式網址 (`GAS_WEB_APP_URL`)
+              Google Apps Script 網頁應用程式網址（<code className="font-mono text-[#92400e]">GAS_WEB_APP_URL</code>）
             </label>
             <input
               type="url"
@@ -119,7 +119,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
               className="w-full px-3 py-2 rounded-lg bg-[#fffdf9] border-2 border-[#cfa977] text-[#2c1810] font-mono text-xs focus:outline-none focus:border-[#8b5a2b]"
             />
             <p className="text-[11px] text-[#6e4b2b] mt-1">
-              支援上下學期共用同一份試算表與 `Code.gs`，自動同步雲端成績總表與教師進度設定。
+              支援上下學期共用同一份試算表與 <code className="font-mono font-bold text-[#7c2d12]">Code.gs</code>，自動同步雲端成績總表與教師進度設定。
             </p>
           </div>
 

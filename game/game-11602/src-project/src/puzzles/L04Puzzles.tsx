@@ -81,7 +81,7 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   const handleOfficeClick = (officeId: string) => {
     const t = tickets.find((x) => x.id === selectedTicket);
-    if (!t) return;
+    if (!t || routed[t.id]) return;
     if (t.correct === officeId) {
       const next = { ...routed, [t.id]: officeId };
       setRouted(next);
@@ -1012,7 +1012,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         )}
 
         <div className="p-3 rounded-xl bg-[#fee2e2]/70 border border-rose-500/30 text-[11px] text-[#7f1d1d]">
-          ❌ <strong>阿顯原本的寫法（課本方法二）</strong>：建立了 `正方形50`、`正方形100`、`正方形150`、`正方形200` 四個幾乎重複的副程式，共 28 塊積木！
+          ❌ <strong>阿顯原本的寫法（課本方法二）</strong>：建立了「正方形50」、「正方形100」、「正方形150」、「正方形200」四個幾乎重複的副程式，共 28 塊積木！
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">

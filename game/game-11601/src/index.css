@@ -208,3 +208,92 @@ body {
 .animate-stamp {
   animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* Live2D-inspired subtle breathing animation for anime portraits */
+@keyframes portraitBreathe {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.015);
+  }
+}
+
+.animate-breathe {
+  animation: portraitBreathe 3.6s ease-in-out infinite;
+}
+
+/* Tactile Screen Shake for Courtroom Impact / Mistake Recoil */
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-7px, 2px, 0); }
+  30% { transform: translate3d(7px, -2px, 0); }
+  45% { transform: translate3d(-5px, -1px, 0); }
+  60% { transform: translate3d(5px, 1px, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+}
+
+.animate-screen-shake {
+  animation: screenShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Diagonal Anime Speedlines Overlay */
+.cutin-speedlines {
+  background-image: repeating-linear-gradient(
+    -15deg,
+    rgba(255, 255, 255, 0.45) 0px,
+    rgba(255, 255, 255, 0.45) 2px,
+    transparent 2px,
+    transparent 16px
+  );
+}
+
+/* Floating Academy Sky Light Particles */
+@keyframes floatSpark {
+  0% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-18px) scale(1.15);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.25;
+  }
+}
+
+.academy-spark {
+  animation: floatSpark 5s ease-in-out infinite;
+}
+
+/* Glossy Anime Button Sheen Sweep */
+.game-btn-primary,
+.game-btn-secondary {
+  position: relative;
+  overflow: hidden;
+}
+
+.game-btn-primary::after,
+.game-btn-secondary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 80%
+  );
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.game-btn-primary:hover::after,
+.game-btn-secondary:hover::after {
+  left: 140%;
+}

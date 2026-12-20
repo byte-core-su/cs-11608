@@ -7,6 +7,7 @@ import {
   Settings,
   Volume2,
   VolumeX,
+  Music,
   KeyRound,
   X,
   UserCheck,
@@ -30,6 +31,8 @@ interface LoginScreenProps {
   onOpenHandbook: (tab?: string) => void;
   muted: boolean;
   onToggleMute: () => void;
+  bgmEnabled: boolean;
+  onToggleBgm: () => void;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
@@ -40,6 +43,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onOpenSettings,
   muted,
   onToggleMute,
+  bgmEnabled,
+  onToggleBgm,
 }) => {
   const [idTerminalOpen, setIdTerminalOpen] = useState(Boolean(errorMsg));
   const [classId, setClassId] = useState(initialProfile?.classId || '801');
@@ -113,6 +118,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       {/* Bright Japanese Academy Sky & Sunshine Ribbon Backdrop */}
       <div className="academy-sky-deco" />
 
+      {/* Blue-Archive-style Floating Academy Sky Light Particles */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+        {[
+          { left: '12%', top: '24%', size: 'w-3 h-3', color: 'bg-blue-400/45', delay: '0s' },
+          { left: '84%', top: '20%', size: 'w-4 h-4', color: 'bg-amber-400/55', delay: '1.1s' },
+          { left: '22%', top: '72%', size: 'w-3.5 h-3.5', color: 'bg-sky-400/50', delay: '2.2s' },
+          { left: '76%', top: '68%', size: 'w-3 h-3', color: 'bg-blue-500/40', delay: '0.6s' },
+          { left: '62%', top: '16%', size: 'w-2.5 h-2.5', color: 'bg-amber-300/70', delay: '1.8s' },
+          { left: '34%', top: '18%', size: 'w-2.5 h-2.5', color: 'bg-sky-300/70', delay: '2.8s' },
+        ].map((p, idx) => (
+          <span
+            key={idx}
+            style={{ left: p.left, top: p.top, animationDelay: p.delay }}
+            className={`academy-spark absolute ${p.size} ${p.color} rounded-full blur-[0.5px]`}
+          />
+        ))}
+      </div>
+
       {/* Minimal Top Corner Bar */}
       <header className="relative z-20 w-full px-6 py-5 flex items-center justify-between">
         <span className="px-3.5 py-1 rounded-full bg-white/90 border-2 border-blue-200 text-xs font-extrabold text-blue-700 shadow-sm">
@@ -120,6 +143,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </span>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onToggleBgm}
+            className={`p-2.5 rounded-full border-2 shadow-sm transition cursor-pointer ${
+              bgmEnabled && !muted
+                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-700'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-400'
+            }`}
+            title={bgmEnabled ? '背景配樂：開啟' : '背景配樂：關閉'}
+          >
+            <Music className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             onClick={onToggleMute}
@@ -152,7 +188,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           className="flex flex-col items-center space-y-6 max-w-xl w-full"
         >
           {/* Bright Academy Detective Emblem */}
-          <div className="relative">
+          <div className="relative animate-breathe">
             <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-blue-500 ring-4 ring-white bg-gradient-to-b from-sky-100 via-white to-amber-100 shadow-[0_12px_30px_rgba(37,99,235,0.22)] overflow-hidden">
               <img
                 src={commanderSrc}

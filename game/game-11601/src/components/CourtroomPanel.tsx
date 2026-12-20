@@ -42,6 +42,11 @@ interface CourtroomPanelProps {
   onMistake: (wrongTag: string) => void;
   onUseHint: () => void;
   onOpenHandbook: (tab?: string) => void;
+  onTriggerCutIn?: (
+    headline: string,
+    subline: string,
+    tone: 'blue' | 'crimson' | 'emerald' | 'gold'
+  ) => void;
 }
 
 export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
@@ -50,6 +55,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
   onMistake,
   onUseHint,
   onOpenHandbook,
+  onTriggerCutIn,
 }) => {
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
@@ -150,6 +156,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
           onStepComplete={onStepComplete}
           onMistake={onMistake}
           setFeedback={setFeedback}
+          onTriggerCutIn={onTriggerCutIn}
         />
       )}
       {step.kind === 'chat-inspector' && (
@@ -158,6 +165,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
           onStepComplete={onStepComplete}
           onMistake={onMistake}
           setFeedback={setFeedback}
+          onTriggerCutIn={onTriggerCutIn}
         />
       )}
       {step.kind === 'email-composer' && (
@@ -202,7 +210,12 @@ const CourtVerdictSubEngine: React.FC<{
   onStepComplete: () => void;
   onMistake: (tag: string) => void;
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
-}> = ({ step, onStepComplete, onMistake, setFeedback }) => {
+  onTriggerCutIn?: (
+    headline: string,
+    subline: string,
+    tone: 'blue' | 'crimson' | 'emerald' | 'gold'
+  ) => void;
+}> = ({ step, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
   const [caseIdx, setCaseIdx] = useState(0);
   const [pickedStatementId, setPickedStatementId] = useState<string | null>(null);
   const [pickedEvidenceId, setPickedEvidenceId] = useState<string | null>(null);
@@ -283,9 +296,20 @@ const CourtVerdictSubEngine: React.FC<{
 
     soundEngine.playObjectionSting();
     setFlashActive(true);
-    setTimeout(() => setFlashActive(false), 280);
+    setTimeout(() => setFlashActive(false), 320);
     setExpression(currentCase.stampTone === 'emerald' ? 'happy' : 'shocked');
     setStamped(true);
+    onTriggerCutIn?.(
+      currentCase.stampTone === 'emerald'
+        ? '裁決確立！CLEAR!!'
+        : '⚡ 異議成立！BREAK!!',
+      `【${currentCase.stampLabel}】`,
+      currentCase.stampTone === 'emerald'
+        ? 'emerald'
+        : currentCase.stampTone === 'amber'
+        ? 'gold'
+        : 'crimson'
+    );
     setFeedback({
       type: 'success',
       text: `⚡ 舉證成立！${currentCase.rebuttalQuote}`,
@@ -460,12 +484,25 @@ const CourtVerdictSubEngine: React.FC<{
           </div>
         )}
 
-        <div className="pt-2 flex justify-end">
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
+          <div className="text-xs font-extrabold text-slate-500 flex items-center gap-2">
+            {pickedEvidenceId ? (
+              <span className="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800">
+                🎯 已裝填言彈：
+                <strong className="text-blue-700 ml-1">
+                  {currentCase.evidenceOptions.find((e) => e.id === pickedEvidenceId)?.code}
+                </strong>
+              </span>
+            ) : (
+              <span>💡 請先點選上方任一張法條／證物卡裝填言彈</span>
+            )}
+          </div>
+
           {!stamped ? (
             <button
               type="button"
               onClick={handleVerdict}
-              className="game-btn-secondary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
+              className="game-btn-secondary flex items-center justify-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
             >
               <Gavel className="w-5 h-5" />
               ⚡ 舉證判決！
@@ -474,7 +511,7 @@ const CourtVerdictSubEngine: React.FC<{
             <button
               type="button"
               onClick={handleNextCase}
-              className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
+              className="game-btn-primary flex items-center justify-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
             >
               {caseIdx + 1 < step.cases.length ? '審理下一案 ➔' : '完成搜查庭裁決 ➔'}
             </button>
@@ -485,13 +522,18 @@ const CourtVerdictSubEngine: React.FC<{
   );
 };
 
-/* 2. CHAT INSPECTOR */
+/* 2. CHAT INSPECTOR (Fake OS Forensic Window) */
 const ChatInspectorSubEngine: React.FC<{
   step: ChatInspectorStep;
   onStepComplete: () => void;
   onMistake: (tag: string) => void;
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
-}> = ({ step, onStepComplete, onMistake, setFeedback }) => {
+  onTriggerCutIn?: (
+    headline: string,
+    subline: string,
+    tone: 'blue' | 'crimson' | 'emerald' | 'gold'
+  ) => void;
+}> = ({ step, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [selectedFixes, setSelectedFixes] = useState<Record<string, string>>({});
 
@@ -533,22 +575,35 @@ const ChatInspectorSubEngine: React.FC<{
     }
 
     soundEngine.playObjectionSting();
+    onTriggerCutIn?.('調解成立！CLEARED!!', '全數違規與釣魚訊息已精準攔截', 'blue');
     setFeedback({
       type: 'success',
       text: '調解成功！你已精準攔截所有違反網路禮儀與資安原則的群組訊息！',
     });
-    setTimeout(onStepComplete, 700);
+    setTimeout(onStepComplete, 850);
   };
 
+  const flaggedCount = Object.values(flaggedIds).filter(Boolean).length;
+
   return (
-    <div className="cyber-panel p-5 space-y-4">
-      <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-blue-50 border border-blue-200">
-        <div className="flex items-center gap-2 text-sm font-black text-blue-800">
-          <MessageSquareWarning className="w-4 h-4 text-blue-600" />
-          💬 {step.roomTitle}
+    <div className="cyber-panel overflow-hidden">
+      {/* Fake OS Forensic Desktop Window Bar */}
+      <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+          <span className="ml-2 text-xs font-mono font-bold text-sky-300 flex items-center gap-1.5">
+            <MessageSquareWarning className="w-3.5 h-3.5 text-amber-300" />
+            CYBER-AUDIT OS // {step.roomTitle}
+          </span>
         </div>
-        <span className="text-xs text-blue-600 font-bold">點擊違規訊息進行標記並選擇修正作法</span>
+        <span className="px-2.5 py-0.5 rounded-full bg-blue-600/80 border border-sky-400/50 text-[11px] font-black text-white">
+          🚩 已標記違規：{flaggedCount} 則
+        </span>
       </div>
+
+      <div className="p-5 space-y-4">
 
       <div className="space-y-3">
         {step.messages.map((msg) => {
@@ -631,6 +686,7 @@ const ChatInspectorSubEngine: React.FC<{
           送出群組調解報告 ➔
         </button>
       </div>
+      </div>
     </div>
   );
 };
@@ -683,11 +739,42 @@ const EmailComposerSubEngine: React.FC<{
     setTimeout(onStepComplete, 700);
   };
 
+  const pickedSubject = step.subjectOptions.find((o) => o.id === subjectId)?.text;
+  const pickedBody = step.bodyOptions.find((o) => o.id === bodyId)?.text;
+  const pickedSig = step.signatureOptions.find((o) => o.id === sigId)?.text;
+
   return (
-    <div className="cyber-panel p-5 space-y-4">
-      <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800">
-        📌 情境任務：{step.scenarioContext}
+    <div className="cyber-panel overflow-hidden">
+      <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+          <span className="ml-2 text-xs font-mono font-bold text-sky-300">
+            ✉️ ACADEMY MAIL CLIENT // 正式書信撰寫視窗
+          </span>
+        </div>
+        <span className="text-[11px] font-bold text-amber-300">草稿即時預覽</span>
       </div>
+
+      <div className="p-5 space-y-4">
+        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800">
+          📌 情境任務：{step.scenarioContext}
+        </div>
+
+        {(pickedSubject || pickedBody || pickedSig) && (
+          <div className="parchment-card p-3.5 space-y-1 text-xs">
+            <div className="text-[11px] font-black text-blue-600">📄 郵件即時預覽：</div>
+            <div>
+              <strong>主旨：</strong>
+              <span className="text-slate-800">{pickedSubject || '（尚未選擇）'}</span>
+            </div>
+            <div className="text-slate-700 pt-1">{pickedBody || '（尚未選擇內文）'}</div>
+            <div className="text-right font-extrabold text-slate-800 pt-1">
+              {pickedSig || '（尚未選擇署名）'}
+            </div>
+          </div>
+        )}
 
       <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <div className="text-xs text-slate-500 border-b border-slate-200 pb-2">
@@ -789,6 +876,7 @@ const EmailComposerSubEngine: React.FC<{
           <Send className="w-4 h-4" />
           正式傳送信件
         </button>
+      </div>
       </div>
     </div>
   );

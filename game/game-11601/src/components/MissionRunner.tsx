@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -12,11 +12,19 @@ import {
   ChevronRight,
   Sparkles,
   RotateCcw,
+  Shield,
+  Flame,
 } from 'lucide-react';
 import { MissionDefinition, StudentProfile } from '../types/game';
+import { COMMANDER_ACTION_PORTRAIT, getPlayerAvatarOption } from '../data/avatars';
 import { CharacterPortrait } from './CharacterPortrait';
 import { CourtroomPanel } from './CourtroomPanel';
 import { ScratchLabPanel } from './ScratchLabPanel';
+import {
+  AnimeCutInOverlay,
+  CutInPayload,
+  EpisodeTitleCard,
+} from './CinematicOverlay';
 import { submitMissionScore, SubmitScoreResult } from '../services/gasApi';
 import { soundEngine } from '../utils/sound';
 
@@ -44,17 +52,28 @@ function renderInlineMarkdown(text: string): React.ReactNode {
   });
 }
 
+export interface MissionCompletionStats {
+  missionId: string;
+  score: number;
+  stars: number;
+  durationSec: number;
+  mistakes: number;
+  hintsUsed: number;
+}
+
 interface MissionRunnerProps {
   mission: MissionDefinition;
   nextMission?: MissionDefinition | null;
   profile: StudentProfile;
   onExitToHub: () => void;
   onGoNextMission?: (mission: MissionDefinition) => void;
-  onMissionFinished: (missionId: string, score: number, stars: number) => void;
+  onMissionFinished: (stats: MissionCompletionStats) => void;
   onOpenHandbook: (tab?: string) => void;
 }
 
 type RunnerPhase = 'BRIEFING' | 'CHALLENGE' | 'DEBRIEF';
+
+const MAX_HP = 5;
 
 export const MissionRunner: React.FC<MissionRunnerProps> = ({
   mission,
@@ -65,10 +84,14 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   onMissionFinished,
   onOpenHandbook,
 }) => {
+  const [showEpisodeCard, setShowEpisodeCard] = useState(true);
   const [phase, setPhase] = useState<RunnerPhase>('BRIEFING');
   const [dialogIdx, setDialogIdx] = useState(0);
+  const [typedChars, setTypedChars] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [hp, setHp] = useState(MAX_HP);
+  const [hpSupportNotice, setHpSupportNotice] = useState(false);
   const [mistakeCount, setMistakeCount] = useState(0);
   const [wrongTags, setWrongTags] = useState<string[]>([]);
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -76,9 +99,29 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const [finalStars, setFinalStars] = useState(3);
   const [uploadStatus, setUploadStatus] = useState<SubmitScoreResult | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [shaking, setShaking] = useState(false);
+  const [cutIn, setCutIn] = useState<CutInPayload | null>(null);
 
   const timerRef = useRef<number | null>(null);
+  const isBoss = mission.chapter === 'FINAL';
+  const currentDialog = mission.briefing[dialogIdx];
+  const currentStep = mission.steps[stepIdx];
+  const playerAvatarSrc = getPlayerAvatarOption(profile.avatarId).src;
 
+  // Adaptive BGM per scene/phase
+  useEffect(() => {
+    if (isBoss) {
+      soundEngine.setBgmTheme('boss');
+    } else if (phase === 'CHALLENGE' && currentStep?.kind === 'scratch-lab') {
+      soundEngine.setBgmTheme('lab');
+    } else if (phase === 'DEBRIEF') {
+      soundEngine.setBgmTheme('hub');
+    } else {
+      soundEngine.setBgmTheme('court');
+    }
+  }, [isBoss, phase, currentStep]);
+
+  // Elapsed mission clock
   useEffect(() => {
     timerRef.current = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
@@ -88,9 +131,56 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     };
   }, []);
 
+  // Visual-Novel Typewriter effect for Briefing dialog
+  useEffect(() => {
+    if (phase !== 'BRIEFING' || !currentDialog || showEpisodeCard) return;
+    setTypedChars(0);
+    const fullLen = currentDialog.text.length;
+    let count = 0;
+    const id = window.setInterval(() => {
+      count += 1;
+      setTypedChars(count);
+      if (count % 3 === 1 && count < fullLen) {
+        soundEngine.playVoiceBlip(currentDialog.speakerId);
+      }
+      if (count >= fullLen) {
+        window.clearInterval(id);
+      }
+    }, 24);
+    return () => window.clearInterval(id);
+  }, [phase, dialogIdx, currentDialog, showEpisodeCard]);
+
+  const triggerShake = useCallback(() => {
+    setShaking(false);
+    window.setTimeout(() => setShaking(true), 10);
+    window.setTimeout(() => setShaking(false), 420);
+  }, []);
+
+  const triggerCutIn = useCallback(
+    (payload: Omit<CutInPayload, 'id'>) => {
+      const id = Date.now();
+      setCutIn({ ...payload, id });
+      triggerShake();
+      window.setTimeout(() => {
+        setCutIn((prev) => (prev && prev.id === id ? null : prev));
+      }, 880);
+    },
+    [triggerShake]
+  );
+
   const handleRecordMistake = (tag: string) => {
     setMistakeCount((c) => c + 1);
     setWrongTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+    triggerShake();
+    setHp((prev) => {
+      if (prev <= 1) {
+        // Emergency Director support so classroom learners never get kicked out
+        setHpSupportNotice(true);
+        window.setTimeout(() => setHpSupportNotice(false), 2600);
+        return 2;
+      }
+      return prev - 1;
+    });
   };
 
   const handleUseHint = () => {
@@ -111,15 +201,23 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
     try {
       confetti({
-        particleCount: 90,
-        spread: 70,
-        origin: { y: 0.6 },
+        particleCount: isBoss ? 150 : 95,
+        spread: isBoss ? 100 : 72,
+        origin: { y: 0.58 },
+        colors: ['#2563eb', '#fbbf24', '#38bdf8', '#f43f5e', '#10b981'],
       });
     } catch {
       // ignore
     }
 
-    onMissionFinished(mission.id, computedScore, computedStars);
+    onMissionFinished({
+      missionId: mission.id,
+      score: computedScore,
+      stars: computedStars,
+      durationSec: elapsedSec,
+      mistakes: mistakeCount,
+      hintsUsed,
+    });
     await triggerScoreUpload(computedScore, computedStars, elapsedSec, wrongTags);
   };
 
@@ -145,10 +243,12 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const handleReplayMission = () => {
     soundEngine.playSfx('switch');
     if (timerRef.current) clearInterval(timerRef.current);
+    setShowEpisodeCard(false);
     setPhase('CHALLENGE');
     setDialogIdx(0);
     setStepIdx(0);
     setElapsedSec(0);
+    setHp(MAX_HP);
     setMistakeCount(0);
     setWrongTags([]);
     setHintsUsed(0);
@@ -160,9 +260,31 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
   const handleStepComplete = () => {
     if (stepIdx + 1 < mission.steps.length) {
+      if (isBoss) {
+        triggerCutIn({
+          headline: `PHASE ${stepIdx + 1} BREAK!!`,
+          subline: '幽靈駭客 ZERO 防禦護盾碎裂！',
+          portraitSrc: COMMANDER_ACTION_PORTRAIT,
+          tone: 'crimson',
+        });
+      }
       setStepIdx((i) => i + 1);
     } else {
       finishAllSteps();
+    }
+  };
+
+  const handleAdvanceBriefing = () => {
+    if (!currentDialog) return;
+    if (typedChars < currentDialog.text.length) {
+      setTypedChars(currentDialog.text.length);
+      return;
+    }
+    soundEngine.playSfx('select');
+    if (dialogIdx + 1 < mission.briefing.length) {
+      setDialogIdx((d) => d + 1);
+    } else {
+      setPhase('CHALLENGE');
     }
   };
 
@@ -172,12 +294,23 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const currentDialog = mission.briefing[dialogIdx];
-  const currentStep = mission.steps[stepIdx];
+  const bossRemainingShields = Math.max(0, mission.steps.length - stepIdx);
 
   return (
-    <div className="min-h-screen p-4 md:p-6 max-w-6xl mx-auto space-y-5">
-      {/* Crisp White Academy Top Bar */}
+    <div
+      className={`min-h-screen p-4 md:p-6 max-w-6xl mx-auto space-y-4 ${
+        shaking ? 'animate-screen-shake' : ''
+      }`}
+    >
+      <EpisodeTitleCard
+        mission={mission}
+        visible={showEpisodeCard}
+        onFinish={() => setShowEpisodeCard(false)}
+      />
+
+      <AnimeCutInOverlay cutIn={cutIn} />
+
+      {/* Crisp White Academy Top Bar with Trust HP Bar */}
       <header className="cyber-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -196,7 +329,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             <div className="flex items-center gap-2">
               <span
                 className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-black ${
-                  mission.type === 'SIDE'
+                  isBoss
+                    ? 'bg-rose-600 text-white'
+                    : mission.type === 'SIDE'
                     ? 'bg-amber-400 text-slate-900'
                     : 'bg-blue-600 text-white'
                 }`}
@@ -211,24 +346,50 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {phase === 'CHALLENGE' && (
-            <div className="flex items-center gap-1.5">
-              {mission.steps.map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-black ${
-                    idx === stepIdx
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : idx < stepIdx
-                      ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-                      : 'bg-slate-100 text-slate-400'
-                  }`}
-                >
-                  Step {idx + 1}
-                </span>
-              ))}
-            </div>
+            <>
+              {/* Ace Attorney Credibility Shield Gauge */}
+              <div
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 text-xs font-black transition ${
+                  hp <= 2
+                    ? 'bg-rose-50 border-rose-400 text-rose-700 animate-pulse'
+                    : 'bg-sky-50 border-blue-200 text-blue-800'
+                }`}
+                title="特勤信譽護盾（失誤會消耗信譽值）"
+              >
+                <span className="text-[11px] mr-0.5">信譽</span>
+                {Array.from({ length: MAX_HP }, (_, i) => (
+                  <Shield
+                    key={i}
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      i < hp
+                        ? hp <= 2
+                          ? 'fill-rose-500 text-rose-600 scale-100'
+                          : 'fill-blue-500 text-blue-600 scale-100'
+                        : 'text-slate-300 scale-75'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {mission.steps.map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-black ${
+                      idx === stepIdx
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : idx < stepIdx
+                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                        : 'bg-slate-100 text-slate-400'
+                    }`}
+                  >
+                    Step {idx + 1}
+                  </span>
+                ))}
+              </div>
+            </>
           )}
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-mono font-black text-blue-700">
@@ -238,7 +399,52 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         </div>
       </header>
 
-      {/* PHASE 1: BRIEFING */}
+      {/* Emergency Director Support Notice */}
+      {hpSupportNotice && (
+        <div className="p-3 rounded-2xl bg-blue-600 text-white border-2 border-amber-300 text-xs md:text-sm font-black flex items-center justify-center gap-2 shadow-lg animate-bounce">
+          🛡️ 林嵐局長緊急通訊支援：已為探員回充 2 格信譽護盾！冷靜閱讀線索繼續反擊！
+        </div>
+      )}
+
+      {/* Boss Multi-Phase Shield Bar for M20 */}
+      {isBoss && phase === 'CHALLENGE' && (
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-rose-950 border-2 border-rose-500/70 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-2.5">
+            <Flame className="w-5 h-5 text-amber-400 animate-pulse shrink-0" />
+            <div>
+              <div className="text-[10px] font-black tracking-[0.2em] text-rose-300 uppercase">
+                FINAL BOSS // PHANTOM HACKER ZERO
+              </div>
+              <div className="text-xs sm:text-sm font-black">
+                幽靈駭客 Zero 核心防火牆（剩餘 {bossRemainingShields} / {mission.steps.length} 層護盾）
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {['L01 釣魚防線', 'L02 病毒清剿', 'L03 公訴定罪'].map((lbl, idx) => {
+              const broken = idx < stepIdx;
+              const current = idx === stepIdx;
+              return (
+                <span
+                  key={lbl}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black border ${
+                    broken
+                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300 line-through'
+                      : current
+                      ? 'bg-rose-600 border-amber-300 text-white shadow'
+                      : 'bg-slate-800 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  {broken ? '💥 ' : current ? '⚔️ ' : '🔒 '}
+                  {lbl}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* PHASE 1: VISUAL NOVEL BRIEFING WITH TYPEWRITER */}
       {phase === 'BRIEFING' && currentDialog && (
         <div className="cyber-panel p-6 md:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -267,31 +473,42 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               size="lg"
             />
 
-            <div className="flex-1 parchment-card p-5 md:p-6 space-y-2.5 w-full">
+            <div
+              onClick={handleAdvanceBriefing}
+              className="flex-1 parchment-card p-5 md:p-6 space-y-2.5 w-full cursor-pointer relative min-h-[136px]"
+              title="點擊加速顯示或繼續下一句"
+            >
               <div className="inline-block px-3 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold">
                 {currentDialog.speakerName}
                 {currentDialog.speakerTitle ? ` ‧ ${currentDialog.speakerTitle}` : ''}
               </div>
               <p className="text-base md:text-lg text-slate-800 leading-relaxed font-bold">
-                「{currentDialog.text}」
+                「{currentDialog.text.slice(0, typedChars)}
+                {typedChars < currentDialog.text.length ? (
+                  <span className="inline-block w-2 h-5 ml-0.5 align-middle bg-blue-600 animate-pulse" />
+                ) : (
+                  '」'
+                )}
               </p>
+              {typedChars >= currentDialog.text.length && (
+                <span className="absolute bottom-3 right-4 text-xs font-black text-blue-500 animate-bounce">
+                  ▼ 點擊繼續
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => {
-                soundEngine.playSfx('select');
-                if (dialogIdx + 1 < mission.briefing.length) {
-                  setDialogIdx((d) => d + 1);
-                } else {
-                  setPhase('CHALLENGE');
-                }
-              }}
+              onClick={handleAdvanceBriefing}
               className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
             >
-              {dialogIdx + 1 < mission.briefing.length ? '下一句對話' : '⚡ 開始挑戰！'}
+              {typedChars < currentDialog.text.length
+                ? '顯示完整對話'
+                : dialogIdx + 1 < mission.briefing.length
+                ? '下一句對話'
+                : '⚡ 開始挑戰！'}
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
@@ -308,6 +525,14 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}
               onOpenHandbook={onOpenHandbook}
+              onTriggerCutIn={() =>
+                triggerCutIn({
+                  headline: 'CODE CLEAR!!',
+                  subline: '程式邏輯逐行驗證完美通過',
+                  portraitSrc: playerAvatarSrc,
+                  tone: 'blue',
+                })
+              }
             />
           ) : (
             <CourtroomPanel
@@ -316,6 +541,17 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}
               onOpenHandbook={onOpenHandbook}
+              onTriggerCutIn={(headline, subline, tone) =>
+                triggerCutIn({
+                  headline,
+                  subline,
+                  portraitSrc:
+                    tone === 'crimson' || tone === 'gold'
+                      ? COMMANDER_ACTION_PORTRAIT
+                      : playerAvatarSrc,
+                  tone,
+                })
+              }
             />
           )}
         </div>
@@ -345,7 +581,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               </div>
             </div>
 
-            <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300">
+            <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
               <div className="flex justify-center gap-1 text-amber-400 mb-1">
                 {Array.from({ length: 3 }, (_, i) => (
                   <Star

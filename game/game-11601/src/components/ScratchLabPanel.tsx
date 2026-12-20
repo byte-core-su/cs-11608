@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Cpu,
   Sparkles,
+  FastForward,
 } from 'lucide-react';
 import { ScratchCategory, ScratchLabStep } from '../types/game';
 import { LabStageWidgets } from './LabStageWidgets';
@@ -34,6 +35,7 @@ interface ScratchLabPanelProps {
   onMistake: (wrongTag: string) => void;
   onUseHint: () => void;
   onOpenHandbook: (tab?: string) => void;
+  onTriggerCutIn?: () => void;
 }
 
 function shuffleList<T>(items: T[]): T[] {
@@ -51,6 +53,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   onMistake,
   onUseHint,
   onOpenHandbook,
+  onTriggerCutIn,
 }) => {
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -60,11 +63,25 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   const [runCount, setRunCount] = useState(0);
   const [interactiveGoalMet, setInteractiveGoalMet] = useState(!step.requireInteractiveGoal);
   const [showHint, setShowHint] = useState(false);
+  const [isStepping, setIsStepping] = useState(false);
+  const [runningLineIdx, setRunningLineIdx] = useState<number | null>(null);
+  const [bugLineIdx, setBugLineIdx] = useState<number | null>(null);
+  const [runSpeed, setRunSpeed] = useState<1 | 2>(1);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null
   );
 
+  const stepTimerRef = useRef<number | null>(null);
+
+  const clearStepTimer = () => {
+    if (stepTimerRef.current !== null) {
+      window.clearTimeout(stepTimerRef.current);
+      stepTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
+    clearStepTimer();
     setSlotValues({});
     setActiveSlotId(step.slots[0]?.slotId ?? null);
     setShuffledBank(shuffleList(step.wordBank));
@@ -73,10 +90,15 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
     setRunCount(0);
     setInteractiveGoalMet(!step.requireInteractiveGoal);
     setShowHint(false);
+    setIsStepping(false);
+    setRunningLineIdx(null);
+    setBugLineIdx(null);
     setFeedback(null);
+    return clearStepTimer;
   }, [step]);
 
   const handlePickChip = (word: string) => {
+    if (isStepping) return;
     soundEngine.playSfx('pop');
     const targetSlot =
       activeSlotId ||
@@ -87,20 +109,27 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
     const next = { ...slotValues, [targetSlot]: word };
     setSlotValues(next);
     setBlocksVerified(false);
+    setBugLineIdx(null);
 
     const nextEmpty = step.slots.find((s) => s.slotId !== targetSlot && !next[s.slotId]);
     setActiveSlotId(nextEmpty ? nextEmpty.slotId : targetSlot);
   };
 
   const handleClearSlots = () => {
+    clearStepTimer();
     soundEngine.playSfx('click');
     setSlotValues({});
     setActiveSlotId(step.slots[0]?.slotId ?? null);
     setBlocksVerified(false);
+    setIsStepping(false);
+    setRunningLineIdx(null);
+    setBugLineIdx(null);
     setFeedback(null);
   };
 
   const handleRunTest = () => {
+    if (isStepping) return;
+
     const missing = step.slots.filter((s) => !slotValues[s.slotId]);
     if (missing.length > 0) {
       soundEngine.playSfx('error');
@@ -111,46 +140,83 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
       return;
     }
 
+    // Build line-by-line error lookup for Human-Resource-Machine style step execution
     const wrongSlots = step.slots.filter((s) => {
       const val = (slotValues[s.slotId] || '').trim();
       const validList = [s.correctValue, ...(s.acceptedValues || [])];
       return !validList.includes(val);
     });
+    const wrongSlotIds = new Set(wrongSlots.map((s) => s.slotId));
 
-    if (wrongSlots.length > 0) {
-      soundEngine.playSfx('error');
-      const nextMistakes = stepMistakes + 1;
-      setStepMistakes(nextMistakes);
-      onMistake(step.wrongTag);
-      setActiveSlotId(wrongSlots[0].slotId);
-      setFeedback({
-        type: 'error',
-        text:
-          nextMistakes >= 2 || showHint
-            ? `程式邏輯測試發現異常（請檢查「${wrongSlots[0].placeholder}」格）！引導提示：${step.hint}`
-            : `程式邏輯測試發現異常（共有 ${wrongSlots.length} 個空格數值或積木不符，已聚焦至第 1 處待檢查格）！請對照舞台邏輯重新推理，或點擊右上角「提示」。`,
-      });
-      return;
-    }
+    setIsStepping(true);
+    setBugLineIdx(null);
+    setFeedback(null);
 
-    soundEngine.playSfx('confirm');
-    setBlocksVerified(true);
-    setRunCount((c) => c + 1);
+    const delayMs = runSpeed === 2 ? 75 : 155;
+    let idx = 0;
 
-    if (step.requireInteractiveGoal && !interactiveGoalMet) {
-      setFeedback({
-        type: 'success',
-        text: `積木語法完全正確！請在左側模擬舞台完成互動驗證：「${
-          step.interactiveGoalLabel || '點擊左側舞台互動按鈕'
-        }」！`,
-      });
-      return;
-    }
+    const executeNextLine = () => {
+      if (idx >= step.blocks.length) {
+        // Every single line executed cleanly!
+        setIsStepping(false);
+        setRunningLineIdx(null);
+        soundEngine.playSfx('confirm');
+        setBlocksVerified(true);
+        setRunCount((c) => c + 1);
 
-    setFeedback({
-      type: 'success',
-      text: `▶ 執行成功！${step.successRunMessage}`,
-    });
+        if (step.requireInteractiveGoal && !interactiveGoalMet) {
+          setFeedback({
+            type: 'success',
+            text: `逐行驗證完全正確！請在左側模擬舞台完成互動實作：「${
+              step.interactiveGoalLabel || '點擊左側舞台互動按鈕'
+            }」！`,
+          });
+          return;
+        }
+
+        onTriggerCutIn?.();
+        setFeedback({
+          type: 'success',
+          text: `🎉 逐行驗證全數通過！${step.successRunMessage}`,
+        });
+        return;
+      }
+
+      setRunningLineIdx(idx);
+      const line = step.blocks[idx];
+
+      // Check if any slot on THIS block line is wrong
+      const failingSeg = line.segments.find(
+        (seg): seg is { slotId: string } =>
+          typeof seg === 'object' && wrongSlotIds.has(seg.slotId)
+      );
+
+      if (failingSeg) {
+        const failedSpec = step.slots.find((s) => s.slotId === failingSeg.slotId) || wrongSlots[0];
+        soundEngine.playCannonShot(true);
+        soundEngine.playSfx('error');
+        const nextMistakes = stepMistakes + 1;
+        setStepMistakes(nextMistakes);
+        setIsStepping(false);
+        setBugLineIdx(idx);
+        onMistake(step.wrongTag);
+        setActiveSlotId(failedSpec.slotId);
+        setFeedback({
+          type: 'error',
+          text:
+            nextMistakes >= 2 || showHint
+              ? `💥 第 ${idx + 1} 行積木執行異常（請檢查「${failedSpec.placeholder}」格）！引導提示：${step.hint}`
+              : `💥 程式執行至第 ${idx + 1} 行發生 Bug 中斷（共 ${wrongSlots.length} 處參數異常，已鎖定該行紅框）！請對照舞台邏輯重新推理，或點擊「📘 程式手冊」／「除錯提示」。`,
+        });
+        return;
+      }
+
+      soundEngine.playStepTick(idx);
+      idx += 1;
+      stepTimerRef.current = window.setTimeout(executeNextLine, delayMs);
+    };
+
+    executeNextLine();
   };
 
   return (
@@ -159,7 +225,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
         <div>
           <div className="text-xs font-black uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
             <Cpu className="w-4 h-4 text-amber-500" />
-            學園程式除錯實驗室（Scratch 3.0 ＆ 模擬舞台）
+            學園程式除錯實驗室（Scratch 3.0 逐行執行器 ＆ 模擬舞台）
           </div>
           <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
           <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
@@ -235,7 +301,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
       </AnimatePresence>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Stage (kept dark slate inside the canvas card so bright sprites/monitors pop!) */}
+        {/* Left: Stage */}
         <div className="lg:col-span-5 cyber-panel p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="text-xs font-black text-blue-700">🖥️ 即時視覺模擬舞台</span>
@@ -253,6 +319,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
               onInteractiveGoalMet={() => {
                 setInteractiveGoalMet(true);
                 if (blocksVerified) {
+                  onTriggerCutIn?.();
                   setFeedback({
                     type: 'success',
                     text: `🎉 舞台互動與積木驗證雙重通過！${step.successRunMessage}`,
@@ -276,61 +343,108 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
           )}
         </div>
 
-        {/* Right: Authentic Scratch 3.0 Light Workspace */}
+        {/* Right: Authentic Scratch 3.0 Step-by-Step Workspace */}
         <div className="lg:col-span-7 cyber-panel p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
             <span className="text-xs font-black text-blue-700">
-              🧩 Scratch 3.0 積木組裝區（點選空格填入參數）
+              🧩 Scratch 3.0 積木工作區（支援逐行除錯追蹤）
             </span>
-            <button
-              type="button"
-              onClick={handleClearSlots}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              重置空格
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playSfx('switch');
+                  setRunSpeed((s) => (s === 1 ? 2 : 1));
+                }}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-black transition cursor-pointer ${
+                  runSpeed === 2
+                    ? 'bg-amber-100 border-amber-400 text-amber-900'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
+                }`}
+                title="切換逐行執行速度"
+              >
+                <FastForward className="w-3 h-3" />
+                {runSpeed}× 速度
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClearSlots}
+                className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                清空重填
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-1.5 p-3.5 rounded-2xl bg-[#F9FBFF] border-2 border-blue-100 overflow-x-auto shadow-inner">
-            {step.blocks.map((line) => (
-              <div
-                key={line.id}
-                style={{
-                  marginLeft: `${line.indent * 22}px`,
-                  backgroundColor: CATEGORY_COLORS[line.category],
-                }}
-                className={`scratch-block ${
-                  line.isHat ? 'scratch-hat' : ''
-                } flex flex-wrap items-center gap-1.5`}
-              >
-                {line.segments.map((seg, i) => {
-                  if (typeof seg === 'string') {
-                    return <span key={i}>{seg}</span>;
-                  }
-                  const spec = step.slots.find((s) => s.slotId === seg.slotId);
-                  const val = slotValues[seg.slotId];
-                  const isFocused = activeSlotId === seg.slotId;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playSfx('select');
-                        setActiveSlotId(seg.slotId);
-                      }}
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-black transition cursor-pointer ${
-                        val
-                          ? 'bg-white text-slate-900 shadow-inner ring-2 ring-slate-900/15'
-                          : 'bg-black/35 text-amber-200 border border-dashed border-white/80'
-                      } ${isFocused ? 'ring-2 ring-blue-600 scale-105' : ''}`}
-                    >
-                      {val || `［${spec?.placeholder || '？'}］`}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+          {/* Scratch Blocks Canvas */}
+          <div className="p-4 rounded-2xl bg-[#f4f8ff] border-2 border-blue-200/80 space-y-1.5 overflow-x-auto shadow-inner">
+            {step.blocks.map((line, lineIdx) => {
+              const isRunningNow = runningLineIdx === lineIdx && bugLineIdx !== lineIdx;
+              const isBugLine = bugLineIdx === lineIdx;
+              const isPassedLine =
+                blocksVerified || (runningLineIdx !== null && lineIdx < runningLineIdx);
+
+              return (
+                <div
+                  key={line.id}
+                  style={{
+                    marginLeft: `${line.indent * 22}px`,
+                    backgroundColor: CATEGORY_COLORS[line.category],
+                  }}
+                  className={`scratch-block ${
+                    line.isHat ? 'scratch-hat mt-2.5' : ''
+                  } flex flex-wrap items-center gap-1.5 transition-all duration-150 ${
+                    isRunningNow
+                      ? 'ring-4 ring-amber-300 scale-[1.02] shadow-lg brightness-110'
+                      : isBugLine
+                      ? 'ring-4 ring-rose-500 animate-pulse shadow-lg'
+                      : isPassedLine
+                      ? 'ring-2 ring-emerald-300/80'
+                      : ''
+                  }`}
+                >
+                  {isRunningNow && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-black">
+                      ▶ 執行中
+                    </span>
+                  )}
+                  {isBugLine && (
+                    <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">
+                      💥 BUG
+                    </span>
+                  )}
+
+                  {line.segments.map((seg, i) => {
+                    if (typeof seg === 'string') {
+                      return <span key={i}>{seg}</span>;
+                    }
+                    const spec = step.slots.find((s) => s.slotId === seg.slotId);
+                    const val = slotValues[seg.slotId];
+                    const isFocused = activeSlotId === seg.slotId;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          if (isStepping) return;
+                          soundEngine.playSfx('select');
+                          setActiveSlotId(seg.slotId);
+                        }}
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-black transition cursor-pointer ${
+                          val
+                            ? 'bg-white text-slate-900 shadow-inner ring-2 ring-slate-900/15'
+                            : 'bg-black/35 text-amber-200 border border-dashed border-white/80'
+                        } ${isFocused ? 'ring-2 ring-blue-600 scale-105' : ''}`}
+                      >
+                        {val || `［${spec?.placeholder || '？'}］`}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
 
           <div className="space-y-2">
@@ -342,8 +456,9 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                 <button
                   key={`${word}_${idx}`}
                   type="button"
+                  disabled={isStepping}
                   onClick={() => handlePickChip(word)}
-                  className="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-900 border-2 border-blue-200 hover:border-blue-600 text-xs font-extrabold transition shadow-xs cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 hover:text-white disabled:opacity-50 text-blue-900 border-2 border-blue-200 hover:border-blue-600 text-xs font-extrabold transition shadow-xs cursor-pointer"
                 >
                   {word}
                 </button>
@@ -354,11 +469,12 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
           <div className="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
             <button
               type="button"
+              disabled={isStepping}
               onClick={handleRunTest}
-              className="game-btn-secondary flex items-center gap-2 px-5 py-2.5 font-black text-sm cursor-pointer"
+              className="game-btn-secondary flex items-center gap-2 px-5 py-2.5 font-black text-sm disabled:opacity-60 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              ▶ 執行測試
+              {isStepping ? '逐行執行中...' : '▶ 逐行執行測試'}
             </button>
 
             {blocksVerified && interactiveGoalMet && (

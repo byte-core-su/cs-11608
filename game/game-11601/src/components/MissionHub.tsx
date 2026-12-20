@@ -8,6 +8,7 @@ import {
   LogOut,
   Volume2,
   VolumeX,
+  Music,
   Trophy,
   Sparkles,
   Unlock,
@@ -41,9 +42,14 @@ interface MissionHubProps {
   onOpenHandbook: (tab?: string) => void;
   onToggleFreePlay: () => void;
   onChangeAvatar: (avatarId: PlayerAvatarId) => void;
+  onOpenTrophyCodex: (tab?: 'achievements' | 'codex') => void;
+  unlockedAchievementCount: number;
+  totalAchievementCount: number;
   onLogout: () => void;
   muted: boolean;
   onToggleMute: () => void;
+  bgmEnabled: boolean;
+  onToggleBgm: () => void;
 }
 
 const CHAPTER_TABS: { id: ChapterId | 'ALL'; code: string; label: string }[] = [
@@ -65,9 +71,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   onOpenHandbook,
   onToggleFreePlay,
   onChangeAvatar,
+  onOpenTrophyCodex,
+  unlockedAchievementCount,
+  totalAchievementCount,
   onLogout,
   muted,
   onToggleMute,
+  bgmEnabled,
+  onToggleBgm,
 }) => {
   const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
@@ -363,6 +374,18 @@ export const MissionHub: React.FC<MissionHubProps> = ({
             type="button"
             onClick={() => {
               soundEngine.playSfx('open');
+              onOpenTrophyCodex('achievements');
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer transition"
+          >
+            <Trophy className="w-4 h-4 text-amber-500" />
+            🏆 成就＆圖鑑 ({unlockedAchievementCount}/{totalAchievementCount})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSfx('open');
               onOpenHandbook('ethics');
             }}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-xs font-extrabold cursor-pointer"
@@ -373,8 +396,22 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 
           <button
             type="button"
+            onClick={onToggleBgm}
+            className={`p-2 rounded-xl border-2 cursor-pointer transition ${
+              bgmEnabled && !muted
+                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-700'
+                : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-400'
+            }`}
+            title={bgmEnabled ? '背景配樂：開啟' : '背景配樂：關閉'}
+          >
+            <Music className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleMute}
             className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 text-slate-600 cursor-pointer"
+            title={muted ? '開啟音效' : '靜音'}
           >
             {muted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-blue-600" />}
           </button>

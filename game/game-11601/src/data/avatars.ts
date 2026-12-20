@@ -1,4 +1,4 @@
-import { CharacterId, PlayerAvatarId } from '../types/game';
+import { CharacterId, ExpressionType, PlayerAvatarId } from '../types/game';
 
 export interface PlayerAvatarOption {
   id: PlayerAvatarId;
@@ -46,12 +46,20 @@ export const PLAYER_AVATAR_OPTIONS: PlayerAvatarOption[] = [
   },
 ];
 
+export const COMMANDER_ACTION_PORTRAIT = './assets/avatars/commander_lin_action.jpg';
+
 export function getPlayerAvatarOption(avatarId?: string): PlayerAvatarOption {
   return (
     PLAYER_AVATAR_OPTIONS.find((opt) => opt.id === avatarId) || PLAYER_AVATAR_OPTIONS[0]
   );
 }
 
-export function getCharacterPortraitSrc(characterId: CharacterId): string {
+export function getCharacterPortraitSrc(
+  characterId: CharacterId,
+  expression?: ExpressionType
+): string {
+  if (characterId === 'hacker_zero' && expression === 'shocked') {
+    return './assets/avatars/hacker_zero_shocked.jpg';
+  }
   return `./assets/avatars/${characterId}.jpg`;
 }

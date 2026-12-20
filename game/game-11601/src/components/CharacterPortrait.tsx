@@ -75,7 +75,7 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
 }) => {
   const accent = CHARACTER_ACCENTS[characterId] || CHARACTER_ACCENTS.commander_lin;
   const exp = EXPRESSION_META[expression] || EXPRESSION_META.serious;
-  const portraitSrc = getCharacterPortraitSrc(characterId);
+  const portraitSrc = getCharacterPortraitSrc(characterId, expression);
 
   const dimClass =
     size === 'sm'
@@ -108,7 +108,9 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
         <img
           src={portraitSrc}
           alt={name || characterId}
-          className={`w-full h-full object-cover object-top select-none transition-all duration-300 ${exp.imgFilter}`}
+          className={`w-full h-full object-cover object-top select-none transition-all duration-300 ${
+            size !== 'sm' && expression !== 'shocked' ? 'animate-breathe' : ''
+          } ${exp.imgFilter}`}
         />
 
         {/* Manga Nervous Gloom Lines + Sweatdrop Overlay */}

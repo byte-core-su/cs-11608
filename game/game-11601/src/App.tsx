@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   MissionDefinition,
   MissionRecord,
@@ -6,6 +6,15 @@ import {
   TeacherConfig,
 } from './types/game';
 import { ALL_MISSIONS } from './data/missionsIndex';
+import {
+  ACHIEVEMENTS,
+  AchievementDef,
+  evaluateAchievements,
+  getPlayerMetaStats,
+  getUnlockedAchievementIds,
+  savePlayerMetaStats,
+  saveUnlockedAchievementIds,
+} from './data/achievements';
 import {
   getDemoConfig,
   getLocalRecords,
@@ -16,10 +25,16 @@ import {
 } from './services/gasApi';
 import { LoginScreen } from './components/LoginScreen';
 import { MissionHub } from './components/MissionHub';
-import { MissionRunner } from './components/MissionRunner';
+import { MissionCompletionStats, MissionRunner } from './components/MissionRunner';
 import { TeacherSettingsModal } from './components/TeacherSettingsModal';
 import { LawHandbookDrawer } from './components/LawHandbookDrawer';
+import { TrophyCodexModal } from './components/TrophyCodexModal';
+import { AchievementToast } from './components/AchievementToast';
 import { soundEngine } from './utils/sound';
+
+function studentAchKey(p: StudentProfile | null): string {
+  return p ? `${p.classId}_${p.seatNo}` : 'guest';
+}
 
 export const App: React.FC = () => {
   const [profile, setProfile] = useState<StudentProfile | null>(() => getSavedProfile());
@@ -37,7 +52,58 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [handbookTab, setHandbookTab] = useState<string>('ethics');
+  const [codexOpen, setCodexOpen] = useState(false);
+  const [codexTab, setCodexTab] = useState<'achievements' | 'codex'>('achievements');
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(() => soundEngine.isBgmEnabled());
+  const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() =>
+    getUnlockedAchievementIds(studentAchKey(getSavedProfile()))
+  );
+  const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
+
+  // Hub / Title Screen BGM
+  useEffect(() => {
+    if (!activeMission) {
+      soundEngine.setBgmTheme('hub');
+    }
+  }, [activeMission]);
+
+  // Auto-dismiss current Steam achievement toast after 3.8s
+  useEffect(() => {
+    if (toastQueue.length === 0) return;
+    const t = window.setTimeout(() => {
+      setToastQueue((prev) => prev.slice(1));
+    }, 3800);
+    return () => window.clearTimeout(t);
+  }, [toastQueue]);
+
+  const checkAndUnlockAchievements = useCallback(
+    (
+      nextProfile: StudentProfile | null,
+      nextRecords: Record<string, MissionRecord>,
+      latestRun?: { score: number; durationSec: number; mistakes: number; hintsUsed: number }
+    ) => {
+      const key = studentAchKey(nextProfile);
+      const prevIds = getUnlockedAchievementIds(key);
+      const prevSet = new Set(prevIds);
+      const evaluated = evaluateAchievements(nextRecords, getPlayerMetaStats(), latestRun);
+      const newlyUnlocked = evaluated.filter((id) => !prevSet.has(id));
+
+      if (newlyUnlocked.length > 0) {
+        const merged = Array.from(new Set([...prevIds, ...newlyUnlocked]));
+        saveUnlockedAchievementIds(key, merged);
+        setUnlockedAchievements(merged);
+        soundEngine.playAchievementChime();
+        const defs = newlyUnlocked
+          .map((id) => ACHIEVEMENTS.find((a) => a.id === id))
+          .filter((a): a is AchievementDef => Boolean(a));
+        setToastQueue((q) => [...q, ...defs]);
+      } else {
+        setUnlockedAchievements(prevIds);
+      }
+    },
+    []
+  );
 
   const handleLogin = async (nextProfile: StudentProfile) => {
     setLoadingLogin(true);
@@ -55,6 +121,7 @@ export const App: React.FC = () => {
     setRecords(res.records);
     setConfig(res.config);
     setSyncMode(res.mode);
+    checkAndUnlockAchievements(nextProfile, res.records);
   };
 
   const handleLogout = () => {
@@ -68,21 +135,31 @@ export const App: React.FC = () => {
     const updated: StudentProfile = { ...profile, avatarId: nextAvatarId };
     saveProfile(updated);
     setProfile(updated);
+    const meta = getPlayerMetaStats();
+    savePlayerMetaStats({ ...meta, avatarChanged: true });
+    checkAndUnlockAchievements(updated, records);
   };
 
-  const handleMissionFinished = (missionId: string, score: number, stars: number) => {
+  const handleMissionFinished = (stats: MissionCompletionStats) => {
     setRecords((prev) => {
-      const existing = prev[missionId];
-      const bestScore = existing ? Math.max(existing.score, score) : score;
-      const bestStars = existing ? Math.max(existing.stars, stars) : stars;
-      return {
+      const existing = prev[stats.missionId];
+      const bestScore = existing ? Math.max(existing.score, stats.score) : stats.score;
+      const bestStars = existing ? Math.max(existing.stars, stats.stars) : stats.stars;
+      const nextRecords: Record<string, MissionRecord> = {
         ...prev,
-        [missionId]: {
+        [stats.missionId]: {
           score: bestScore,
           stars: bestStars,
           completedAt: new Date().toISOString(),
         },
       };
+      checkAndUnlockAchievements(profile, nextRecords, {
+        score: stats.score,
+        durationSec: stats.durationSec,
+        mistakes: stats.mistakes,
+        hintsUsed: stats.hintsUsed,
+      });
+      return nextRecords;
     });
   };
 
@@ -100,9 +177,24 @@ export const App: React.FC = () => {
     setMuted(nextMuted);
   };
 
+  const handleToggleBgm = () => {
+    const nextBgm = soundEngine.toggleBgm();
+    setBgmEnabled(nextBgm);
+  };
+
   const handleOpenHandbook = (tab?: string) => {
     if (tab) setHandbookTab(tab);
     setHandbookOpen(true);
+    const meta = getPlayerMetaStats();
+    savePlayerMetaStats({ ...meta, handbookOpens: meta.handbookOpens + 1 });
+    if (profile) {
+      checkAndUnlockAchievements(profile, records);
+    }
+  };
+
+  const handleOpenTrophyCodex = (tab: 'achievements' | 'codex' = 'achievements') => {
+    setCodexTab(tab);
+    setCodexOpen(true);
   };
 
   const getNextAvailableMission = (current: MissionDefinition): MissionDefinition | null => {
@@ -138,6 +230,8 @@ export const App: React.FC = () => {
           onOpenHandbook={handleOpenHandbook}
           muted={muted}
           onToggleMute={handleToggleMute}
+          bgmEnabled={bgmEnabled}
+          onToggleBgm={handleToggleBgm}
         />
       ) : activeMission ? (
         <MissionRunner
@@ -162,9 +256,14 @@ export const App: React.FC = () => {
           onOpenHandbook={handleOpenHandbook}
           onToggleFreePlay={handleToggleFreePlay}
           onChangeAvatar={handleChangeAvatar}
+          onOpenTrophyCodex={handleOpenTrophyCodex}
+          unlockedAchievementCount={unlockedAchievements.length}
+          totalAchievementCount={ACHIEVEMENTS.length}
           onLogout={handleLogout}
           muted={muted}
           onToggleMute={handleToggleMute}
+          bgmEnabled={bgmEnabled}
+          onToggleBgm={handleToggleBgm}
         />
       )}
 
@@ -179,6 +278,18 @@ export const App: React.FC = () => {
         isOpen={handbookOpen}
         onClose={() => setHandbookOpen(false)}
         initialTab={handbookTab}
+      />
+
+      <TrophyCodexModal
+        isOpen={codexOpen}
+        onClose={() => setCodexOpen(false)}
+        unlockedAchievementIds={unlockedAchievements}
+        initialTab={codexTab}
+      />
+
+      <AchievementToast
+        achievement={toastQueue[0] || null}
+        onDismiss={() => setToastQueue((prev) => prev.slice(1))}
       />
     </div>
   );

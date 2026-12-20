@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, X, Cloud, HardDrive, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Settings, X, Cloud, HardDrive, RefreshCw, CheckCircle2, Trash2 } from 'lucide-react';
 import {
   flushPendingQueue,
   getConfiguredGasUrl,
@@ -15,6 +15,7 @@ interface TeacherSettingsModalProps {
   onClose: () => void;
   config: TeacherConfig;
   onUpdateConfig: (cfg: TeacherConfig) => void;
+  onResetLocalProgress?: () => void;
 }
 
 export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
@@ -22,6 +23,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
   onClose,
   config,
   onUpdateConfig,
+  onResetLocalProgress,
 }) => {
   const [gasUrl, setGasUrl] = useState(getConfiguredGasUrl());
   const [maxMain, setMaxMain] = useState(config.maxMainUnlocked);
@@ -29,6 +31,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
   const [freePlay, setFreePlay] = useState(!!config.freePlayDemo);
   const [syncMsg, setSyncMsg] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,6 +40,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
     setEnableSide(config.enableSideQuests);
     setFreePlay(!!config.freePlayDemo);
     setSyncMsg('');
+    setConfirmReset(false);
   }, [isOpen, config]);
 
   useEffect(() => {
@@ -175,6 +179,49 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
             立即補傳
           </button>
         </div>
+
+        {onResetLocalProgress && (
+          <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-xs">
+            <span className="font-bold text-rose-800">
+              共用電腦教室清理：重設目前探員的本機紀錄與成就
+            </span>
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playSfx('click');
+                  setConfirmReset(true);
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-rose-700 font-extrabold cursor-pointer whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                重設本機進度
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 font-bold cursor-pointer"
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playSfx('confirm');
+                    onResetLocalProgress();
+                    setConfirmReset(false);
+                    setSyncMsg('✓ 已清空目前探員的本機測試進度！');
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
+                >
+                  確定清空
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {syncMsg && (
           <div className="text-xs text-emerald-700 font-bold flex items-center gap-1.5">

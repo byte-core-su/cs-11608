@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Award,
   Star,
   Lock,
   Play,
@@ -40,6 +41,7 @@ interface MissionHubProps {
   onSelectMission: (mission: MissionDefinition) => void;
   onOpenSettings: () => void;
   onOpenHandbook: (tab?: string) => void;
+  onOpenReport: () => void;
   onToggleFreePlay: () => void;
   onChangeAvatar: (avatarId: PlayerAvatarId) => void;
   onOpenTrophyCodex: (tab?: 'achievements' | 'codex') => void;
@@ -69,6 +71,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   onSelectMission,
   onOpenSettings,
   onOpenHandbook,
+  onOpenReport,
   onToggleFreePlay,
   onChangeAvatar,
   onOpenTrophyCodex,
@@ -378,12 +381,26 @@ export const MissionHub: React.FC<MissionHubProps> = ({
             type="button"
             onClick={() => {
               soundEngine.playSfx('open');
+              onOpenReport();
+            }}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-800 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap"
+            title="開啟學習戰報、匯出 Excel CSV 與結業證書 PNG"
+          >
+            <Award className="w-3.5 h-3.5 text-emerald-600" />
+            戰報證書
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSfx('open');
               onOpenTrophyCodex('achievements');
             }}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap"
+            title="開啟榮譽成就牆與學園角色圖鑑"
           >
             <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            成就＆圖鑑 ({unlockedAchievementCount}/{totalAchievementCount})
+            成就 ({unlockedAchievementCount}/{totalAchievementCount})
           </button>
 
           <button
@@ -393,9 +410,10 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               onOpenHandbook('ethics');
             }}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
+            title="開啟課本重點與法規程式手冊"
           >
             <BookOpen className="w-3.5 h-3.5 text-blue-600" />
-            重點手冊
+            手冊
           </button>
 
           <button

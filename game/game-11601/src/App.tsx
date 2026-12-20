@@ -16,6 +16,7 @@ import {
   saveUnlockedAchievementIds,
 } from './data/achievements';
 import {
+  clearLocalStudentData,
   getDemoConfig,
   getLocalRecords,
   getSavedProfile,
@@ -29,6 +30,7 @@ import { MissionCompletionStats, MissionRunner } from './components/MissionRunne
 import { TeacherSettingsModal } from './components/TeacherSettingsModal';
 import { LawHandbookDrawer } from './components/LawHandbookDrawer';
 import { TrophyCodexModal } from './components/TrophyCodexModal';
+import { ReportExportModal } from './components/ReportExportModal';
 import { AchievementToast } from './components/AchievementToast';
 import { soundEngine } from './utils/sound';
 
@@ -54,6 +56,7 @@ export const App: React.FC = () => {
   const [handbookTab, setHandbookTab] = useState<string>('ethics');
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexTab, setCodexTab] = useState<'achievements' | 'codex'>('achievements');
+  const [reportOpen, setReportOpen] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(() => soundEngine.isBgmEnabled());
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() =>
@@ -204,6 +207,14 @@ export const App: React.FC = () => {
     setCodexOpen(true);
   };
 
+  const handleResetLocalProgress = () => {
+    clearLocalStudentData(profile);
+    recordsRef.current = {};
+    setRecords({});
+    setUnlockedAchievements([]);
+    setToastQueue([]);
+  };
+
   const getNextAvailableMission = (current: MissionDefinition): MissionDefinition | null => {
     if (current.type === 'MAIN') {
       const num = parseInt(current.id.replace('M', ''), 10);
@@ -250,6 +261,7 @@ export const App: React.FC = () => {
           onGoNextMission={(m) => setActiveMission(m)}
           onMissionFinished={handleMissionFinished}
           onOpenHandbook={handleOpenHandbook}
+          onOpenReport={() => setReportOpen(true)}
           muted={muted}
           onToggleMute={handleToggleMute}
           bgmEnabled={bgmEnabled}
@@ -265,6 +277,7 @@ export const App: React.FC = () => {
           onSelectMission={(m) => setActiveMission(m)}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenHandbook={handleOpenHandbook}
+          onOpenReport={() => setReportOpen(true)}
           onToggleFreePlay={handleToggleFreePlay}
           onChangeAvatar={handleChangeAvatar}
           onOpenTrophyCodex={handleOpenTrophyCodex}
@@ -283,6 +296,7 @@ export const App: React.FC = () => {
         onClose={() => setSettingsOpen(false)}
         config={config}
         onUpdateConfig={(nextCfg) => setConfig(nextCfg)}
+        onResetLocalProgress={profile ? handleResetLocalProgress : undefined}
       />
 
       <LawHandbookDrawer
@@ -297,6 +311,17 @@ export const App: React.FC = () => {
         unlockedAchievementIds={unlockedAchievements}
         initialTab={codexTab}
       />
+
+      {profile && (
+        <ReportExportModal
+          isOpen={reportOpen}
+          onClose={() => setReportOpen(false)}
+          profile={profile}
+          missions={ALL_MISSIONS}
+          records={records}
+          unlockedAchievementIds={unlockedAchievements}
+        />
+      )}
 
       <AchievementToast
         achievement={toastQueue[0] || null}

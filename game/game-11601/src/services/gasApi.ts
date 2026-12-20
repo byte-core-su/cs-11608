@@ -86,6 +86,19 @@ export function saveLocalRecords(
   }
 }
 
+export function clearLocalStudentData(profile: StudentProfile | null): void {
+  try {
+    if (profile) {
+      localStorage.removeItem(getStudentStorageKey(profile));
+      localStorage.removeItem(`cb11601_ach_${profile.classId}_${profile.seatNo}`);
+    }
+    localStorage.removeItem('cb11601_meta_stats_v1');
+    localStorage.removeItem(STORAGE_KEYS.PENDING_QUEUE);
+  } catch {
+    // ignore
+  }
+}
+
 export function getDemoConfig(): TeacherConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.DEMO_CONFIG);

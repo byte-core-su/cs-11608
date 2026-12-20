@@ -20,14 +20,21 @@ export const MISSIONS_L02B: MissionDefinition[] = [
         speakerName: '林嵐 總指揮官',
         speakerTitle: '資安特勤局局長',
         expression: 'confident',
-        text: '歡迎進入 2-2《角色變數篇》！在七年級我們學過所有角色共用的「全域變數」；但如果畫面上有多個相似角色要各自記錄自己的次數或血量，就必須改用「角色變數」！',
+        text: '清單特訓順利過關！現在進入 2-2《角色變數篇》，準備打造後續「戰車大戰」與「分身軍團」最核心的獨立記憶系統！',
+      },
+      {
+        speakerId: 'xiaobo',
+        speakerName: '小博',
+        speakerTitle: '社團遊戲開發員',
+        expression: 'nervous',
+        text: '奇怪了……我放了小貓、Dog2 和 Bat 三個角色想各自算「被點幾下」，結果點小貓變 1、點蝙蝠變 2、點小狗居然變 3，全都混在一起了！',
       },
       {
         speakerId: 'admin_chen',
         speakerName: '陳老師',
         speakerTitle: '特勤程式教官',
         expression: 'happy',
-        text: '在課本 p.177 中，小貓、Dog2 與 Bat 共用全域變數「被點幾下」，各點一下居然依序說出 1、2、3！快到實驗室切換為「僅適用當前角色」修復它！',
+        text: '這就是「全域變數（適用於所有角色）」與「角色變數（僅適用當前角色）」的關鍵差別！快到實驗室切換變數範圍，讓每隻小貓擁有專屬獨立計數器！',
       },
     ],
     steps: [

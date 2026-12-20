@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
+  Award,
   Clock,
   Star,
   BookOpen,
@@ -72,6 +73,7 @@ interface MissionRunnerProps {
   onGoNextMission?: (mission: MissionDefinition) => void;
   onMissionFinished: (stats: MissionCompletionStats) => void;
   onOpenHandbook: (tab?: string) => void;
+  onOpenReport?: () => void;
   muted: boolean;
   onToggleMute: () => void;
   bgmEnabled: boolean;
@@ -90,6 +92,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   onGoNextMission,
   onMissionFinished,
   onOpenHandbook,
+  onOpenReport,
   muted,
   onToggleMute,
   bgmEnabled,
@@ -795,19 +798,35 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               </button>
             </div>
 
-            {nextMission && onGoNextMission && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playObjectionSting();
-                  onGoNextMission(nextMission);
-                }}
-                className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
-              >
-                下一關：{nextMission.id}《{nextMission.title}》
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onOpenReport && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playSfx('open');
+                    onOpenReport();
+                  }}
+                  className="flex items-center gap-1.5 px-5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-800 font-black text-sm cursor-pointer transition"
+                >
+                  <Award className="w-4 h-4 text-emerald-600" />
+                  學習戰報／下載證書
+                </button>
+              )}
+
+              {nextMission && onGoNextMission && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playObjectionSting();
+                    onGoNextMission(nextMission);
+                  }}
+                  className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
+                >
+                  下一關：{nextMission.id}《{nextMission.title}》
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

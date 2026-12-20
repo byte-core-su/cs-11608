@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AchievementModal } from './components/AchievementModal';
 import { CampusRpgCanvas } from './components/CampusRpgCanvas';
 import { DetectiveNotebookModal } from './components/DetectiveNotebookModal';
 import { LoginScreen } from './components/LoginScreen';
@@ -21,6 +22,11 @@ import {
   StudentSession,
   TeacherConfig,
 } from './types/game';
+import {
+  ACHIEVEMENTS,
+  getDetectiveRank,
+  getUnlockedAchievementIds,
+} from './utils/achievements';
 import { getMissionStatus } from './utils/missionUnlock';
 import { getPixelAvatarUrl } from './utils/pixelAvatar';
 import { soundFX } from './utils/soundManager';
@@ -29,6 +35,7 @@ import {
   BookOpenCheck,
   LogOut,
   Menu,
+  Music,
   RefreshCw,
   Settings,
   Trophy,
@@ -58,9 +65,12 @@ export const App: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [unlockedToast, setUnlockedToast] = useState<{ title: string; desc: string } | null>(null);
   const [pendingCount, setPendingCount] = useState(() => getPendingQueue().length);
   const [syncingPending, setSyncingPending] = useState(false);
   const [muted, setMuted] = useState(() => soundFX.isMuted());
+  const [bgmOn, setBgmOn] = useState(() => soundFX.isBgmEnabled());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -76,6 +86,8 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         if (activeMission) {
           setActiveMission(null);
+        } else if (achievementsOpen) {
+          setAchievementsOpen(false);
         } else if (notebookOpen) {
           setNotebookOpen(false);
         } else if (settingsOpen) {
@@ -103,12 +115,16 @@ export const App: React.FC = () => {
         e.preventDefault();
         soundFX.play('click');
         setNotebookOpen((o) => !o);
+      } else if (k === 'a') {
+        e.preventDefault();
+        soundFX.play('click');
+        setAchievementsOpen((o) => !o);
       }
     };
 
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen]);
+  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen, achievementsOpen]);
 
   const handleManualFlushPending = async () => {
     if (syncingPending) return;
@@ -232,6 +248,7 @@ export const App: React.FC = () => {
     if (!session) {
       return { syncedToCloud: false, message: '未登入狀態' };
     }
+    const prevUnlocked = new Set(getUnlockedAchievementIds(records));
     const res = await submitMissionScore({
       session,
       missionId: mission.id,
@@ -243,6 +260,21 @@ export const App: React.FC = () => {
     });
     setRecords(res.updatedRecords);
     setPendingCount(getPendingQueue().length);
+
+    // Detect newly unlocked Steam-style achievements & fire celebration banner!
+    const nextUnlocked = getUnlockedAchievementIds(res.updatedRecords);
+    const newlyEarnedId = nextUnlocked.find((id) => !prevUnlocked.has(id));
+    if (newlyEarnedId) {
+      const def = ACHIEVEMENTS.find((a) => a.id === newlyEarnedId);
+      if (def) {
+        soundFX.playBadgeUnlock();
+        setUnlockedToast({ title: def.title, desc: def.desc });
+        window.setTimeout(() => {
+          setUnlockedToast((cur) => (cur?.title === def.title ? null : cur));
+        }, 4200);
+      }
+    }
+
     return {
       syncedToCloud: res.syncedToCloud,
       message: res.message,
@@ -278,10 +310,14 @@ export const App: React.FC = () => {
             mainDone.reduce((sum, m) => sum + (records[m.id]?.score || 0), 0) / mainDone.length
           )
         : 0;
+    const rank = getDetectiveRank(records);
+    const unlockedAchievements = getUnlockedAchievementIds(records).length;
     return {
       mainDoneCount: mainDone.length,
       sideDoneCount: sideDone.length,
       mainAvg,
+      rank,
+      unlockedAchievements,
     };
   }, [records]);
 
@@ -323,8 +359,13 @@ export const App: React.FC = () => {
                 11602 下學期
               </span>
             </div>
-            <div className="text-[11px] text-[#f5dec0] truncate">
-              {session.classId} 班 {session.seatNo} 號・<strong>{session.studentName}</strong>
+            <div className="text-[11px] text-[#f5dec0] truncate flex items-center gap-1.5">
+              <span>
+                {session.classId} 班 {session.seatNo} 號・<strong>{session.studentName}</strong>
+              </span>
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-[#3c210f]/80 border border-[#d9a066]/60 text-[10px] font-black text-[#fde68a]">
+                Lv.{stats.rank.level} {stats.rank.title}
+              </span>
             </div>
           </div>
         </div>
@@ -372,11 +413,43 @@ export const App: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => setBgmOn(soundFX.toggleBgm())}
+            className={`px-2 py-1.5 rounded-lg border text-xs font-extrabold flex items-center gap-1 cursor-pointer transition ${
+              bgmOn && !muted
+                ? 'bg-[#15803d] border-[#86efac] text-white'
+                : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
+            }`}
+            title={bgmOn ? '關閉 8-bit 校園背景音樂' : '開啟 8-bit 校園背景音樂（適合配戴耳機）'}
+          >
+            <Music className="w-3.5 h-3.5" />
+            <span className="hidden md:inline text-[11px]">{bgmOn && !muted ? 'BGM 開' : 'BGM'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setMuted(soundFX.toggleMute())}
             className="p-2 rounded-lg bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title={muted ? '開啟音效' : '靜音'}
           >
             {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-[#fde68a]" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.play('click');
+              setAchievementsOpen((o) => !o);
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition cursor-pointer shadow-xs ${
+              achievementsOpen
+                ? 'bg-[#581c87] text-[#fef3c7] border-[#e9d5ff]'
+                : 'bg-[#7c2d12] hover:bg-[#9a3412] text-[#fef3c7] border-[#fcd34d]/80'
+            }`}
+            title="開啟偵探勳章與階級陳列室 (快捷鍵 A)"
+          >
+            <Trophy className="w-3.5 h-3.5 text-[#fcd34d]" />
+            <span className="hidden sm:inline">勳章</span>
+            <span className="text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
           </button>
 
           <button
@@ -446,6 +519,7 @@ export const App: React.FC = () => {
               setActiveMission(null);
               setNotebookOpen(false);
               setHandbookOpen(false);
+              setAchievementsOpen(false);
             }}
             className="p-2 rounded-lg bg-[#472914] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
             title="登出切換學生"
@@ -463,7 +537,7 @@ export const App: React.FC = () => {
             playerTeleportTarget={teleportTarget}
             records={records}
             teacherConfig={teacherConfig}
-            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen}
+            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen || achievementsOpen}
             studentName={session.studentName}
             onChangeZone={(z, sx, sy) => handleSwitchZone(z, sx, sy)}
             onTriggerMission={(m) => setActiveMission(m)}
@@ -516,6 +590,32 @@ export const App: React.FC = () => {
         onClose={() => setNotebookOpen(false)}
         onJumpToMission={(m) => handleTeleportToMission(m, false)}
       />
+
+      {/* Detective Achievement & Rank Trophy Room Modal */}
+      <AchievementModal
+        isOpen={achievementsOpen}
+        studentName={session.studentName}
+        records={records}
+        onClose={() => setAchievementsOpen(false)}
+      />
+
+      {/* Steam-Style Golden Achievement Unlocked Banner */}
+      {unlockedToast && (
+        <div className="fixed top-16 left-1/2 z-[80] achievement-toast-in pointer-events-none">
+          <div className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#563219] via-[#78350f] to-[#563219] border-2 border-[#fcd34d] shadow-2xl flex items-center gap-3 text-[#fffbeb]">
+            <div className="w-9 h-9 rounded-xl bg-[#eab308] border-2 border-[#fef08a] flex items-center justify-center shrink-0">
+              <Trophy className="w-5 h-5 text-[#3c210f]" />
+            </div>
+            <div>
+              <div className="text-[10px] font-black text-[#fde047] tracking-wider uppercase">
+                🏆 解鎖偵探榮譽勳章！
+              </div>
+              <div className="text-xs sm:text-sm font-black">{unlockedToast.title}</div>
+              <div className="text-[11px] text-[#f5dec0]">{unlockedToast.desc}</div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Teacher Settings Modal */}
       <TeacherSettingsModal

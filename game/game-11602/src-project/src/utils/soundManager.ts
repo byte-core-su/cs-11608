@@ -1,3 +1,5 @@
+import { CampusZoneId } from '../types/game';
+
 type SoundKey =
   | 'click'
   | 'confirm'
@@ -9,6 +11,8 @@ type SoundKey =
   | 'cardShuffle'
   | 'bookOpen'
   | 'questOpen';
+
+export type StepMaterial = 'wood' | 'stone' | 'grass' | 'carpet';
 
 const SOUND_FILES: Record<SoundKey, string> = {
   click: './assets/kenney/audio/click_001.ogg',
@@ -23,8 +27,39 @@ const SOUND_FILES: Record<SoundKey, string> = {
   questOpen: './assets/kenney/audio/maximize_001.ogg',
 };
 
+// Gentle 8-bit / cozy chiptune melodies per zone (Hz, 0 = rest)
+const ZONE_BGM_MELODIES: Record<CampusZoneId, { tempoMs: number; notes: number[]; bass: number[] }> = {
+  admin_lab: {
+    tempoMs: 260,
+    notes: [523.25, 0, 587.33, 659.25, 783.99, 0, 659.25, 587.33, 523.25, 0, 440, 523.25, 587.33, 0, 659.25, 0],
+    bass: [261.63, 0, 261.63, 0, 196.0, 0, 196.0, 0, 220.0, 0, 220.0, 0, 196.0, 0, 246.94, 0],
+  },
+  library_counseling: {
+    tempoMs: 320,
+    notes: [440, 0, 523.25, 0, 659.25, 587.33, 523.25, 0, 392, 0, 440, 523.25, 493.88, 0, 440, 0],
+    bass: [174.61, 0, 0, 0, 220.0, 0, 0, 0, 196.0, 0, 0, 0, 164.81, 0, 0, 0],
+  },
+  boardgame_arena: {
+    tempoMs: 220,
+    notes: [587.33, 659.25, 783.99, 0, 880, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 783.99, 880, 0, 783.99, 0],
+    bass: [293.66, 0, 220.0, 0, 293.66, 0, 220.0, 0, 261.63, 0, 196.0, 0, 293.66, 0, 220.0, 0],
+  },
+  principal_tower: {
+    tempoMs: 210,
+    notes: [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 659.25, 440, 523.25, 659.25, 783.99, 880, 0, 987.77, 880],
+    bass: [146.83, 146.83, 220.0, 0, 130.81, 130.81, 196.0, 0, 146.83, 146.83, 220.0, 0, 164.81, 0, 220.0, 0],
+  },
+};
+
+const PENTATONIC_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
 class SoundManager {
   private muted = false;
+  private bgmEnabled = false;
+  private currentZone: CampusZoneId = 'admin_lab';
+  private bgmTimer: number | null = null;
+  private bgmStep = 0;
+
   private ctx: AudioContext | null = null;
   private bufferCache = new Map<SoundKey, AudioBuffer>();
   private loadingKeys = new Set<SoundKey>();
@@ -33,6 +68,8 @@ class SoundManager {
   constructor() {
     if (typeof window !== 'undefined') {
       this.muted = localStorage.getItem('ccd_11502_muted') === '1';
+      // Classroom-safe default: BGM stays OFF until player clicks the BGM toggle
+      this.bgmEnabled = localStorage.getItem('ccd_11502_bgm') === '1';
     }
   }
 
@@ -40,12 +77,79 @@ class SoundManager {
     return this.muted;
   }
 
+  public isBgmEnabled(): boolean {
+    return this.bgmEnabled;
+  }
+
   public toggleMute(): boolean {
     this.muted = !this.muted;
     if (typeof window !== 'undefined') {
       localStorage.setItem('ccd_11502_muted', this.muted ? '1' : '0');
     }
+    if (this.muted) {
+      this.stopBgmLoop();
+    } else if (this.bgmEnabled) {
+      this.startBgmLoop();
+    }
     return this.muted;
+  }
+
+  public toggleBgm(): boolean {
+    this.bgmEnabled = !this.bgmEnabled;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ccd_11502_bgm', this.bgmEnabled ? '1' : '0');
+    }
+    if (this.bgmEnabled && !this.muted) {
+      this.ensureContext();
+      this.startBgmLoop();
+    } else {
+      this.stopBgmLoop();
+    }
+    return this.bgmEnabled;
+  }
+
+  public setBgmZone(zone: CampusZoneId): void {
+    if (this.currentZone === zone) return;
+    this.currentZone = zone;
+    this.bgmStep = 0;
+    if (this.bgmEnabled && !this.muted) {
+      this.stopBgmLoop();
+      this.startBgmLoop();
+    }
+  }
+
+  private startBgmLoop(): void {
+    if (typeof window === 'undefined' || this.bgmTimer !== null) return;
+    const theme = ZONE_BGM_MELODIES[this.currentZone];
+    const tick = () => {
+      if (!this.bgmEnabled || this.muted) {
+        this.stopBgmLoop();
+        return;
+      }
+      const ctx = this.ensureContext();
+      if (ctx && ctx.state === 'running') {
+        const curTheme = ZONE_BGM_MELODIES[this.currentZone];
+        const idx = this.bgmStep % curTheme.notes.length;
+        const lead = curTheme.notes[idx];
+        const bass = curTheme.bass[idx];
+        const now = ctx.currentTime;
+        if (lead > 0) {
+          this.playSynthTone(ctx, lead, now, 0.19, 'triangle', 0.045);
+        }
+        if (bass > 0) {
+          this.playSynthTone(ctx, bass, now, 0.24, 'sine', 0.038);
+        }
+        this.bgmStep += 1;
+      }
+    };
+    this.bgmTimer = window.setInterval(tick, theme.tempoMs);
+  }
+
+  private stopBgmLoop(): void {
+    if (this.bgmTimer !== null) {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
   }
 
   private ensureContext(): AudioContext | null {
@@ -65,14 +169,145 @@ class SoundManager {
     return this.ctx;
   }
 
-  private playBuffer(ctx: AudioContext, buf: AudioBuffer, volume: number): void {
+  private playSynthTone(
+    ctx: AudioContext,
+    freq: number,
+    startTime: number,
+    duration: number,
+    type: OscillatorType,
+    peakGain: number
+  ): void {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peakGain), startTime + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  private playBuffer(
+    ctx: AudioContext,
+    buf: AudioBuffer,
+    volume: number,
+    playbackRate = 1.0,
+    lowpassHz?: number
+  ): void {
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    src.playbackRate.value = playbackRate;
     const gain = ctx.createGain();
     gain.gain.value = Math.min(1, Math.max(0, volume));
-    src.connect(gain);
+
+    if (lowpassHz) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = lowpassHz;
+      src.connect(filter);
+      filter.connect(gain);
+    } else {
+      src.connect(gain);
+    }
     gain.connect(ctx.destination);
     src.start(0);
+  }
+
+  /** 依地板材質微調音色與音高的擬真腳步聲（木板／石磚／草地／地毯） */
+  public playStep(material: StepMaterial = 'stone'): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const now = performance.now();
+    if (now - this.lastStepAt < 205) return;
+    this.lastStepAt = now;
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const jitter = (Math.random() - 0.5) * 0.08;
+    const profile: Record<StepMaterial, { rate: number; vol: number; lp?: number }> = {
+      stone: { rate: 1.08 + jitter, vol: 0.2 },
+      wood: { rate: 0.88 + jitter, vol: 0.22, lp: 1800 },
+      grass: { rate: 1.24 + jitter, vol: 0.14, lp: 1200 },
+      carpet: { rate: 0.78 + jitter, vol: 0.13, lp: 900 },
+    };
+    const p = profile[material];
+
+    const cached = this.bufferCache.get('step');
+    if (cached) {
+      this.playBuffer(ctx, cached, p.vol, p.rate, p.lp);
+      return;
+    }
+    this.play('step', p.vol);
+  }
+
+  /** 《Balatro》風連擊 Combo 遞增音階音效 */
+  public playCombo(comboCount: number): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const idx = Math.min(PENTATONIC_SCALE.length - 1, Math.max(0, comboCount - 1));
+    const freq = PENTATONIC_SCALE[idx];
+    const now = ctx.currentTime;
+    this.playSynthTone(ctx, freq, now, 0.18, 'triangle', 0.16);
+    this.playSynthTone(ctx, freq * 1.5, now + 0.04, 0.22, 'sine', 0.11);
+  }
+
+  /** 《Papers, Please》實體油墨印章重擊音效 */
+  public playStamp(): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(175, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+    this.playSynthTone(ctx, 520, now + 0.02, 0.07, 'square', 0.05);
+  }
+
+  /** 《逆轉裁判》風破綻識破／異議成立衝擊和弦 */
+  public playObjection(): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [293.66, 440, 587.33, 880].forEach((f, i) => {
+      this.playSynthTone(ctx, f, now + i * 0.025, 0.34, i % 2 === 0 ? 'sawtooth' : 'triangle', 0.09);
+    });
+  }
+
+  /** 《Pokémon / OMORI》風 Boss 戰開戰號角 */
+  public playBossIntro(): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const seq = [329.63, 392.0, 440.0, 587.33, 659.25];
+    seq.forEach((f, i) => {
+      this.playSynthTone(ctx, f, now + i * 0.08, 0.22, 'sawtooth', 0.08);
+    });
+  }
+
+  /** 《Stardew Valley》風成就勳章解鎖清脆琶音 */
+  public playBadgeUnlock(): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      this.playSynthTone(ctx, f, now + i * 0.085, 0.3, 'triangle', 0.14);
+    });
   }
 
   public play(key: SoundKey, volume = 0.45): void {

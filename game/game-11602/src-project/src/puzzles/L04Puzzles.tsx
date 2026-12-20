@@ -465,6 +465,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   fill="rgba(253,230,138,0.22)"
                   stroke="#fde68a"
                   strokeWidth="3.5"
+                  className="chalk-draw-anim"
                 />
                 <rect
                   x="155"
@@ -474,6 +475,8 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   fill="rgba(244,114,182,0.18)"
                   stroke="#f472b6"
                   strokeWidth="3.5"
+                  className="chalk-draw-anim"
+                  style={{ animationDelay: '0.28s' }}
                 />
               </>
             )}
@@ -676,7 +679,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             ))}
             {previewSquares.map((x, idx) => (
               <rect
-                key={`sq-${idx}`}
+                key={`sq-${idx}-${subSide}-${previewSquares.length}`}
                 x={x}
                 y={55}
                 width={subSide * 0.7}
@@ -684,6 +687,8 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 fill="rgba(253,230,138,0.25)"
                 stroke="#fde68a"
                 strokeWidth="2.5"
+                className="chalk-draw-anim"
+                style={{ animationDelay: `${idx * 120}ms` }}
               />
             ))}
           </svg>
@@ -1101,7 +1106,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             {moveInside === 'paramSide' &&
               args.map((s, idx) => (
                 <rect
-                  key={`draw-${idx}`}
+                  key={`draw-${idx}-${s}`}
                   x={30}
                   y={15}
                   width={s * 0.8}
@@ -1109,6 +1114,8 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   fill="none"
                   stroke="#fde68a"
                   strokeWidth="2.5"
+                  className="chalk-draw-anim"
+                  style={{ animationDelay: `${idx * 150}ms` }}
                 />
               ))}
           </svg>

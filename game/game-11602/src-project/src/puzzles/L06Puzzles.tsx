@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { soundFX } from '../utils/soundManager';
 import { MissionPuzzleProps, PuzzleCompletionPayload } from './L04Puzzles';
 import { TaiwanRailRouteVisual, TruthCoreBossVisual } from '../components/PuzzleIllustrations';
+import { ComboMeterBadge, DramaticSlashBanner } from '../components/GameFeelFX';
 import { CheckCircle2, Cpu, Play, Radar, RotateCcw, Smartphone, Sparkles } from 'lucide-react';
 
 function useAlgoTracker() {
@@ -51,8 +52,8 @@ const PlayingCardView: React.FC<{
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`relative group flex flex-col items-center transition transform ${
-        onClick ? 'hover:-translate-y-1.5 cursor-pointer active:scale-95' : 'cursor-default'
+      className={`balatro-card group flex flex-col items-center ${
+        onClick ? 'cursor-pointer' : 'cursor-default'
       }`}
     >
       <div
@@ -271,10 +272,12 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [rawList, setRawList] = useState<number[]>([8, 5, 10, 1, 7]);
   const [sortedList, setSortedList] = useState<number[]>([]);
   const [history, setHistory] = useState<string[]>([]);
+  const [combo, setCombo] = useState(0);
 
   const handlePickCard = (val: number, idx: number) => {
     const minVal = Math.min(...rawList);
     if (val !== minVal) {
+      setCombo(0);
       fail(
         '選擇排序法挑最小值',
         `選擇排序法每回合必須從「原始資料」中挑出【最小】的牌！目前原始資料 [${rawList.join(', ')}] 中最小的是 ${minVal}，不是 ${val} 喔！（課本 p.188）`
@@ -282,7 +285,10 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
 
+    const nextCombo = combo + 1;
+    setCombo(nextCombo);
     soundFX.play('cardPlace');
+    if (nextCombo >= 2) soundFX.playCombo(nextCombo);
     const nextRaw = rawList.filter((_, i) => i !== idx);
     const nextSorted = [...sortedList, val];
     const roundNo = nextSorted.length;
@@ -308,6 +314,7 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     setRawList([8, 5, 10, 1, 7]);
     setSortedList([]);
     setHistory([]);
+    setCombo(0);
     setFeedback(null);
   };
 
@@ -315,17 +322,20 @@ const M14Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="flex items-center justify-between bg-[#fffaf0] px-3 py-2 rounded-lg border border-amber-500/30">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#fffaf0] px-3 py-2 rounded-lg border border-amber-500/30">
         <span className="font-extrabold text-[#92400e]">
           🃏 雙清單【選擇排序法】操作台（目前進度：第 {Math.min(5, sortedList.length + 1)} / 5 回合）
         </span>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[#5c3d24] hover:text-[#2c1810] px-2 py-0.5 rounded bg-[#efe0c2] cursor-pointer"
-        >
-          <RotateCcw className="w-3 h-3" /> 重新洗牌
-        </button>
+        <div className="flex items-center gap-2">
+          <ComboMeterBadge combo={combo} />
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1 text-[#5c3d24] hover:text-[#2c1810] px-2 py-0.5 rounded bg-[#efe0c2] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" /> 重新洗牌
+          </button>
+        </div>
       </div>
 
       {feedback && (
@@ -411,6 +421,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [rawList, setRawList] = useState<number[]>([8, 5, 10, 1, 7]);
   const [sortedList, setSortedList] = useState<number[]>([]);
   const [history, setHistory] = useState<string[]>([]);
+  const [combo, setCombo] = useState(0);
 
   const currentFirstCard = rawList.length > 0 ? rawList[0] : null;
 
@@ -422,6 +433,7 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     if (expectedSlot === -1) expectedSlot = sortedList.length;
 
     if (slotIdx !== expectedSlot) {
+      setCombo(0);
       fail(
         '插入排序法插入位置',
         `手上的牌是「${currentFirstCard}」！在已排序資料 [${sortedList.join(', ')}] 由前往後比對，應插在${
@@ -433,7 +445,10 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
 
+    const nextCombo = combo + 1;
+    setCombo(nextCombo);
     soundFX.play('cardSlide');
+    if (nextCombo >= 2) soundFX.playCombo(nextCombo);
     const nextRaw = rawList.slice(1);
     const nextSorted = [
       ...sortedList.slice(0, slotIdx),
@@ -462,11 +477,14 @@ const M15Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="space-y-3.5 text-xs">
-      <div className="p-2.5 rounded-lg bg-[#fffaf0] border border-amber-500/30 flex items-center justify-between">
+      <div className="p-2.5 rounded-lg bg-[#fffaf0] border border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
         <span className="font-extrabold text-[#92400e]">
           🃏 雙清單【插入排序法】：每回合固定取出「原始資料第 1 項」，點擊右側正確的【➕插入點】！
         </span>
-        <span className="text-[#7c2d12] font-mono">回合 {Math.min(5, sortedList.length + 1)}/5</span>
+        <div className="flex items-center gap-2">
+          <ComboMeterBadge combo={combo} />
+          <span className="text-[#7c2d12] font-mono">回合 {Math.min(5, sortedList.length + 1)}/5</span>
+        </div>
       </div>
 
       {feedback && (
@@ -847,6 +865,8 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [round, setRound] = useState(1);
   const [logs, setLogs] = useState<string[]>([]);
   const [found, setFound] = useState(false);
+  const [combo, setCombo] = useState(0);
+  const [showLockSlash, setShowLockSlash] = useState(false);
 
   const target = 67;
 
@@ -859,6 +879,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
     const expectedMid = Math.floor((low + high) / 2);
     if (idx1Based !== expectedMid) {
+      setCombo(0);
       fail(
         '1-based 二分位置無條件捨去計算',
         `計算有誤！目前範圍 [${low}, ${high}]，二分位置 = (${low} + ${high}) ÷ 2 = ${(
@@ -869,9 +890,12 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
 
+    const nextCombo = combo + 1;
+    setCombo(nextCombo);
     const val = TEXTBOOK_13[idx1Based - 1];
     if (val === target) {
-      soundFX.play('confirm');
+      soundFX.playObjection();
+      setShowLockSlash(true);
       setLogs((l) => [
         ...l,
         `第 ${round} 回合：範圍 [${low}..${high}] ➔ 二分位置 ${idx1Based}（數值 ${val} ＝ 67），精準鎖定目標！`,
@@ -879,7 +903,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       setFound(true);
       ok('🎯 4 回合折半雷達鎖定成功！13 筆資料只比對 4 次就找到位置 9 的數字 67！');
     } else if (val < target) {
-      soundFX.play('click');
+      soundFX.playCombo(nextCombo);
       const nextLow = idx1Based + 1;
       setLogs((l) => [
         ...l,
@@ -889,7 +913,7 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       setRound((r) => r + 1);
       ok(`位置 ${idx1Based} 的值是 ${val}（小於 67），已自動將範圍縮減為右半部 [${nextLow} ～ ${high}]！請點擊下一回合的二分位置！`);
     } else {
-      soundFX.play('click');
+      soundFX.playCombo(nextCombo);
       const nextHigh = idx1Based - 1;
       setLogs((l) => [
         ...l,
@@ -902,7 +926,15 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   };
 
   return (
-    <div className="space-y-3.5 text-xs">
+    <div className={`space-y-3.5 text-xs ${showLockSlash ? 'screen-shake' : ''}`}>
+      {showLockSlash && (
+        <DramaticSlashBanner
+          title="🎯 目標鎖定 67！"
+          subtitle="折半雷達 4 次比對精準命中位置 #9！"
+          tone="emerald"
+          onDone={() => setShowLockSlash(false)}
+        />
+      )}
       <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#b88b58] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <label className="inline-flex items-center gap-2 font-extrabold text-[#92400e] cursor-pointer">
           <input
@@ -916,8 +948,9 @@ const M18Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           />
           <span>① 勾選前提：確認數列已完成「由小到大排序」</span>
         </label>
-        <div className="font-mono text-[#7c2d12] font-bold">
-          搜尋目標：【67】｜ 目前搜尋範圍：位置 [{low} ～ {high}]
+        <div className="flex items-center gap-2 font-mono text-[#7c2d12] font-bold">
+          <ComboMeterBadge combo={combo} />
+          <span>目標【67】｜範圍 [{low} ～ {high}]</span>
         </div>
       </div>
 
@@ -1145,6 +1178,11 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
   const [w3SortType, setW3SortType] = useState('');
   const [w3BinMid, setW3BinMid] = useState('');
   const [victory, setVictory] = useState(false);
+  const [bossSlash, setBossSlash] = useState<{
+    title: string;
+    subtitle: string;
+    tone: 'gold' | 'emerald' | 'crimson' | 'violet';
+  } | null>(null);
 
   const checkWave1 = () => {
     if (w1Param !== 'paramSub' || w1Bool !== 'boolean') {
@@ -1154,6 +1192,12 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       );
       return;
     }
+    soundFX.playObjection();
+    setBossSlash({
+      title: '⚡ 第一道防線啟動！',
+      subtitle: 'L04 模組化參數護盾展開，迎戰資訊混沌！',
+      tone: 'violet',
+    });
     ok('🛡️ 第一道防線（L04 模組化防禦罩）啟動成功！迎戰第二波資訊混沌攻擊！');
     setWave(2);
   };
@@ -1166,6 +1210,12 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       );
       return;
     }
+    soundFX.playObjection();
+    setBossSlash({
+      title: '🛡️ 第二道防線啟動！',
+      subtitle: 'L05 媒體識讀與 1953 護盾抵擋全數攻擊！',
+      tone: 'emerald',
+    });
     ok('🛡️ 第二道防線（L05 媒體識讀與法規護盾）啟動成功！進入最終演算法核心鎖定！');
     setWave(3);
   };
@@ -1178,12 +1228,26 @@ const M20BossPuzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void
       );
       return;
     }
+    soundFX.playObjection();
+    setBossSlash({
+      title: '🏆 真相核心全面淨化！',
+      subtitle: '11602 首席校園數位偵探・三道演算法防線全數貫通！',
+      tone: 'gold',
+    });
     setVictory(true);
     ok('🏆 三道防線全數貫通！混沌病毒已徹底清除，恭喜榮獲 11602《首席校園數位偵探》最高榮譽！');
   };
 
   return (
-    <div className="space-y-3.5 text-xs">
+    <div className={`space-y-3.5 text-xs ${bossSlash ? 'screen-shake' : ''}`}>
+      {bossSlash && (
+        <DramaticSlashBanner
+          title={bossSlash.title}
+          subtitle={bossSlash.subtitle}
+          tone={bossSlash.tone}
+          onDone={() => setBossSlash(null)}
+        />
+      )}
       {/* Truth Core 3-Shield Boss Visual Arena */}
       <TruthCoreBossVisual wave={wave} victory={victory} />
 

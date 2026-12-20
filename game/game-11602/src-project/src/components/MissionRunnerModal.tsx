@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { MissionMeta } from '../types/game';
 import { getPixelAvatarUrl } from '../utils/pixelAvatar';
 import { soundFX } from '../utils/soundManager';
+import { BossEncounterSplash, InkStampOverlay } from './GameFeelFX';
 import type { PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
 import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Loader2, Sparkles, X } from 'lucide-react';
 
@@ -36,6 +37,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   onGoNextMission,
 }) => {
   const [phase, setPhase] = useState<'DIALOGUE' | 'PUZZLE' | 'DEBRIEF'>('DIALOGUE');
+  const [showBossIntro, setShowBossIntro] = useState(false);
   const [dlgIdx, setDlgIdx] = useState(0);
   const [typedLen, setTypedLen] = useState(0);
   const [finalResult, setFinalResult] = useState<{
@@ -51,6 +53,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   useEffect(() => {
     if (mission) {
       setPhase('DIALOGUE');
+      setShowBossIntro(false);
       setDlgIdx(0);
       setTypedLen(0);
       setFinalResult(null);
@@ -79,6 +82,16 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     return () => window.clearInterval(interval);
   }, [phase, dlgIdx, currentLine]);
 
+  const enterPuzzlePhase = () => {
+    if (mission?.id === 'M20') {
+      soundFX.playBossIntro();
+      setShowBossIntro(true);
+    } else {
+      soundFX.play('bookOpen');
+    }
+    setPhase('PUZZLE');
+  };
+
   const advanceDialogue = () => {
     if (!mission || !currentLine) return;
     if (typedLen < currentLine.text.length) {
@@ -90,8 +103,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     if (dlgIdx + 1 < mission.introDialogues.length) {
       setDlgIdx(dlgIdx + 1);
     } else {
-      soundFX.play('bookOpen');
-      setPhase('PUZZLE');
+      enterPuzzlePhase();
     }
   };
 
@@ -112,6 +124,15 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   }, [mission, phase]);
 
   if (!mission || !currentLine) return null;
+
+  // Dynamic dialogue mood expression badge (《OMORI / Pokémon》 style)
+  const dialogueMood = /危機|糟糕|霸凌|病毒|恐怖|假|觸法|警報/.test(currentLine.text)
+    ? { icon: '⚡', label: '警急', bg: 'bg-[#dc2626] text-white' }
+    : /恭喜|太棒|歡迎|厲害|成功|守護|微笑/.test(currentLine.text)
+    ? { icon: '✨', label: '振奮', bg: 'bg-[#16a34a] text-white' }
+    : /？|思考|比較|步驟|演算法|原理|副程式/.test(currentLine.text)
+    ? { icon: '💡', label: '推理', bg: 'bg-[#d97706] text-white' }
+    : { icon: '💬', label: '委託', bg: 'bg-[#6b3e26] text-[#fef3c7]' };
 
   const handlePuzzleComplete = async (payload: PuzzleCompletionPayload) => {
     const durationSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
@@ -238,21 +259,27 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    soundFX.play('bookOpen');
-                    setPhase('PUZZLE');
+                    enterPuzzlePhase();
                   }}
                   className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-[#efe0c2] hover:bg-[#e3cca1] border border-[#b88b58] text-[11px] font-extrabold text-[#5c381e] transition cursor-pointer"
                 >
                   ⏭ 跳過劇情
                 </button>
 
-                {/* NPC Pixel Portrait */}
-                <div className="shrink-0 flex flex-col items-center">
-                  <img
-                    src={getPixelAvatarUrl(currentLine.avatarSeed, 'f3e3c3')}
-                    alt={currentLine.speaker}
-                    className="w-24 h-24 rounded-xl border-3 border-[#6b3e26] bg-[#f3e3c3] pixelated shadow-md"
-                  />
+                {/* NPC Pixel Portrait with Expressive Mood Badge & Bounce Entrance */}
+                <div key={`${mission.id}-${dlgIdx}`} className="shrink-0 flex flex-col items-center relative portrait-pop">
+                  <div className="relative">
+                    <img
+                      src={getPixelAvatarUrl(currentLine.avatarSeed, 'f3e3c3')}
+                      alt={currentLine.speaker}
+                      className="w-24 h-24 rounded-xl border-3 border-[#6b3e26] bg-[#f3e3c3] pixelated shadow-md"
+                    />
+                    <span
+                      className={`absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-black shadow border border-[#fffbeb] ${dialogueMood.bg}`}
+                    >
+                      {dialogueMood.icon} {dialogueMood.label}
+                    </span>
+                  </div>
                   <div className="mt-2 flex gap-1">
                     {mission.introDialogues.map((_, i) => (
                       <span
@@ -359,13 +386,16 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                   </div>
                 </div>
 
-                <div className="px-3.5 py-2 rounded-xl bg-[#fffdf9] border-2 border-[#cfa977] text-xs flex items-center gap-2">
-                  <Cloud
-                    className={`w-4 h-4 ${
-                      finalResult.syncedToCloud ? 'text-[#16a34a]' : 'text-[#d97706]'
-                    }`}
-                  />
-                  <span className="text-[#3b2314] font-bold">{finalResult.syncMsg}</span>
+                <div className="flex flex-col items-end gap-2">
+                  <InkStampOverlay label="CASE CLOSED" sublabel="委託破案歸檔" color="emerald" />
+                  <div className="px-3.5 py-1.5 rounded-xl bg-[#fffdf9] border-2 border-[#cfa977] text-xs flex items-center gap-2">
+                    <Cloud
+                      className={`w-4 h-4 ${
+                        finalResult.syncedToCloud ? 'text-[#16a34a]' : 'text-[#d97706]'
+                      }`}
+                    />
+                    <span className="text-[#3b2314] font-bold">{finalResult.syncMsg}</span>
+                  </div>
                 </div>
               </div>
 
@@ -419,6 +449,9 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* M20 Final Boss Split-Screen Encounter Splash */}
+      {showBossIntro && <BossEncounterSplash onComplete={() => setShowBossIntro(false)} />}
     </div>
   );
 };

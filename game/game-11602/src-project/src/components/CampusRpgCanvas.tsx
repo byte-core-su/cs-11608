@@ -3,7 +3,7 @@ import { CAMPUS_MAPS, TileSpriteRef } from '../data/campusMaps';
 import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus } from '../utils/missionUnlock';
-import { soundFX } from '../utils/soundManager';
+import { soundFX, StepMaterial } from '../utils/soundManager';
 import { Compass, Gamepad2, Map as MapIcon, Sparkles, X } from 'lucide-react';
 
 interface CampusRpgCanvasProps {
@@ -217,6 +217,30 @@ function getMiniTileColor(tile: TileSpriteRef): string {
   return '#d6c29f';
 }
 
+function getTileStepMaterial(tile: TileSpriteRef | undefined): StepMaterial {
+  if (!tile) return 'stone';
+  if (tile.sheet === 'indoor') return 'carpet';
+  if (tile.row <= 2 && tile.col <= 7) return 'grass';
+  if (tile.col <= 7 && tile.row >= 3 && tile.row <= 5) return 'wood';
+  return 'stone';
+}
+
+function getNpcEmote(m: MissionMeta): string {
+  if (m.category === 'M20_BOSS') return '👑';
+  if (m.type === 'SIDE') return '✨';
+  if (m.category === 'L04_CODE') return '💡';
+  if (m.category === 'L05_SOCIAL') return '💬';
+  return '🃏';
+}
+
+interface DustPuff {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
 export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   zoneId,
   playerTeleportTarget,
@@ -281,6 +305,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const hoverTileRef = useRef<{ x: number; y: number } | null>(null);
   const tintedSpriteCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const particlesRef = useRef<AmbientParticle[]>(createZoneParticles(zoneId));
+  const dustPuffsRef = useRef<DustPuff[]>([]);
+  const dustCooldownRef = useRef<number>(0);
+  const irisProgressRef = useRef<number>(0);
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
@@ -288,8 +315,26 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches : false
   );
 
+  // Progression-based Campus Time-of-Day atmosphere
+  const timeOfDay = useMemo(() => {
+    const mainDone = MISSIONS.filter((m) => m.type === 'MAIN' && Boolean(records[m.id])).length;
+    if (zoneId === 'principal_tower' || mainDone >= 20) {
+      return { id: 'starlit' as const, badge: '🌌 星夜決戰', tint: 'rgba(30, 27, 75, 0.14)' };
+    }
+    if (mainDone >= 14) {
+      return { id: 'dusk' as const, badge: '🌇 黃昏夕照', tint: 'rgba(234, 88, 12, 0.08)' };
+    }
+    if (mainDone >= 7) {
+      return { id: 'afternoon' as const, badge: '🌤️ 午後暖陽', tint: 'rgba(251, 191, 36, 0.05)' };
+    }
+    return { id: 'morning' as const, badge: '☀️ 清晨校園', tint: '' };
+  }, [records, zoneId]);
+
   useEffect(() => {
     particlesRef.current = createZoneParticles(zoneId);
+    dustPuffsRef.current = [];
+    irisProgressRef.current = 0; // Trigger classic RPG circular iris-open transition
+    soundFX.setBgmZone(zoneId);
   }, [zoneId]);
 
   const imagesRef = useRef<{
@@ -484,7 +529,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
       lastTime = now;
       const p = playerRef.current;
 
@@ -536,7 +581,21 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           p.moving = moved;
           if (moved) {
             p.animTimer += dt * 9;
-            soundFX.play('step');
+            const gy = Math.max(0, Math.min(mapCfg.height - 1, Math.round(p.y)));
+            const gx = Math.max(0, Math.min(mapCfg.width - 1, Math.round(p.x)));
+            const mat = getTileStepMaterial(mapCfg.groundGrid[gy]?.[gx]);
+            soundFX.playStep(mat);
+            dustCooldownRef.current -= dt;
+            if (dustCooldownRef.current <= 0) {
+              dustCooldownRef.current = 0.14;
+              dustPuffsRef.current.push({
+                x: p.x * TILE_PX + TILE_PX / 2 + (Math.random() - 0.5) * 10,
+                y: p.y * TILE_PX + TILE_PX * 0.82,
+                life: 0.34,
+                maxLife: 0.34,
+                color: mat === 'grass' ? '#bbf7d0' : '#fef3c7',
+              });
+            }
           }
         } else if (p.path.length > 0) {
           const target = p.path[0];
@@ -575,7 +634,21 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             p.y += (dy / dist) * step;
             p.moving = true;
             p.animTimer += dt * 9;
-            soundFX.play('step');
+            const gy = Math.max(0, Math.min(mapCfg.height - 1, Math.round(p.y)));
+            const gx = Math.max(0, Math.min(mapCfg.width - 1, Math.round(p.x)));
+            const mat = getTileStepMaterial(mapCfg.groundGrid[gy]?.[gx]);
+            soundFX.playStep(mat);
+            dustCooldownRef.current -= dt;
+            if (dustCooldownRef.current <= 0) {
+              dustCooldownRef.current = 0.14;
+              dustPuffsRef.current.push({
+                x: p.x * TILE_PX + TILE_PX / 2 + (Math.random() - 0.5) * 10,
+                y: p.y * TILE_PX + TILE_PX * 0.82,
+                life: 0.34,
+                maxLife: 0.34,
+                color: mat === 'grass' ? '#bbf7d0' : '#fef3c7',
+              });
+            }
           }
         } else {
           p.moving = false;
@@ -813,11 +886,45 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             });
           }
 
+          // Render walking dust puffs behind feet
+          if (dustPuffsRef.current.length > 0) {
+            ctx.save();
+            const nextPuffs: DustPuff[] = [];
+            for (const puff of dustPuffsRef.current) {
+              puff.life -= dt;
+              if (puff.life <= 0) continue;
+              const ratio = puff.life / puff.maxLife;
+              ctx.globalAlpha = ratio * 0.65;
+              ctx.fillStyle = puff.color;
+              const r = 3 + (1 - ratio) * 4.5;
+              ctx.beginPath();
+              ctx.arc(puff.x, puff.y - (1 - ratio) * 6, r, 0, Math.PI * 2);
+              ctx.fill();
+              nextPuffs.push(puff);
+            }
+            dustPuffsRef.current = nextPuffs;
+            ctx.restore();
+          }
+
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
             const npcRow = getNpcBaseRow(m.npcSeed);
             const hueShift = getNpcHueShift(m.id, m.npcSeed);
             const idleFrame = Math.floor(now / 700 + m.orderIndex) % 2 === 0 ? 0 : 1;
+
+            // Living NPC: turn toward player when player approaches within 2.9 tiles!
+            let npcDir: Direction = 'down';
+            const distToPlayer = Math.hypot(p.x - m.mapX, p.y - m.mapY);
+            if (distToPlayer <= 2.9) {
+              const ndx = p.x - m.mapX;
+              const ndy = p.y - m.mapY;
+              if (Math.abs(ndx) > Math.abs(ndy)) {
+                npcDir = ndx < 0 ? 'left' : 'right';
+              } else {
+                npcDir = ndy < 0 ? 'up' : 'down';
+              }
+            }
+
             const aura = st.isCurrentRecommended
               ? `rgba(220, 38, 38, ${0.42 + 0.25 * Math.sin(now / 200)})`
               : m.type === 'SIDE' && st.unlocked && !st.completed
@@ -834,7 +941,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                   m.mapX,
                   m.mapY,
                   npcRow,
-                  'down',
+                  npcDir,
                   idleFrame === 0 ? 0 : 1,
                   aura,
                   hueShift
@@ -1019,6 +1126,27 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
             ctx.fillStyle = '#ffffff';
             ctx.fillText(badgeText, cx, cy - 3);
+
+            // Living NPC Periodic Pixel Emote Bubble on upper-right shoulder
+            if (st.unlocked && !st.completed) {
+              const cycle = ((now / 1000) + m.orderIndex * 1.43) % 6.4;
+              if (cycle < 1.8) {
+                const emAlpha = cycle < 0.25 ? cycle / 0.25 : cycle > 1.5 ? (1.8 - cycle) / 0.3 : 1;
+                ctx.globalAlpha = Math.max(0, Math.min(1, emAlpha));
+                const ex = cx + 22;
+                const ey = m.mapY * TILE_PX + 2 - Math.sin(cycle * 3) * 2.5;
+                ctx.fillStyle = '#fffbeb';
+                ctx.strokeStyle = '#6b3e26';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(ex - 9, ey - 9, 18, 16, 5);
+                ctx.fill();
+                ctx.stroke();
+                ctx.font = '10px "Microsoft JhengHei", sans-serif';
+                ctx.fillText(getNpcEmote(m), ex, ey + 3);
+                ctx.globalAlpha = 1;
+              }
+            }
             ctx.restore();
           }
 
@@ -1039,6 +1167,39 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           ctx.fillStyle = '#ffffff';
           ctx.fillText(pLabel, pcx, pcy);
           ctx.restore();
+
+          // Dynamic Time-of-Day Campus Tint & Subtle Eastward-Style Corner Vignette
+          if (timeOfDay.tint) {
+            ctx.fillStyle = timeOfDay.tint;
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          }
+          const vig = ctx.createRadialGradient(
+            CANVAS_W / 2,
+            CANVAS_H / 2,
+            CANVAS_W * 0.36,
+            CANVAS_W / 2,
+            CANVAS_H / 2,
+            CANVAS_W * 0.65
+          );
+          vig.addColorStop(0, 'rgba(44, 24, 16, 0)');
+          vig.addColorStop(1, 'rgba(44, 24, 16, 0.16)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          // Classic Pixel-RPG Circular Iris-Open Zone Transition
+          if (irisProgressRef.current < 1) {
+            irisProgressRef.current = Math.max(0, Math.min(1, irisProgressRef.current + dt * 2.5));
+            const eased = Math.max(0, 1 - Math.pow(1 - irisProgressRef.current, 3));
+            const maxR = Math.hypot(CANVAS_W, CANVAS_H);
+            const curR = Math.max(0, eased * maxR);
+            ctx.save();
+            ctx.fillStyle = '#241409';
+            ctx.beginPath();
+            ctx.rect(0, 0, CANVAS_W, CANVAS_H);
+            ctx.arc(pcx, p.y * TILE_PX + TILE_PX / 2, curR, 0, Math.PI * 2);
+            ctx.fill('evenodd');
+            ctx.restore();
+          }
         }
       }
 
@@ -1239,6 +1400,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             <h2 className="text-xs sm:text-sm md:text-base font-black text-[#fffbeb] tracking-wide truncate">
               {zoneInfo.name}
             </h2>
+            <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[#3c210f]/75 border border-[#d9a066]/60 text-[10px] font-extrabold text-[#fef3c7] shrink-0">
+              {timeOfDay.badge}
+            </span>
           </div>
           <p className="text-[11px] text-[#f5dec0] truncate mt-0.5 hidden sm:block">
             {zoneInfo.description}（支援 <span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或直接點擊地板移動）

@@ -12,6 +12,7 @@ import {
   SocialPostIllustration,
   SpeechJusticeBanner,
 } from '../components/PuzzleIllustrations';
+import { DramaticSlashBanner, InkStampOverlay } from '../components/GameFeelFX';
 import { CheckCircle2, PhoneCall, Search, ShieldAlert, Sparkles } from 'lucide-react';
 
 function useSocialTracker() {
@@ -274,11 +275,13 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [idx, setIdx] = useState(0);
   const [selTruth, setSelTruth] = useState('');
   const [selMalice, setSelMalice] = useState('');
+  const [stampedCat, setStampedCat] = useState<'mis' | 'dis' | 'mal' | null>(null);
   const [done, setDone] = useState(false);
 
   const cur = posts[idx];
 
   const handleStamp = (cat: 'mis' | 'dis' | 'mal') => {
+    if (stampedCat) return;
     if (selTruth !== cur.truth || selMalice !== cur.malice) {
       fail('資訊失序真偽與惡意分析', `請先正確勾選貼文的「內容真偽」與「有無惡意」！提示：${cur.hint}`);
       return;
@@ -287,14 +290,20 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       fail('Mis/Dis/Mal 分類標籤', cur.hint);
       return;
     }
+    soundFX.playStamp();
+    setStampedCat(cat);
+
     if (idx + 1 < posts.length) {
-      ok(`第 ${idx + 1} 則貼文鑑定正確！進入下一則校園傳言！`);
-      setIdx((i) => i + 1);
-      setSelTruth('');
-      setSelMalice('');
+      ok(`砰！第 ${idx + 1} 則貼文蓋章鑑定正確！即將翻閱下一份案件卷宗...`);
+      window.setTimeout(() => {
+        setStampedCat(null);
+        setIdx((i) => i + 1);
+        setSelTruth('');
+        setSelMalice('');
+      }, 780);
     } else {
       setDone(true);
-      ok('三則資訊失序案例全數精準歸類！');
+      ok('砰！三則資訊失序案例全數蓋章歸檔！');
     }
   };
 
@@ -320,7 +329,32 @@ const M08Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <span className="text-[#7a5638]">{cur.author}</span>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#fffdf8] border-2 border-[#cfa977] shadow-inner space-y-2.5">
+        <div
+          className={`relative p-3.5 rounded-xl bg-[#fffdf8] border-2 border-[#cfa977] shadow-inner space-y-2.5 ${
+            stampedCat ? 'screen-shake' : ''
+          }`}
+        >
+          {stampedCat && (
+            <div className="absolute top-3 right-3 z-20">
+              <InkStampOverlay
+                label={
+                  stampedCat === 'mis'
+                    ? 'MIS-INFO'
+                    : stampedCat === 'dis'
+                    ? 'DIS-INFO'
+                    : 'MAL-INFO'
+                }
+                sublabel={
+                  stampedCat === 'mis'
+                    ? '錯誤資訊・已歸檔'
+                    : stampedCat === 'dis'
+                    ? '不實資訊・已封鎖'
+                    : '惡意資訊・已標記'
+                }
+                color={stampedCat === 'mis' ? 'sky' : stampedCat === 'dis' ? 'rose' : 'amber'}
+              />
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5">
             <SocialPostIllustration postId={cur.id} />
             <div className="flex-1 text-sm text-[#2c1810] leading-relaxed font-medium">
@@ -587,6 +621,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [case1, setCase1] = useState('');
   const [case2, setCase2] = useState('');
   const [done, setDone] = useState(false);
+  const [showSlash, setShowSlash] = useState(false);
 
   const handleJudge = () => {
     if (govRule !== 'after') {
@@ -609,11 +644,21 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
     setDone(true);
+    soundFX.playObjection();
+    setShowSlash(true);
     ok('精準釐清言論自由邊界與公然侮辱／誹謗罪要件！');
   };
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className={`space-y-3 text-xs ${showSlash ? 'screen-shake' : ''}`}>
+      {showSlash && (
+        <DramaticSlashBanner
+          title="⚖️ 異議成立！"
+          subtitle="精準劃定言論自由邊界：公然侮辱 ✕ 誹謗罪無所遁形！"
+          tone="gold"
+          onDone={() => setShowSlash(false)}
+        />
+      )}
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${
@@ -740,6 +785,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [chosenSop, setChosenSop] = useState<string[]>([]);
   const [hotline, setHotline] = useState('');
   const [rescued, setRescued] = useState(false);
+  const [showSlash, setShowSlash] = useState(false);
 
   const handleStage1 = () => {
     for (const b of bullyActs) {
@@ -782,11 +828,21 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
     setRescued(true);
+    soundFX.playObjection();
+    setShowSlash(true);
     ok('救援成功！證據已完整保全並通報師長與 1953 專線，小米重拾笑容了！');
   };
 
   return (
-    <div className="space-y-3.5 text-xs">
+    <div className={`space-y-3.5 text-xs ${showSlash ? 'screen-shake' : ''}`}>
+      {showSlash && (
+        <DramaticSlashBanner
+          title="🛡️ 1953 守護啟動！"
+          subtitle="截圖存證 ➔ 封鎖 ➔ 告知師長 ➔ 1953 專線救援完成！"
+          tone="emerald"
+          onDone={() => setShowSlash(false)}
+        />
+      )}
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${
@@ -1054,6 +1110,7 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   const [ans, setAns] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
+  const [showSlash, setShowSlash] = useState(false);
 
   const handleVerify = () => {
     for (const c of cases) {
@@ -1066,11 +1123,21 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       }
     }
     setDone(true);
+    soundFX.playObjection();
+    setShowSlash(true);
     ok('六大網路違法與特別法條完全命中！榮獲法扶偵探顧問認證！');
   };
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className={`space-y-3 text-xs ${showSlash ? 'screen-shake' : ''}`}>
+      {showSlash && (
+        <DramaticSlashBanner
+          title="⚖️ 六法全數命中！"
+          subtitle="法務偵探顧問認證通過！"
+          tone="gold"
+          onDone={() => setShowSlash(false)}
+        />
+      )}
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${
@@ -1155,6 +1222,7 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   ];
   const [flagged, setFlagged] = useState<string[]>([]);
   const [done, setDone] = useState(false);
+  const [showSlash, setShowSlash] = useState(false);
 
   const handleStage1 = () => {
     for (const t of tools) {
@@ -1187,11 +1255,21 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       return;
     }
     setDone(true);
+    soundFX.playObjection();
+    setShowSlash(true);
     ok('火眼金睛！成功揪出 AI 報告中的兩處事實幻覺錯誤！');
   };
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className={`space-y-3 text-xs ${showSlash ? 'screen-shake' : ''}`}>
+      {showSlash && (
+        <DramaticSlashBanner
+          title="⚡ AI 幻覺識破！"
+          subtitle="火眼金睛揪出兩處 AI 虛構錯誤！"
+          tone="violet"
+          onDone={() => setShowSlash(false)}
+        />
+      )}
       {feedback && (
         <div
           className={`p-2.5 rounded-xl font-bold border ${

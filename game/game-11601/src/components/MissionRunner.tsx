@@ -14,6 +14,9 @@ import {
   RotateCcw,
   Shield,
   Flame,
+  Music,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { MissionDefinition, StudentProfile } from '../types/game';
 import { COMMANDER_ACTION_PORTRAIT, getPlayerAvatarOption } from '../data/avatars';
@@ -69,6 +72,10 @@ interface MissionRunnerProps {
   onGoNextMission?: (mission: MissionDefinition) => void;
   onMissionFinished: (stats: MissionCompletionStats) => void;
   onOpenHandbook: (tab?: string) => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  bgmEnabled: boolean;
+  onToggleBgm: () => void;
 }
 
 type RunnerPhase = 'BRIEFING' | 'CHALLENGE' | 'DEBRIEF';
@@ -83,6 +90,10 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   onGoNextMission,
   onMissionFinished,
   onOpenHandbook,
+  muted,
+  onToggleMute,
+  bgmEnabled,
+  onToggleBgm,
 }) => {
   const [showEpisodeCard, setShowEpisodeCard] = useState(true);
   const [phase, setPhase] = useState<RunnerPhase>('BRIEFING');
@@ -107,6 +118,20 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const currentDialog = mission.briefing[dialogIdx];
   const currentStep = mission.steps[stepIdx];
   const playerAvatarSrc = getPlayerAvatarOption(profile.avatarId).src;
+  const sceneBg = isBoss
+    ? './assets/bg/bg_boss_server.jpg'
+    : mission.chapter === 'L02' || currentStep?.kind === 'scratch-lab'
+    ? './assets/bg/bg_coding_lab.jpg'
+    : './assets/bg/bg_courtroom.jpg';
+
+  const handleCloseEpisodeCard = useCallback(() => {
+    setShowEpisodeCard(false);
+  }, []);
+
+  // Scroll smoothly back to top whenever phase or step changes
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [phase, stepIdx]);
 
   // Adaptive BGM per scene/phase
   useEffect(() => {
@@ -121,15 +146,25 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
   }, [isBoss, phase, currentStep]);
 
-  // Elapsed mission clock
+  // Elapsed mission clock (paused during Episode Title Card and Debrief)
   useEffect(() => {
+    if (showEpisodeCard || phase === 'DEBRIEF') {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      return;
+    }
     timerRef.current = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
     }, 1000);
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, []);
+  }, [showEpisodeCard, phase]);
 
   // Visual-Novel Typewriter effect for Briefing dialog
   useEffect(() => {
@@ -242,7 +277,6 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
   const handleReplayMission = () => {
     soundEngine.playSfx('switch');
-    if (timerRef.current) clearInterval(timerRef.current);
     setShowEpisodeCard(false);
     setPhase('CHALLENGE');
     setDialogIdx(0);
@@ -253,9 +287,6 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     setWrongTags([]);
     setHintsUsed(0);
     setUploadStatus(null);
-    timerRef.current = window.setInterval(() => {
-      setElapsedSec((s) => s + 1);
-    }, 1000);
   };
 
   const handleStepComplete = () => {
@@ -274,7 +305,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
   };
 
-  const handleAdvanceBriefing = () => {
+  const handleAdvanceBriefing = useCallback(() => {
     if (!currentDialog) return;
     if (typedChars < currentDialog.text.length) {
       setTypedChars(currentDialog.text.length);
@@ -286,7 +317,22 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     } else {
       setPhase('CHALLENGE');
     }
-  };
+  }, [currentDialog, typedChars, dialogIdx, mission.briefing.length]);
+
+  // Keyboard support (Enter / Space) for advancing visual novel dialogue
+  useEffect(() => {
+    if (phase !== 'BRIEFING' || showEpisodeCard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        handleAdvanceBriefing();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, showEpisodeCard, handleAdvanceBriefing]);
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -305,7 +351,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
       <EpisodeTitleCard
         mission={mission}
         visible={showEpisodeCard}
-        onFinish={() => setShowEpisodeCard(false)}
+        onFinish={handleCloseEpisodeCard}
       />
 
       <AnimeCutInOverlay cutIn={cutIn} />
@@ -396,6 +442,32 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             <Clock className="w-3.5 h-3.5" />
             {formatTime(elapsedSec)}
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleBgm}
+            className={`p-1.5 rounded-xl border-2 cursor-pointer transition ${
+              bgmEnabled && !muted
+                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-700'
+                : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-400'
+            }`}
+            title={bgmEnabled ? '背景配樂：開啟' : '背景配樂：關閉'}
+          >
+            <Music className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className="p-1.5 rounded-xl bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 text-slate-600 cursor-pointer transition"
+            title={muted ? '開啟音效' : '靜音'}
+          >
+            {muted ? (
+              <VolumeX className="w-4 h-4 text-rose-500" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-blue-600" />
+            )}
+          </button>
         </div>
       </header>
 
@@ -444,12 +516,28 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         </div>
       )}
 
-      {/* PHASE 1: VISUAL NOVEL BRIEFING WITH TYPEWRITER */}
+      {/* PHASE 1: ILLUSTRATED AVG VISUAL NOVEL BRIEFING STAGE */}
       {phase === 'BRIEFING' && currentDialog && (
-        <div className="cyber-panel p-6 md:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="text-xs font-black tracking-wider text-blue-600 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+        <div className="vn-stage-frame min-h-[370px] sm:min-h-[410px] flex flex-col justify-between p-4 sm:p-6">
+          {/* Illustrated Anime Scene Backdrop */}
+          <img
+            src={sceneBg}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div
+            className={`pointer-events-none absolute inset-0 ${
+              isBoss
+                ? 'bg-gradient-to-b from-slate-950/65 via-indigo-950/35 to-slate-950/85'
+                : 'bg-gradient-to-b from-sky-950/30 via-white/15 to-slate-900/55'
+            }`}
+          />
+
+          {/* Top Visual Novel HUD Strip */}
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="px-3.5 py-1.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/25 text-xs font-black tracking-wider text-amber-300 flex items-center gap-1.5 shadow">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               任務前導劇情（{dialogIdx + 1} / {mission.briefing.length}）
             </span>
             <button
@@ -458,59 +546,71 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 soundEngine.playSfx('switch');
                 setPhase('CHALLENGE');
               }}
-              className="text-xs font-extrabold text-slate-400 hover:text-blue-600 underline cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-amber-300 text-slate-800 border border-white/70 text-xs font-black shadow cursor-pointer transition"
             >
               略過劇情直接挑戰 ➔
             </button>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center gap-6 py-2">
-            <CharacterPortrait
-              characterId={currentDialog.speakerId}
-              expression={currentDialog.expression}
-              name={currentDialog.speakerName}
-              role={currentDialog.speakerTitle}
-              size="lg"
-            />
-
-            <div
-              onClick={handleAdvanceBriefing}
-              className="flex-1 parchment-card p-5 md:p-6 space-y-2.5 w-full cursor-pointer relative min-h-[136px]"
-              title="點擊加速顯示或繼續下一句"
-            >
-              <div className="inline-block px-3 py-0.5 rounded-full bg-blue-600 text-white text-xs font-extrabold">
-                {currentDialog.speakerName}
-                {currentDialog.speakerTitle ? ` ‧ ${currentDialog.speakerTitle}` : ''}
-              </div>
-              <p className="text-base md:text-lg text-slate-800 leading-relaxed font-bold">
-                「{currentDialog.text.slice(0, typedChars)}
-                {typedChars < currentDialog.text.length ? (
-                  <span className="inline-block w-2 h-5 ml-0.5 align-middle bg-blue-600 animate-pulse" />
-                ) : (
-                  '」'
-                )}
-              </p>
-              {typedChars >= currentDialog.text.length && (
-                <span className="absolute bottom-3 right-4 text-xs font-black text-blue-500 animate-bounce">
-                  ▼ 點擊繼續
-                </span>
-              )}
+          {/* Center-Bottom Character Bust + Floating Glass Dialogue Box */}
+          <div className="relative z-10 mt-6 flex flex-col md:flex-row items-center md:items-end gap-4 sm:gap-5">
+            <div className="shrink-0 animate-breathe drop-shadow-[0_14px_24px_rgba(15,23,42,0.4)]">
+              <CharacterPortrait
+                characterId={currentDialog.speakerId}
+                expression={currentDialog.expression}
+                size="lg"
+              />
             </div>
-          </div>
 
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={handleAdvanceBriefing}
-              className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
-            >
-              {typedChars < currentDialog.text.length
-                ? '顯示完整對話'
-                : dialogIdx + 1 < mission.briefing.length
-                ? '下一句對話'
-                : '⚡ 開始挑戰！'}
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            <div className="flex-1 w-full space-y-2">
+              {/* Angled Anime Speaker Nameplate */}
+              <div className="inline-flex items-center gap-2 pl-4 pr-7 py-1.5 vn-nameplate bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 text-white text-xs sm:text-sm font-black tracking-wider shadow-lg">
+                <span>{currentDialog.speakerName}</span>
+                {currentDialog.speakerTitle && (
+                  <span className="text-amber-200 font-bold text-[11px]">
+                    ‧ {currentDialog.speakerTitle}
+                  </span>
+                )}
+              </div>
+
+              <div
+                onClick={handleAdvanceBriefing}
+                className="vn-dialogue-glass rounded-2xl p-5 sm:p-6 w-full cursor-pointer relative min-h-[126px] transition hover:border-blue-500"
+                title="點擊加速顯示或繼續下一句"
+              >
+                <p className="text-base md:text-lg text-slate-800 leading-relaxed font-bold pr-2">
+                  「{currentDialog.text.slice(0, typedChars)}
+                  {typedChars < currentDialog.text.length ? (
+                    <span className="inline-block w-2 h-5 ml-0.5 align-middle bg-blue-600 animate-pulse" />
+                  ) : (
+                    '」'
+                  )}
+                </p>
+
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-slate-400">
+                    {typedChars >= currentDialog.text.length
+                      ? '點擊對話框或按空白鍵繼續 ▼'
+                      : '點擊可立即顯示完整台詞'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAdvanceBriefing();
+                    }}
+                    className="game-btn-primary flex items-center gap-1.5 px-5 py-2 font-black text-xs sm:text-sm cursor-pointer"
+                  >
+                    {typedChars < currentDialog.text.length
+                      ? '顯示完整對話'
+                      : dialogIdx + 1 < mission.briefing.length
+                      ? '下一句對話'
+                      : '⚡ 開始挑戰！'}
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -537,6 +637,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           ) : (
             <CourtroomPanel
               step={currentStep}
+              sceneBg={sceneBg}
               onStepComplete={handleStepComplete}
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}

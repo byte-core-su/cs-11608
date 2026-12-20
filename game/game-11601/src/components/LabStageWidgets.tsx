@@ -1,6 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { LabVisualType } from '../types/game';
 import { soundEngine } from '../utils/sound';
+import {
+  AntSprite,
+  BatSprite,
+  CatSprite,
+  CheeseSprite,
+  DogSprite,
+  DroneSprite,
+  HurdleSprite,
+  RunnerSprite,
+} from './StageSprites';
 
 interface LabStageWidgetsProps {
   visualType: LabVisualType;
@@ -145,48 +155,86 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
    * ------------------------------------------------------------------------ */
   const [playerTank, setPlayerTank] = useState({ x: 130, y: 150, dir: 0 });
   const [enemyHits, setEnemyHits] = useState<[number, number]>([0, 0]);
+  const [tankNotice, setTankNotice] = useState('');
   const [bulletAnim, setBulletAnim] = useState<{ x: number; y: number; active: boolean }>({
     x: 130,
     y: 150,
     active: false,
   });
 
-  const moveTank = (dir: number, dx: number, dy: number) => {
+  const enemyHitsRef = useRef<[number, number]>(enemyHits);
+  enemyHitsRef.current = enemyHits;
+  const playerTankRef = useRef(playerTank);
+  playerTankRef.current = playerTank;
+
+  const moveTank = useCallback((dir: number, dx: number, dy: number) => {
     soundEngine.playSfx('click', 0.25);
     setPlayerTank((prev) => ({
       dir,
       x: Math.max(24, Math.min(236, prev.x + dx)),
       y: Math.max(24, Math.min(176, prev.y + dy)),
     }));
-  };
+  }, []);
 
-  const fireTankShot = (targetEnemyIdx?: 0 | 1) => {
-    soundEngine.playCannonShot(false);
-    setBulletAnim({ x: playerTank.x, y: playerTank.y - 28, active: true });
-    setTimeout(() => setBulletAnim((b) => ({ ...b, active: false })), 240);
+  const fireTankShot = useCallback(
+    (targetEnemyIdx?: 0 | 1) => {
+      soundEngine.playCannonShot(false);
+      const pos = playerTankRef.current;
+      setBulletAnim({ x: pos.x, y: pos.y - 28, active: true });
+      window.setTimeout(() => setBulletAnim((b) => ({ ...b, active: false })), 240);
 
-    if (visualType === 'tank-battle' && blocksVerified) {
-      setEnemyHits((prev) => {
-        const next: [number, number] = [...prev];
+      if (visualType === 'tank-battle') {
+        if (!blocksVerified) {
+          setTankNotice('⚠️ 砲彈已發射，但敵車判定積木尚未啟用！請先完成右側積木並點「▶ 逐行執行測試」。');
+          return;
+        }
+        setTankNotice('');
+        const prev = enemyHitsRef.current;
+        const next: [number, number] = [prev[0], prev[1]];
         const idx =
-          targetEnemyIdx !== undefined
-            ? targetEnemyIdx
-            : next[0] < 3
-            ? 0
-            : 1;
+          targetEnemyIdx !== undefined ? targetEnemyIdx : next[0] < 3 ? 0 : 1;
         if (next[idx] < 3) {
           next[idx] += 1;
           soundEngine.playCannonShot(true);
         }
+        enemyHitsRef.current = next;
+        setEnemyHits(next);
         if (next[0] >= 3 && next[1] >= 3) {
           onInteractiveGoalMet();
         }
-        return next;
-      });
-    } else if (visualType === 'tank-patrol') {
-      onInteractiveGoalMet();
-    }
-  };
+      } else if (visualType === 'tank-patrol') {
+        onInteractiveGoalMet();
+      }
+    },
+    [visualType, blocksVerified, onInteractiveGoalMet]
+  );
+
+  // Real keyboard controls (Spacebar + Arrow Keys) with preventDefault so page never jumps
+  useEffect(() => {
+    if (visualType !== 'tank-patrol' && visualType !== 'tank-battle') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        fireTankShot();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveTank(0, 0, -18);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveTank(180, 0, 18);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        moveTank(-90, -18, 0);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        moveTank(90, 18, 0);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visualType, fireTankShot, moveTank]);
 
   /* ------------------------------------------------------------------------
    * 11. POKER SHUFFLE (S02)
@@ -215,6 +263,35 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
    * ------------------------------------------------------------------------ */
   const [jumping, setJumping] = useState(false);
   const [hurdleCount, setHurdleCount] = useState(0);
+  const jumpingRef = useRef(jumping);
+  jumpingRef.current = jumping;
+
+  const triggerHurdleJump = useCallback(() => {
+    if (jumpingRef.current) return;
+    soundEngine.playSfx('pop');
+    jumpingRef.current = true;
+    setJumping(true);
+    setHurdleCount((c) => c + 1);
+    onInteractiveGoalMet();
+    window.setTimeout(() => {
+      jumpingRef.current = false;
+      setJumping(false);
+    }, 550);
+  }, [onInteractiveGoalMet]);
+
+  useEffect(() => {
+    if (visualType !== 'hurdles-scroll') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        triggerHurdleJump();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visualType, triggerHurdleJump]);
   const [appScores, setAppScores] = useState<string[]>(['92', '85', '88']);
   const [appInputScore, setAppInputScore] = useState('95');
   const [appSeatQuery, setAppSeatQuery] = useState('2');
@@ -227,11 +304,13 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
   if (visualType === 'locker-array') {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-xs font-bold text-amber-300">
-            🗄️ 陣列名稱：【8 年 1 班全班成績（置物櫃）】
+            陣列名稱：【8 年 1 班全班成績（置物櫃）】
           </span>
-          <span className="text-[11px] text-cyan-300">點擊櫃門檢視「索引值 ➔ 元素」</span>
+          <span className="text-[11px] text-cyan-300 whitespace-nowrap">
+            點擊櫃門檢視「索引值 ➔ 元素」
+          </span>
         </div>
         <div className="grid grid-cols-5 gap-2">
           {lockers.map((lk) => {
@@ -439,8 +518,9 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
         </div>
 
         {blocksVerified && gradesImported && (
-          <div className="p-3 rounded-xl bg-purple-950/80 border border-purple-400/60 text-purple-100 text-sm font-bold text-center">
-            🐱 小貓說出：「平均分數是 81 分」（2025 ÷ 25 = 81）
+          <div className="p-3 rounded-xl bg-purple-950/80 border border-purple-400/60 text-purple-100 text-sm font-bold flex items-center justify-center gap-2">
+            <CatSprite className="w-7 h-7 shrink-0" />
+            <span>小貓說出：「平均分數是 81 分」（2025 ÷ 25 = 81）</span>
           </div>
         )}
       </div>
@@ -541,9 +621,13 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
               被點幾下：{globalClicks}
             </span>
             <div className="grid grid-cols-3 gap-2">
-              {['🐱 小貓', '🐶 Dog2', '🦇 Bat'].map((label) => (
+              {[
+                { key: 'cat', label: '小貓', sprite: <CatSprite className="w-9 h-9 mx-auto" /> },
+                { key: 'dog', label: 'Dog2', sprite: <DogSprite className="w-9 h-9 mx-auto" /> },
+                { key: 'bat', label: 'Bat', sprite: <BatSprite className="w-9 h-9 mx-auto" /> },
+              ].map((item) => (
                 <button
-                  key={label}
+                  key={item.key}
                   type="button"
                   onClick={() => {
                     soundEngine.playSfx('pop');
@@ -551,8 +635,8 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                   }}
                   className="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center cursor-pointer"
                 >
-                  <div className="text-lg">{label.split(' ')[0]}</div>
-                  <div className="text-xs text-slate-300 font-bold mt-1">{label.split(' ')[1]}</div>
+                  {item.sprite}
+                  <div className="text-xs text-slate-200 font-bold mt-1">{item.label}</div>
                   <div className="text-[11px] text-amber-300 mt-1">點我累計：{globalClicks}</div>
                 </button>
               ))}
@@ -589,7 +673,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                   }}
                   className="p-3 rounded-xl bg-slate-900 hover:bg-cyan-950/60 border border-cyan-500/40 text-center cursor-pointer"
                 >
-                  <div className="text-xl">🐱</div>
+                  <CatSprite className="w-9 h-9 mx-auto" />
                   <div className="text-xs text-white font-bold mt-1">Sprite{idx + 1}</div>
                   <div className="text-[11px] text-cyan-300 mt-1">獨立計數：{catClicks[idx]}</div>
                 </button>
@@ -700,33 +784,33 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
         </div>
 
         {/* Tactical Controls */}
-        <div className="flex items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-700">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => moveTank(0, 0, -18)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-[11px] font-bold cursor-pointer transition whitespace-nowrap"
             >
               ▲ 0°
             </button>
             <button
               type="button"
               onClick={() => moveTank(180, 0, 18)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-[11px] font-bold cursor-pointer transition whitespace-nowrap"
             >
               ▼ 180°
             </button>
             <button
               type="button"
               onClick={() => moveTank(-90, -18, 0)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-[11px] font-bold cursor-pointer transition whitespace-nowrap"
             >
               ◀ -90°
             </button>
             <button
               type="button"
               onClick={() => moveTank(90, 18, 0)}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-xs font-bold cursor-pointer transition"
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 border border-slate-600 text-white text-[11px] font-bold cursor-pointer transition whitespace-nowrap"
             >
               ▶ 90°
             </button>
@@ -734,14 +818,17 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
           <button
             type="button"
             onClick={() => fireTankShot()}
-            className="px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow cursor-pointer transition"
+            className="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow cursor-pointer transition whitespace-nowrap shrink-0"
           >
             🔥 空白鍵發射砲彈
           </button>
         </div>
-        {visualType === 'tank-battle' && !blocksVerified && (
+        {tankNotice && (
+          <div className="text-[11px] text-rose-300 font-bold">{tankNotice}</div>
+        )}
+        {visualType === 'tank-battle' && !blocksVerified && !tankNotice && (
           <div className="text-[11px] text-amber-300">
-            💡 先完成右側敵車角色變數與碰撞積木組裝並點擊「▶ 執行測試」，即可開火擊破兩輛敵車！
+            💡 支援鍵盤方向鍵與空白鍵！先完成右側積木並點擊「▶ 逐行執行測試」，即可開火擊破兩輛敵車！
           </div>
         )}
       </div>
@@ -759,7 +846,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
               </div>
               <div className="grid grid-cols-6 gap-1.5">
                 <div className="p-1.5 rounded-lg bg-rose-950 border border-rose-500 text-center">
-                  <div className="text-base">🐱</div>
+                  <CatSprite className="w-7 h-7 mx-auto" />
                   <div className="text-[9px] text-rose-300 font-bold">本尊(不動)</div>
                 </div>
                 {Array.from({ length: 10 }, (_, i) => (
@@ -767,7 +854,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                     key={i}
                     className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-center"
                   >
-                    <div className="text-base">🐱</div>
+                    <CatSprite className="w-7 h-7 mx-auto opacity-85" />
                     <div className="text-[9px] text-slate-400">分身 ?</div>
                   </div>
                 ))}
@@ -784,7 +871,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                     key={i}
                     className="p-2 rounded-lg bg-emerald-950/60 border border-emerald-500/50 text-center"
                   >
-                    <div className="text-base">🐱</div>
+                    <CatSprite className="w-7 h-7 mx-auto" />
                     <div className="text-[10px] font-mono font-bold text-amber-300">
                       編號 {i + 1}
                     </div>
@@ -802,8 +889,8 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
     return (
       <div className="space-y-3">
         <div className="relative h-48 rounded-2xl bg-gradient-to-br from-amber-50 via-white to-sky-50 border-2 border-amber-300 overflow-hidden p-3 shadow-inner">
-          <div className="absolute top-3 left-3 w-12 h-12 rounded-full bg-slate-900 border-2 border-amber-400 flex items-center justify-center text-[10px] font-black text-amber-200 shadow">
-            🕳️ 洞口
+          <div className="absolute top-3 left-3 w-12 h-12 rounded-full bg-slate-900 border-2 border-amber-400 flex items-center justify-center text-[10px] font-black text-amber-200 shadow-inner ring-4 ring-amber-200/60">
+            洞口
           </div>
 
           {blocksVerified && (
@@ -831,11 +918,11 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
 
           <div
             className={`absolute ${
-              blocksVerified ? 'top-10 left-16' : 'bottom-6 right-10'
+              blocksVerified ? 'top-10 left-16' : 'bottom-5 right-9'
             } transition-all duration-700 text-center`}
           >
-            <div className="text-2xl drop-shadow">🧀</div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 font-black">
+            <CheeseSprite className="w-10 h-10 mx-auto drop-shadow" />
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-200/95 text-amber-950 font-black">
               乳酪
             </span>
           </div>
@@ -847,8 +934,8 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
             { top: '28%', left: '40%' },
             { top: '62%', left: '60%' },
           ].map((pos, idx) => (
-            <div key={idx} style={pos} className="absolute text-base">
-              🐜
+            <div key={idx} style={pos} className="absolute">
+              <AntSprite className="w-7 h-7 drop-shadow-xs" />
             </div>
           ))}
         </div>
@@ -944,7 +1031,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs">
           <span className="px-2.5 py-1 rounded bg-[#FF661A] text-white font-bold">
-            牌堆 長度：0
+            牌堆 長度：{blocksVerified ? 0 : 13}
           </span>
           <span className="px-2.5 py-1 rounded bg-[#FF661A] text-white font-bold">
             洗牌 長度：{shuffledDeck.length}
@@ -1001,48 +1088,47 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
   }
 
   if (visualType === 'hurdles-scroll') {
-    const triggerJump = () => {
-      if (jumping) return;
-      soundEngine.playSfx('pop');
-      setJumping(true);
-      setHurdleCount((c) => c + 1);
-      onInteractiveGoalMet();
-      setTimeout(() => setJumping(false), 550);
-    };
-
     return (
       <div className="space-y-3">
-        <div className="relative h-44 rounded-2xl bg-gradient-to-b from-sky-700 via-emerald-700 to-rose-800 border-2 border-sky-400/40 overflow-hidden p-3">
-          <div className="flex gap-2">
-            <span className="px-2 py-0.5 rounded bg-orange-500 text-white text-xs font-bold">
+        <div className="relative h-44 rounded-2xl bg-gradient-to-b from-sky-400 via-sky-200 to-rose-700 border-2 border-sky-300/60 overflow-hidden p-3">
+          {/* Track grass & lane line */}
+          <div className="absolute inset-x-0 bottom-11 h-7 bg-emerald-600/85" />
+          <div className="absolute inset-x-0 bottom-0 h-11 bg-rose-700 border-t-2 border-white/70" />
+
+          <div className="relative z-10 flex gap-2">
+            <span className="px-2 py-0.5 rounded bg-orange-500 text-white text-xs font-bold shadow">
               跳躍：{jumping ? '是' : '否'}
             </span>
-            <span className="px-2 py-0.5 rounded bg-orange-500 text-white text-xs font-bold">
+            <span className="px-2 py-0.5 rounded bg-orange-500 text-white text-xs font-bold shadow">
               跨欄數目：{hurdleCount}
             </span>
           </div>
 
-          <div className="absolute top-12 right-5 px-2.5 py-1 rounded-full bg-slate-900/45 text-white text-sm font-black animate-pulse backdrop-blur-xs">
-            🌳 🌲 ← 向左移動
+          <div className="absolute top-10 right-5 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/55 text-white text-xs font-black animate-pulse backdrop-blur-xs">
+            <img src="./assets/tanks/treeGreen_large.png" alt="" className="w-5 h-5" />
+            <span>背景樹叢 ← 向左移動</span>
           </div>
 
           <div
-            className={`absolute left-12 ${
-              jumping ? 'bottom-16' : 'bottom-4'
-            } transition-all duration-200 text-3xl`}
+            className={`absolute left-12 z-10 ${
+              jumping ? 'bottom-16' : 'bottom-3'
+            } transition-all duration-200`}
           >
-            🏃
+            <RunnerSprite className="w-12 h-12 drop-shadow-md" jumping={jumping} />
           </div>
 
-          <div className="absolute bottom-4 left-32 text-2xl">🚧 ←</div>
+          <div className="absolute bottom-2 left-32 z-10 flex items-center gap-1 text-white font-black text-xs">
+            <HurdleSprite className="w-10 h-10 drop-shadow" />
+            <span>←</span>
+          </div>
         </div>
 
         <button
           type="button"
-          onClick={triggerJump}
-          className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
+          onClick={triggerHurdleJump}
+          className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer transition"
         >
-          ⬆️ 按下空白鍵：選手原地跳躍（背景樹叢與跨欄向左捲動！）
+          ⬆️ 按下空白鍵：選手原地跳躍（支援鍵盤空白鍵！）
         </button>
       </div>
     );
@@ -1181,17 +1267,18 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
       </div>
       <div className="grid grid-cols-4 gap-2">
         {['Trojan.A', 'Worm.358', 'Spy.359', 'DDoS.360'].map((v, i) => (
-          <div
-            key={v}
-            className={`p-2.5 rounded-xl border text-center text-xs font-mono font-bold transition ${
-              blocksVerified
-                ? 'bg-emerald-950/70 border-emerald-400 text-emerald-300'
-                : 'bg-rose-950/70 border-rose-500 text-rose-200 animate-pulse'
-            }`}
-          >
-            <div>{blocksVerified ? '🛡️ 已清除' : '👾 ' + v}</div>
-            <div className="text-[10px] text-slate-400 mt-1">無人機 #{i + 1}</div>
-          </div>
+            <div
+              key={v}
+              className={`p-2.5 rounded-xl border text-center text-xs font-mono font-bold transition ${
+                blocksVerified
+                  ? 'bg-emerald-950/70 border-emerald-400 text-emerald-300'
+                  : 'bg-rose-950/70 border-rose-500 text-rose-200 animate-pulse'
+              }`}
+            >
+              <DroneSprite className="w-8 h-8 mx-auto mb-1" cleared={blocksVerified} />
+              <div>{blocksVerified ? '已清除' : v}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">無人機 #{i + 1}</div>
+            </div>
         ))}
       </div>
     </div>

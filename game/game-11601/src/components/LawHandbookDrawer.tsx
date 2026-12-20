@@ -25,8 +25,8 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
   const [activeTab, setActiveTab] = useState<string>(initialTab);
 
   useEffect(() => {
-    if (initialTab) setActiveTab(initialTab);
-  }, [initialTab]);
+    if (isOpen && initialTab) setActiveTab(initialTab);
+  }, [isOpen, initialTab]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,6 +41,9 @@ export const LawHandbookDrawer: React.FC<LawHandbookDrawerProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="學園重點手冊與課本法規速查"
       onClick={onClose}
       className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-sm"
     >

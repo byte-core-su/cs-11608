@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
@@ -38,6 +38,7 @@ function shuffleItems<T>(items: T[]): T[] {
 
 interface CourtroomPanelProps {
   step: Exclude<MissionStep, { kind: 'scratch-lab' }>;
+  sceneBg?: string;
   onStepComplete: () => void;
   onMistake: (wrongTag: string) => void;
   onUseHint: () => void;
@@ -51,6 +52,7 @@ interface CourtroomPanelProps {
 
 export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
   step,
+  sceneBg,
   onStepComplete,
   onMistake,
   onUseHint,
@@ -61,11 +63,18 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(
     null
   );
+  const bottomFeedbackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setShowHint(false);
     setFeedback(null);
   }, [step]);
+
+  useEffect(() => {
+    if (feedback?.type === 'error') {
+      bottomFeedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [feedback]);
 
   const handleToggleHint = () => {
     if (!showHint) {
@@ -153,6 +162,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
       {step.kind === 'court-verdict' && (
         <CourtVerdictSubEngine
           step={step}
+          sceneBg={sceneBg}
           onStepComplete={onStepComplete}
           onMistake={onMistake}
           setFeedback={setFeedback}
@@ -200,6 +210,31 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
           setFeedback={setFeedback}
         />
       )}
+
+      {/* Synchronized bottom feedback callout so users scrolled to the Submit button never miss validation errors */}
+      <AnimatePresence>
+        {feedback && (
+          <motion.div
+            ref={bottomFeedbackRef}
+            key={`bottom_${feedback.type}_${feedback.text}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className={`p-3.5 rounded-2xl border-2 text-xs md:text-sm font-bold flex items-start gap-2.5 shadow-sm ${
+              feedback.type === 'error'
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+            }`}
+          >
+            {feedback.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            )}
+            <div>{feedback.text}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -207,6 +242,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
 /* 1. COURT VERDICT */
 const CourtVerdictSubEngine: React.FC<{
   step: CourtVerdictStep;
+  sceneBg?: string;
   onStepComplete: () => void;
   onMistake: (tag: string) => void;
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
@@ -215,7 +251,7 @@ const CourtVerdictSubEngine: React.FC<{
     subline: string,
     tone: 'blue' | 'crimson' | 'emerald' | 'gold'
   ) => void;
-}> = ({ step, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
+}> = ({ step, sceneBg, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
   const [caseIdx, setCaseIdx] = useState(0);
   const [pickedStatementId, setPickedStatementId] = useState<string | null>(null);
   const [pickedEvidenceId, setPickedEvidenceId] = useState<string | null>(null);
@@ -318,12 +354,19 @@ const CourtVerdictSubEngine: React.FC<{
 
   const handleNextCase = () => {
     soundEngine.playSfx('confirm');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     if (caseIdx + 1 < step.cases.length) {
       setCaseIdx((prev) => prev + 1);
     } else {
       onStepComplete();
     }
   };
+
+  const courtBackdrop =
+    currentCase.suspectId === 'hacker_zero'
+      ? './assets/bg/bg_boss_server.jpg'
+      : sceneBg || './assets/bg/bg_courtroom.jpg';
+  const isBossSuspect = currentCase.suspectId === 'hacker_zero';
 
   return (
     <div className="relative space-y-4">
@@ -350,36 +393,53 @@ const CourtVerdictSubEngine: React.FC<{
         </div>
       )}
 
-      <div className="cyber-panel p-5 relative overflow-hidden">
+      {/* Illustrated AVG Courtroom Witness Stand Stage */}
+      <div className="vn-stage-frame p-5 relative">
+        <img
+          src={courtBackdrop}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          className={`pointer-events-none absolute inset-0 ${
+            isBossSuspect
+              ? 'bg-gradient-to-r from-slate-950/75 via-indigo-950/55 to-slate-950/75'
+              : 'bg-gradient-to-r from-white/75 via-sky-50/58 to-amber-50/68'
+          }`}
+        />
+
         {stamped && (
           <div
-            className={`animate-stamp absolute top-4 right-5 z-20 px-4 py-2 rounded-xl border-4 font-black text-lg md:text-xl tracking-widest shadow-xl ${
+            className={`animate-stamp absolute top-3 right-3 z-20 px-3.5 py-1.5 rounded-xl border-4 font-black text-base md:text-lg tracking-widest shadow-xl pointer-events-none ${
               currentCase.stampTone === 'emerald'
-                ? 'border-emerald-500 text-emerald-700 bg-emerald-50'
+                ? 'border-emerald-500 text-emerald-700 bg-emerald-50/95'
                 : currentCase.stampTone === 'amber'
-                ? 'border-amber-500 text-amber-800 bg-amber-50'
-                : 'border-rose-500 text-rose-700 bg-rose-50'
+                ? 'border-amber-500 text-amber-800 bg-amber-50/95'
+                : 'border-rose-500 text-rose-700 bg-rose-50/95'
             }`}
           >
             【{currentCase.stampLabel}】
           </div>
         )}
 
-        <div className="flex flex-col md:flex-row gap-5 items-center md:items-start">
-          <CharacterPortrait
-            characterId={currentCase.suspectId}
-            expression={expression}
-            name={currentCase.suspectName}
-            role={currentCase.suspectRole}
-            size="lg"
-          />
+        <div className="relative z-10 flex flex-col md:flex-row gap-5 items-center md:items-start">
+          <div className="shrink-0 animate-breathe drop-shadow-[0_10px_20px_rgba(15,23,42,0.3)]">
+            <CharacterPortrait
+              characterId={currentCase.suspectId}
+              expression={expression}
+              name={currentCase.suspectName}
+              role={currentCase.suspectRole}
+              size="lg"
+            />
+          </div>
 
           <div className="flex-1 w-full space-y-3">
-            <div className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs text-blue-800 font-bold">
+            <div className="inline-block max-w-[76%] px-3.5 py-1 rounded-xl bg-white/92 backdrop-blur-sm border-2 border-blue-200 text-xs text-blue-900 font-extrabold shadow-xs">
               📂 案情摘要：{currentCase.sceneSummary}
             </div>
 
-            <div className="parchment-card p-4 space-y-2">
+            <div className="vn-dialogue-glass rounded-2xl p-4 space-y-2">
               <div className="text-xs font-extrabold text-blue-700">
                 {currentCase.requireStatementPick
                   ? '👇 請點擊下方對話中「違反規範或出現矛盾」的那句證言：'
@@ -536,18 +596,26 @@ const ChatInspectorSubEngine: React.FC<{
 }> = ({ step, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
   const [flaggedIds, setFlaggedIds] = useState<Record<string, boolean>>({});
   const [selectedFixes, setSelectedFixes] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setFlaggedIds({});
     setSelectedFixes({});
+    setSubmitting(false);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [step]);
 
   const toggleFlag = (msgId: string) => {
+    if (submitting) return;
     soundEngine.playSfx('select');
     setFlaggedIds((prev) => ({ ...prev, [msgId]: !prev[msgId] }));
   };
 
   const handleVerifyChat = () => {
+    if (submitting) return;
     const violations = step.messages.filter((m) => m.isViolation);
     const nonViolationsFlagged = step.messages.filter((m) => !m.isViolation && flaggedIds[m.id]);
     const missedViolations = violations.filter((m) => !flaggedIds[m.id]);
@@ -574,13 +642,14 @@ const ChatInspectorSubEngine: React.FC<{
       }
     }
 
+    setSubmitting(true);
     soundEngine.playObjectionSting();
     onTriggerCutIn?.('調解成立！CLEARED!!', '全數違規與釣魚訊息已精準攔截', 'blue');
     setFeedback({
       type: 'success',
       text: '調解成功！你已精準攔截所有違反網路禮儀與資安原則的群組訊息！',
     });
-    setTimeout(onStepComplete, 850);
+    timerRef.current = window.setTimeout(onStepComplete, 850);
   };
 
   const flaggedCount = Object.values(flaggedIds).filter(Boolean).length;
@@ -680,10 +749,11 @@ const ChatInspectorSubEngine: React.FC<{
       <div className="flex justify-end pt-2">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleVerifyChat}
-          className="game-btn-primary px-6 py-3 font-black text-sm cursor-pointer"
+          className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          送出群組調解報告 ➔
+          {submitting ? '調解成立，推進中...' : '送出群組調解報告 ➔'}
         </button>
       </div>
       </div>
@@ -702,15 +772,22 @@ const EmailComposerSubEngine: React.FC<{
   const [bodyId, setBodyId] = useState('');
   const [sigId, setSigId] = useState('');
   const [checkedBeforeSend, setCheckedBeforeSend] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setSubjectId('');
     setBodyId('');
     setSigId('');
     setCheckedBeforeSend(false);
+    setSubmitting(false);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [step]);
 
   const handleSend = () => {
+    if (submitting) return;
     const subOk = step.subjectOptions.find((o) => o.id === subjectId)?.isCorrect;
     const bodyOk = step.bodyOptions.find((o) => o.id === bodyId)?.isCorrect;
     const sigOk = step.signatureOptions.find((o) => o.id === sigId)?.isCorrect;
@@ -731,12 +808,13 @@ const EmailComposerSubEngine: React.FC<{
       return;
     }
 
+    setSubmitting(true);
     soundEngine.playSfx('confirm');
     setFeedback({
       type: 'success',
       text: '✉️ 正式郵件格式完全正確！主旨明確、用詞得體且完整署名！',
     });
-    setTimeout(onStepComplete, 700);
+    timerRef.current = window.setTimeout(onStepComplete, 700);
   };
 
   const pickedSubject = step.subjectOptions.find((o) => o.id === subjectId)?.text;
@@ -870,11 +948,12 @@ const EmailComposerSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleSend}
-          className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm cursor-pointer"
+          className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
           <Send className="w-4 h-4" />
-          正式傳送信件
+          {submitting ? '信件傳送中...' : '正式傳送信件'}
         </button>
       </div>
       </div>
@@ -894,6 +973,8 @@ const MatrixSortSubEngine: React.FC<{
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [wrongCardIds, setWrongCardIds] = useState<Record<string, boolean>>({});
   const [sortMistakes, setSortMistakes] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const nextCards = shuffleItems(step.cards);
@@ -901,12 +982,17 @@ const MatrixSortSubEngine: React.FC<{
     setAssignments({});
     setWrongCardIds({});
     setSortMistakes(0);
+    setSubmitting(false);
     setSelectedCardId(nextCards[0]?.id ?? null);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [step]);
 
   const unassignedCards = shuffledCards.filter((c) => !assignments[c.id]);
 
   const assignToCategory = (categoryId: string) => {
+    if (submitting) return;
     const targetCardId = selectedCardId || unassignedCards[0]?.id;
     if (!targetCardId) return;
     soundEngine.playSfx('pop');
@@ -919,6 +1005,7 @@ const MatrixSortSubEngine: React.FC<{
   };
 
   const unassignCard = (cardId: string) => {
+    if (submitting) return;
     soundEngine.playSfx('click');
     const copy = { ...assignments };
     delete copy[cardId];
@@ -927,6 +1014,7 @@ const MatrixSortSubEngine: React.FC<{
   };
 
   const handleVerify = () => {
+    if (submitting) return;
     if (Object.keys(assignments).length < shuffledCards.length) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '還有未分類的卡片！請先將所有卡片放入下方對應分類框。' });
@@ -958,9 +1046,10 @@ const MatrixSortSubEngine: React.FC<{
       return;
     }
 
+    setSubmitting(true);
     soundEngine.playObjectionSting();
     setFeedback({ type: 'success', text: '⚡ 全數精準歸類！驗證通過！' });
-    setTimeout(onStepComplete, 700);
+    timerRef.current = window.setTimeout(onStepComplete, 700);
   };
 
   return (
@@ -1055,10 +1144,11 @@ const MatrixSortSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleVerify}
-          className="game-btn-primary px-6 py-3 font-black text-sm cursor-pointer"
+          className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          ⚡ 確認分類結果
+          {submitting ? '歸類完成，推進中...' : '⚡ 確認分類結果'}
         </button>
       </div>
     </div>
@@ -1075,14 +1165,21 @@ const SequenceOrderSubEngine: React.FC<{
   const [ordered, setOrdered] = useState(step.items);
   const [quizPick, setQuizPick] = useState<string>('');
   const [seqMistakes, setSeqMistakes] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setOrdered([...step.items]);
     setQuizPick('');
     setSeqMistakes(0);
+    setSubmitting(false);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [step]);
 
   const moveItem = (idx: number, dir: -1 | 1) => {
+    if (submitting) return;
     const target = idx + dir;
     if (target < 0 || target >= ordered.length) return;
     soundEngine.playSfx('switch');
@@ -1094,6 +1191,7 @@ const SequenceOrderSubEngine: React.FC<{
   };
 
   const handleVerify = () => {
+    if (submitting) return;
     const orderOk = ordered.every((item, idx) => item.correctOrder === idx + 1);
     const quizOk = !step.followUpQuiz || quizPick === step.followUpQuiz.correctId;
 
@@ -1113,9 +1211,10 @@ const SequenceOrderSubEngine: React.FC<{
       return;
     }
 
+    setSubmitting(true);
     soundEngine.playObjectionSting();
     setFeedback({ type: 'success', text: '✨ 步驟順序完全正確！' });
-    setTimeout(onStepComplete, 700);
+    timerRef.current = window.setTimeout(onStepComplete, 700);
   };
 
   return (
@@ -1191,10 +1290,11 @@ const SequenceOrderSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleVerify}
-          className="game-btn-primary px-6 py-3 font-black text-sm cursor-pointer"
+          className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          確認排序 ➔
+          {submitting ? '排序正確，推進中...' : '確認排序 ➔'}
         </button>
       </div>
     </div>
@@ -1210,13 +1310,20 @@ const LegalCalcSubEngine: React.FC<{
 }> = ({ step, onStepComplete, onMistake, setFeedback }) => {
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [calcMistakes, setCalcMistakes] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setPicks({});
     setCalcMistakes(0);
+    setSubmitting(false);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
   }, [step]);
 
   const handleVerify = () => {
+    if (submitting) return;
     if (Object.keys(picks).length < step.problems.length) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '請完成所有法學精算題的選擇後再送出審核！' });
@@ -1239,9 +1346,10 @@ const LegalCalcSubEngine: React.FC<{
       return;
     }
 
+    setSubmitting(true);
     soundEngine.playObjectionSting();
     setFeedback({ type: 'success', text: '⚖️ 法學精算全數正確！你已完全掌握易科／併科與團訟上限！' });
-    setTimeout(onStepComplete, 700);
+    timerRef.current = window.setTimeout(onStepComplete, 700);
   };
 
   return (
@@ -1285,10 +1393,11 @@ const LegalCalcSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleVerify}
-          className="game-btn-secondary px-6 py-3 font-black text-sm cursor-pointer"
+          className="game-btn-secondary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          ⚖️ 送出法學精算判決
+          {submitting ? '審核完成，推進中...' : '⚖️ 送出法學精算判決'}
         </button>
       </div>
     </div>

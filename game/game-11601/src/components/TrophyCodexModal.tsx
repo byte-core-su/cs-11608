@@ -46,6 +46,9 @@ export const TrophyCodexModal: React.FC<TrophyCodexModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="榮譽成就館與角色檔案庫"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-5"
     >

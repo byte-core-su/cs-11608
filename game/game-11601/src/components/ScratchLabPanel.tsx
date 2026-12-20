@@ -115,6 +115,16 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
     setActiveSlotId(nextEmpty ? nextEmpty.slotId : targetSlot);
   };
 
+  const handleClearActiveSlot = () => {
+    if (isStepping || !activeSlotId || !slotValues[activeSlotId]) return;
+    soundEngine.playSfx('click');
+    const copy = { ...slotValues };
+    delete copy[activeSlotId];
+    setSlotValues(copy);
+    setBlocksVerified(false);
+    setBugLineIdx(null);
+  };
+
   const handleClearSlots = () => {
     clearStepTimer();
     soundEngine.playSfx('click');
@@ -221,17 +231,25 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="cyber-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
+      <div className="vn-stage-frame p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <img
+          src="./assets/bg/bg_coding_lab.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/95 via-white/90 to-sky-50/84" />
+
+        <div className="relative z-10">
           <div className="text-xs font-black uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
             <Cpu className="w-4 h-4 text-amber-500" />
             學園程式除錯實驗室（Scratch 3.0 逐行執行器 ＆ 模擬舞台）
           </div>
           <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
-          <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
+          <p className="text-xs md:text-sm text-slate-700 font-medium mt-0.5">{step.instruction}</p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="relative z-10 flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -312,6 +330,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
 
           <div className="p-3 rounded-2xl bg-slate-900 text-slate-100">
             <LabStageWidgets
+              key={`${step.visualType}_${step.title}`}
               visualType={step.visualType}
               blocksVerified={blocksVerified}
               runCount={runCount}
@@ -366,6 +385,16 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                 <FastForward className="w-3 h-3" />
                 {runSpeed}× 速度
               </button>
+
+              {activeSlotId && slotValues[activeSlotId] && (
+                <button
+                  type="button"
+                  onClick={handleClearActiveSlot}
+                  className="text-xs font-bold text-blue-600 hover:text-rose-600 cursor-pointer"
+                >
+                  清除此格
+                </button>
+              )}
 
               <button
                 type="button"
@@ -490,6 +519,24 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
               </button>
             )}
           </div>
+
+          {/* Synchronized bottom feedback strip so students scrolled to bottom always see bug/clear status */}
+          {feedback && (
+            <div
+              className={`p-3 rounded-xl border-2 text-xs font-bold flex items-start gap-2 ${
+                feedback.type === 'error'
+                  ? 'bg-rose-50 border-rose-300 text-rose-800'
+                  : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+              }`}
+            >
+              {feedback.type === 'error' ? (
+                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

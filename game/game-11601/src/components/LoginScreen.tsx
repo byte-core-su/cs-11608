@@ -115,7 +115,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between select-none">
-      {/* Bright Japanese Academy Sky & Sunshine Ribbon Backdrop */}
+      {/* Illustrated Bright Japanese Academy Courtyard Backdrop */}
+      <img
+        src="./assets/bg/bg_academy_title.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+      />
+      {/* Bright Japanese Academy Sky & Sunshine Ribbon Scrim */}
       <div className="academy-sky-deco" />
 
       {/* Blue-Archive-style Floating Academy Sky Light Particles */}
@@ -271,14 +278,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </main>
 
       {/* Clean Subtle Footer */}
-      <footer className="relative z-20 py-3 text-center text-xs font-bold text-slate-400 tracking-wider">
-        八年級上學期《資訊科技》隨堂闖關系統
+      <footer className="relative z-20 py-3 flex justify-center">
+        <span className="px-4 py-1 rounded-full bg-white/80 backdrop-blur-md border border-blue-200/80 text-xs font-extrabold text-slate-600 tracking-wider shadow-xs">
+          八年級上學期《資訊科技》隨堂闖關系統
+        </span>
       </footer>
 
       {/* Bright Student Detective Card Modal with Anime Avatar Selector */}
       <AnimatePresence>
         {idTerminalOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="學園偵探學生證登錄"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -290,7 +302,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="cyber-panel w-full max-w-md p-6 relative max-h-[92vh] overflow-y-auto"
+              className="cyber-panel w-full max-w-lg p-6 relative max-h-[92vh] overflow-y-auto"
             >
               <button
                 type="button"
@@ -335,7 +347,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     共 {PLAYER_AVATAR_OPTIONS.length} 款日系角色
                   </span>
                 </div>
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {PLAYER_AVATAR_OPTIONS.map((opt) => {
                     const selected = opt.id === avatarId;
                     return (
@@ -346,14 +358,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           soundEngine.playSfx('select');
                           setAvatarId(opt.id);
                         }}
-                        className={`group relative flex flex-col items-center p-1 rounded-xl border-2 transition cursor-pointer ${
+                        className={`group relative flex flex-col items-center p-1.5 rounded-xl border-2 transition cursor-pointer ${
                           selected
                             ? 'bg-white border-blue-600 ring-2 ring-amber-300 shadow-sm scale-105'
-                            : 'bg-white/70 border-slate-200 hover:border-blue-400 hover:bg-white'
+                            : 'bg-white/75 border-slate-200 hover:border-blue-400 hover:bg-white'
                         }`}
                         title={`${opt.name}（${opt.roleTag}）`}
                       >
-                        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg overflow-hidden bg-sky-50">
+                        <div className="w-11 h-11 rounded-lg overflow-hidden bg-sky-50">
                           <img
                             src={opt.src}
                             alt={opt.name}
@@ -361,8 +373,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                           />
                         </div>
                         <span
-                          className={`mt-1 text-[10px] leading-tight font-extrabold truncate w-full text-center ${
-                            selected ? 'text-blue-700' : 'text-slate-600'
+                          className={`mt-1 text-[10px] leading-tight font-extrabold whitespace-nowrap text-center ${
+                            selected ? 'text-blue-700' : 'text-slate-700'
                           }`}
                         >
                           {opt.name}

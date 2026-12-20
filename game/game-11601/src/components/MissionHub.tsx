@@ -178,31 +178,35 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 
   const chapterMeta: Record<
     ChapterId,
-    { actCode: string; title: string; badge: string; accent: string }
+    { actCode: string; title: string; badge: string; accent: string; bgImg: string }
   > = {
     L01: {
       actCode: 'CHAPTER 01',
       title: '第一章：資訊倫理與數位包容（課本 p.136–153）',
       badge: '學園調解室',
-      accent: 'from-blue-600 to-sky-500',
+      accent: 'from-blue-700/90 via-blue-600/85 to-sky-500/80',
+      bgImg: './assets/bg/bg_courtroom.jpg',
     },
     L02: {
       actCode: 'CHAPTER 02',
       title: '第二章：Scratch 進階程式設計（課本 p.154–219）',
       badge: '程式除錯實驗室',
-      accent: 'from-amber-500 to-orange-500',
+      accent: 'from-amber-600/90 via-orange-500/85 to-amber-500/80',
+      bgImg: './assets/bg/bg_coding_lab.jpg',
     },
     L03: {
       actCode: 'CHAPTER 03',
       title: '第三章：資訊科技與相關法律（課本 p.220–237）',
       badge: '學園推理法庭',
-      accent: 'from-indigo-600 to-blue-600',
+      accent: 'from-indigo-700/92 via-blue-700/86 to-sky-600/80',
+      bgImg: './assets/bg/bg_courtroom.jpg',
     },
     FINAL: {
       actCode: 'FINAL STAGE',
       title: '終局章：資安全面防衛總驗收（跨章三連戰）',
       badge: '期末大魔王',
-      accent: 'from-rose-500 to-amber-500',
+      accent: 'from-rose-700/92 via-indigo-900/85 to-amber-600/85',
+      bgImg: './assets/bg/bg_boss_server.jpg',
     },
   };
 
@@ -327,16 +331,16 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           </div>
         </div>
 
-        {/* Right Toolbar */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Right Toolbar — stays single-row on 1280px+ */}
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
           <span
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold border ${
+            className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border whitespace-nowrap ${
               syncMode === 'CLOUD'
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 : 'bg-amber-50 text-amber-700 border-amber-200'
             }`}
           >
-            {syncMode === 'CLOUD' ? '🟢 雲端同步' : '☀️ 單機展示'}
+            {syncMode === 'CLOUD' ? '🟢 雲端同步' : '☀️ 單機'}
           </span>
 
           {pendingCount > 0 && (
@@ -345,10 +349,10 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               disabled={flushing}
               onClick={handleQuickFlush}
               title="點擊補傳暫存的離線成績"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-700 text-xs font-extrabold cursor-pointer transition"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-700 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap"
             >
               <CloudUpload className={`w-3.5 h-3.5 ${flushing ? 'animate-bounce' : ''}`} />
-              待補傳 {pendingCount} 筆
+              補傳 {pendingCount}
             </button>
           )}
 
@@ -359,14 +363,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                 soundEngine.playSfx('switch');
                 onToggleFreePlay();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap ${
                 config.freePlayDemo
                   ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm'
                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
               }`}
             >
               <Unlock className="w-3.5 h-3.5" />
-              {config.freePlayDemo ? '自由跳關：開' : '自由跳關：關'}
+              {config.freePlayDemo ? '跳關：開' : '跳關：關'}
             </button>
           )}
 
@@ -376,10 +380,10 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('open');
               onOpenTrophyCodex('achievements');
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-xs font-extrabold cursor-pointer transition"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 text-amber-900 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap"
           >
-            <Trophy className="w-4 h-4 text-amber-500" />
-            🏆 成就＆圖鑑 ({unlockedAchievementCount}/{totalAchievementCount})
+            <Trophy className="w-3.5 h-3.5 text-amber-500" />
+            成就＆圖鑑 ({unlockedAchievementCount}/{totalAchievementCount})
           </button>
 
           <button
@@ -388,16 +392,16 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('open');
               onOpenHandbook('ethics');
             }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-xs font-extrabold cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
           >
-            <BookOpen className="w-4 h-4 text-blue-600" />
-            📘 重點手冊
+            <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+            重點手冊
           </button>
 
           <button
             type="button"
             onClick={onToggleBgm}
-            className={`p-2 rounded-xl border-2 cursor-pointer transition ${
+            className={`p-2 rounded-xl border-2 cursor-pointer transition shrink-0 ${
               bgmEnabled && !muted
                 ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-700'
                 : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-400'
@@ -410,7 +414,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 text-slate-600 cursor-pointer"
+            className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 text-slate-600 cursor-pointer shrink-0"
             title={muted ? '開啟音效' : '靜音'}
           >
             {muted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-blue-600" />}
@@ -422,7 +426,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('click');
               onOpenSettings();
             }}
-            className="p-2 rounded-xl bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-600 cursor-pointer"
+            className="p-2 rounded-xl bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-600 cursor-pointer shrink-0"
             title="教師設定"
           >
             <Settings className="w-4 h-4" />
@@ -434,7 +438,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('click');
               onLogout();
             }}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-300 text-xs font-extrabold text-slate-600 hover:text-rose-600 cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-300 text-[11px] font-extrabold text-slate-600 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
             回首頁
@@ -442,10 +446,18 @@ export const MissionHub: React.FC<MissionHubProps> = ({
         </div>
       </header>
 
-      {/* 2. Sunny Sky Next Stage Banner */}
+      {/* 2. Illustrated Sunny Academy Spotlight Banner */}
       {nextRecommendedMission && (
-        <section className="parchment-card p-5 flex flex-col md:flex-row items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
+        <section className="vn-stage-frame p-5 flex flex-col md:flex-row items-center justify-between gap-5">
+          <img
+            src="./assets/bg/bg_academy_title.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/92 via-sky-50/84 to-amber-50/76" />
+
+          <div className="relative z-10 flex items-center gap-4">
             <div className="hidden sm:block">
               <CharacterPortrait
                 characterId="commander_lin"
@@ -454,14 +466,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-slate-900 text-xs font-black">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400 text-slate-900 text-xs font-black shadow-xs">
                 <Flame className="w-3.5 h-3.5" />
                 下一關推薦挑戰
               </div>
               <h2 className="text-xl md:text-2xl font-black text-slate-800">
                 {nextRecommendedMission.id}《{nextRecommendedMission.title}》
               </h2>
-              <p className="text-xs md:text-sm text-slate-600 font-medium max-w-2xl">
+              <p className="text-xs md:text-sm text-slate-700 font-bold max-w-2xl">
                 {nextRecommendedMission.subtitle}（{nextRecommendedMission.bookPages}）
               </p>
             </div>
@@ -473,7 +485,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playObjectionSting();
               onSelectMission(nextRecommendedMission);
             }}
-            className="game-btn-primary px-7 py-3.5 font-black text-sm md:text-base tracking-wider flex items-center gap-2 shrink-0 cursor-pointer"
+            className="relative z-10 game-btn-primary px-7 py-3.5 font-black text-sm md:text-base tracking-wider flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-amber-300 text-amber-300" />
             立即出發 ➔
@@ -521,16 +533,21 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 
           return (
             <section key={chId} className="space-y-4">
-              <div
-                className={`p-4 rounded-2xl bg-gradient-to-r ${meta.accent} text-white flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-md`}
-              >
-                <div>
-                  <div className="text-[11px] font-mono font-black tracking-widest text-amber-200">
+              <div className="relative overflow-hidden p-4 rounded-2xl text-white flex flex-col md:flex-row md:items-center justify-between gap-2 shadow-md border-2 border-white/60">
+                <img
+                  src={meta.bgImg}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+                />
+                <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${meta.accent}`} />
+                <div className="relative z-10">
+                  <div className="text-[11px] font-mono font-black tracking-widest text-amber-200 drop-shadow">
                     {meta.actCode}
                   </div>
-                  <h2 className="text-base md:text-lg font-black">{meta.title}</h2>
+                  <h2 className="text-base md:text-lg font-black drop-shadow">{meta.title}</h2>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs font-extrabold border border-white/30 self-start md:self-auto">
+                <span className="relative z-10 px-3 py-1 rounded-full bg-white/25 backdrop-blur-sm text-white text-xs font-extrabold border border-white/40 self-start md:self-auto">
                   {meta.badge}
                 </span>
               </div>
@@ -545,9 +562,14 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                   return (
                     <div
                       key={m.id}
+                      onClick={() => {
+                        if (!status.unlocked) return;
+                        soundEngine.playSfx('confirm');
+                        onSelectMission(m);
+                      }}
                       className={`cyber-panel p-4 flex flex-col justify-between relative transition ${
                         status.unlocked
-                          ? 'hover:-translate-y-1 hover:border-blue-400'
+                          ? 'hover:-translate-y-1 hover:border-blue-400 cursor-pointer'
                           : 'opacity-60 grayscale-[25%]'
                       } ${isCurrentTarget ? 'ring-2 ring-amber-400' : ''}`}
                     >
@@ -607,7 +629,8 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                         {status.unlocked ? (
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               soundEngine.playSfx('confirm');
                               onSelectMission(m);
                             }}
@@ -646,8 +669,13 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                       return (
                         <div
                           key={s.id}
+                          onClick={() => {
+                            if (!status.unlocked) return;
+                            soundEngine.playSfx('confirm');
+                            onSelectMission(s);
+                          }}
                           className={`cyber-panel-gold p-4 flex flex-col justify-between ${
-                            status.unlocked ? 'hover:-translate-y-0.5 transition' : 'opacity-60'
+                            status.unlocked ? 'hover:-translate-y-0.5 transition cursor-pointer' : 'opacity-60'
                           }`}
                         >
                           <div>
@@ -677,7 +705,8 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                             {status.unlocked ? (
                               <button
                                 type="button"
-                                onClick={() => {
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   soundEngine.playSfx('confirm');
                                   onSelectMission(s);
                                 }}

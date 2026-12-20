@@ -20,17 +20,18 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   onDismiss,
 }) => {
   return (
-    <div className="fixed bottom-5 right-5 z-[60] pointer-events-none">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none px-3 max-w-full">
       <AnimatePresence>
         {achievement && (
           <motion.button
             key={achievement.id}
             type="button"
             onClick={onDismiss}
-            initial={{ x: 120, opacity: 0, scale: 0.92 }}
-            animate={{ x: 0, opacity: 1, scale: 1 }}
-            exit={{ x: 120, opacity: 0, scale: 0.95 }}
+            initial={{ y: -64, opacity: 0, scale: 0.92 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: -48, opacity: 0, scale: 0.95 }}
             transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            title="點擊關閉通知"
             className="pointer-events-auto text-left flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-slate-900/95 text-white border-2 border-amber-400 shadow-[0_14px_40px_rgba(37,99,235,0.45)] max-w-sm cursor-pointer overflow-hidden relative"
           >
             <div className="absolute inset-0 bg-gradient-to-r from-amber-400/15 via-transparent to-blue-500/15 pointer-events-none" />

@@ -83,6 +83,9 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="教師控管與雲端試算表設定"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4"
     >
@@ -113,7 +116,7 @@ export const TeacherSettingsModal: React.FC<TeacherSettingsModalProps> = ({
             type="url"
             value={gasUrl}
             onChange={(e) => setGasUrl(e.target.value)}
-            placeholder="https://script.google.com/macros/s/.../exec（留空則啟用單機展示模式）"
+            placeholder="https://script.google.com/macros/s/.../exec（留空為單機）"
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-blue-500 focus:bg-white outline-none text-xs md:text-sm font-mono text-slate-800"
           />
           <p className="text-[11px] text-slate-500">

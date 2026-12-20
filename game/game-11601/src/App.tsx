@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   MissionDefinition,
   MissionRecord,
@@ -60,6 +60,13 @@ export const App: React.FC = () => {
     getUnlockedAchievementIds(studentAchKey(getSavedProfile()))
   );
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
+  const recordsRef = useRef<Record<string, MissionRecord>>(records);
+  recordsRef.current = records;
+
+  // Scroll cleanly to top whenever switching screens or missions
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeMission?.id, profile?.classId, profile?.seatNo]);
 
   // Hub / Title Screen BGM
   useEffect(() => {
@@ -141,25 +148,25 @@ export const App: React.FC = () => {
   };
 
   const handleMissionFinished = (stats: MissionCompletionStats) => {
-    setRecords((prev) => {
-      const existing = prev[stats.missionId];
-      const bestScore = existing ? Math.max(existing.score, stats.score) : stats.score;
-      const bestStars = existing ? Math.max(existing.stars, stats.stars) : stats.stars;
-      const nextRecords: Record<string, MissionRecord> = {
-        ...prev,
-        [stats.missionId]: {
-          score: bestScore,
-          stars: bestStars,
-          completedAt: new Date().toISOString(),
-        },
-      };
-      checkAndUnlockAchievements(profile, nextRecords, {
-        score: stats.score,
-        durationSec: stats.durationSec,
-        mistakes: stats.mistakes,
-        hintsUsed: stats.hintsUsed,
-      });
-      return nextRecords;
+    const prev = recordsRef.current;
+    const existing = prev[stats.missionId];
+    const bestScore = existing ? Math.max(existing.score, stats.score) : stats.score;
+    const bestStars = existing ? Math.max(existing.stars, stats.stars) : stats.stars;
+    const nextRecords: Record<string, MissionRecord> = {
+      ...prev,
+      [stats.missionId]: {
+        score: bestScore,
+        stars: bestStars,
+        completedAt: new Date().toISOString(),
+      },
+    };
+    recordsRef.current = nextRecords;
+    setRecords(nextRecords);
+    checkAndUnlockAchievements(profile, nextRecords, {
+      score: stats.score,
+      durationSec: stats.durationSec,
+      mistakes: stats.mistakes,
+      hintsUsed: stats.hintsUsed,
     });
   };
 
@@ -243,6 +250,10 @@ export const App: React.FC = () => {
           onGoNextMission={(m) => setActiveMission(m)}
           onMissionFinished={handleMissionFinished}
           onOpenHandbook={handleOpenHandbook}
+          muted={muted}
+          onToggleMute={handleToggleMute}
+          bgmEnabled={bgmEnabled}
+          onToggleBgm={handleToggleBgm}
         />
       ) : (
         <MissionHub

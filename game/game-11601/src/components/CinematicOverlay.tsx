@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, AlertTriangle } from 'lucide-react';
 import { MissionDefinition } from '../types/game';
@@ -89,11 +89,16 @@ export const EpisodeTitleCard: React.FC<EpisodeTitleCardProps> = ({
   visible,
   onFinish,
 }) => {
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+
   useEffect(() => {
     if (!visible) return;
-    const t = window.setTimeout(onFinish, 1250);
+    const t = window.setTimeout(() => {
+      onFinishRef.current();
+    }, 1250);
     return () => window.clearTimeout(t);
-  }, [visible, onFinish]);
+  }, [visible]);
 
   const isBoss = mission.chapter === 'FINAL';
 

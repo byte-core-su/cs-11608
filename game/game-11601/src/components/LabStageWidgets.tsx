@@ -110,9 +110,15 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
   /* ------------------------------------------------------------------------
    * 4. GRADE CALC (M08)
    * ------------------------------------------------------------------------ */
-  const [gradesImported, setGradesImported] = useState(false);
+  const [gradesImported, setGradesImported] = useState(() => {
+    try {
+      return sessionStorage.getItem('cb11601_m08_grades_imported') === '1';
+    } catch {
+      return false;
+    }
+  });
   const sample25Grades = [
-    85, 90, 76, 82, 88, 79, 91, 84, 73, 80, 86, 77, 92, 78, 83, 81, 75, 89, 74, 87, 80, 76, 84, 75,
+    85, 90, 76, 82, 88, 79, 81, 84, 73, 80, 86, 77, 82, 78, 83, 81, 75, 89, 74, 87, 80, 76, 84, 75,
     80,
   ]; // sum = 2025, avg = 81
 
@@ -185,7 +191,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
 
       if (visualType === 'tank-battle') {
         if (!blocksVerified) {
-          setTankNotice('⚠️ 砲彈已發射，但敵車判定積木尚未啟用！請先完成右側積木並點「▶ 逐行執行測試」。');
+          setTankNotice('⚠️ 砲彈已發射，但敵車判定積木尚未啟用！請先完成右側積木並點「▶ 執行我的程式」。');
           return;
         }
         setTankNotice('');
@@ -487,6 +493,11 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
                 onClick={() => {
                   soundEngine.playSfx('open');
                   setGradesImported(true);
+                  try {
+                    sessionStorage.setItem('cb11601_m08_grades_imported', '1');
+                  } catch {
+                    // ignore
+                  }
                   onInteractiveGoalMet();
                 }}
                 className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold shadow cursor-pointer"
@@ -828,7 +839,7 @@ export const LabStageWidgets: React.FC<LabStageWidgetsProps> = ({
         )}
         {visualType === 'tank-battle' && !blocksVerified && !tankNotice && (
           <div className="text-[11px] text-amber-300">
-            💡 支援鍵盤方向鍵與空白鍵！先完成右側積木並點擊「▶ 逐行執行測試」，即可開火擊破兩輛敵車！
+            💡 支援鍵盤方向鍵與空白鍵！先完成右側積木並點擊「▶ 執行我的程式」，即可開火擊破兩輛敵車！
           </div>
         )}
       </div>

@@ -23,6 +23,7 @@ interface ReportExportModalProps {
   missions: MissionDefinition[];
   records: Record<string, MissionRecord>;
   unlockedAchievementIds: string[];
+  onJumpToMission?: (mission: MissionDefinition) => void;
 }
 
 function getRankTitle(completedMainCount: number): string {
@@ -68,6 +69,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   missions,
   records,
   unlockedAchievementIds,
+  onJumpToMission,
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
@@ -591,6 +593,46 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
             )}
           </div>
 
+          {/* Weak-Point Revenge Re-Challenge Zone */}
+          {(() => {
+            const weakItems: Array<{ mission: MissionDefinition; score: number; tags: string[] }> = [];
+            missions.forEach((m) => {
+              const rec = records[m.id];
+              if (!rec) return;
+              const tags = (rec.wrongTags || []).filter((t) => t.trim().length > 0);
+              if (tags.length > 0 || rec.score < 100) {
+                weakItems.push({ mission: m, score: rec.score, tags });
+              }
+            });
+            if (weakItems.length === 0) return null;
+            return (
+              <div
+                data-testid="weak-revenge-panel"
+                className="p-4 rounded-2xl bg-amber-50/90 border-2 border-amber-300 space-y-2.5"
+              >
+                <div className="text-xs font-black text-amber-900">
+                  🔥 弱點復仇重練專區（點擊直達未滿分／曾失誤關卡，刷新 100 分即消除弱點）
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {weakItems.map(({ mission, score, tags }) => (
+                    <button
+                      key={mission.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playSfx('confirm');
+                        onJumpToMission?.(mission);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-500 border-2 border-amber-400 text-amber-950 hover:text-white text-xs font-extrabold transition cursor-pointer shadow-2xs"
+                    >
+                      ⚔️ {mission.id} {mission.title}（目前 {score} 分
+                      {tags.length > 0 ? `・${tags[0]}` : ''}）
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Per-Mission Score Table */}
           <div className="rounded-2xl bg-white border-2 border-slate-200 overflow-hidden">
             <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-black text-slate-700">
@@ -629,7 +671,21 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
                           {rec ? `${rec.score} 分` : '—'}
                         </td>
                         <td className="py-2 px-3 text-right text-amber-500 font-black">
-                          {rec ? '★'.repeat(rec.stars) : '—'}
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>{rec ? '★'.repeat(rec.stars) : '—'}</span>
+                            {rec && rec.score < 100 && onJumpToMission && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundEngine.playSfx('confirm');
+                                  onJumpToMission(m);
+                                }}
+                                className="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-500 text-amber-900 hover:text-white text-[10px] font-black cursor-pointer transition"
+                              >
+                                重練
+                              </button>
+                            )}
+                          </span>
                         </td>
                       </tr>
                     );

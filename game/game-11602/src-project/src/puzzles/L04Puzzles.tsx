@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { BlockSlot, countEmptySlots } from '../components/BlockKit';
 import { MissionId } from '../types/game';
 import { soundFX } from '../utils/soundManager';
+import { startPointerDrag } from '../utils/pointerDrag';
+import {
+  describeShape,
+  runParallelSquares,
+  runPolygonProgram,
+  runShapes,
+  TurtleSegment,
+} from '../utils/programSim';
 import { MotherboardSchematicVisual } from '../components/PuzzleIllustrations';
 import { CheckCircle2, Cpu, Play, RotateCcw, Sparkles } from 'lucide-react';
 
@@ -21,11 +30,29 @@ function useMistakeTracker() {
     null
   );
 
-  const recordMistake = (tag: string, hintText: string) => {
+  const failCounts = useRef<Record<string, number>>({});
+
+  // 第一次錯：只描述看到的現象，讓學生自己推理；同一處再錯才給完整提示
+  const coach = (tag: string, hint: string, seen?: string) => {
+    const n = (failCounts.current[tag] || 0) + 1;
+    failCounts.current[tag] = n;
+    if (n === 1) {
+      return `🔎 ${seen || `「${tag}」這裡還不對。`} 先觀察、想一想再改；同一處再錯一次就會出現提示。`;
+    }
+    return `💡 提示：${hint}`;
+  };
+
+  const recordMistake = (tag: string, hintText: string, seen?: string) => {
+    const empty = countEmptySlots();
+    if (empty > 0 && tag !== '參數資料型態分類') {
+      soundFX.play('error', 0.3);
+      setFeedback({ type: 'err', text: `還有 ${empty} 個空格沒有放積木，先補滿再執行。（這次不扣分）` });
+      return;
+    }
     soundFX.play('error');
     setMistakes((m) => m + 1);
     setWrongTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
-    setFeedback({ type: 'err', text: hintText });
+    setFeedback({ type: 'err', text: coach(tag, hintText, seen) });
   };
 
   const recordSuccess = (msg: string) => {
@@ -79,8 +106,8 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [selectedPart, setSelectedPart] = useState<string>('cpu');
   const [installed, setInstalled] = useState<Record<string, string>>({});
 
-  const handleOfficeClick = (officeId: string) => {
-    const t = tickets.find((x) => x.id === selectedTicket);
+  const handleOfficeClick = (officeId: string, ticketId = selectedTicket) => {
+    const t = tickets.find((x) => x.id === ticketId);
     if (!t || routed[t.id]) return;
     if (t.correct === officeId) {
       const next = { ...routed, [t.id]: officeId };
@@ -93,14 +120,14 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         setTimeout(() => setStage(2), 650);
       }
     } else {
-      recordMistake('校務模組分工', t.hint);
+      recordMistake('校務模組分工', t.hint, '這個處室把申請單退回來了：「不是我們負責的業務喔！」');
     }
   };
 
-  const handleSlotClick = (slotId: string) => {
+  const handleSlotClick = (slotId: string, partId = selectedPart) => {
     if (installed[slotId]) return;
-    if (selectedPart === slotId) {
-      const next = { ...installed, [slotId]: selectedPart };
+    if (partId === slotId) {
+      const next = { ...installed, [slotId]: partId };
       setInstalled(next);
       recordSuccess(`組裝成功！${parts.find((p) => p.id === slotId)?.name} 已就位。`);
       const rem = parts.find((p) => !next[p.id]);
@@ -108,7 +135,8 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     } else {
       recordMistake(
         '硬體模組插槽',
-        '插槽規格不符！請對照主機板插槽標示（CPU 方形腳座、記憶體長條插槽、顯示卡擴充槽、硬碟儲存埠）。'
+        `插槽規格不符！請對照主機板插槽標示（CPU 方形腳座、記憶體長條插槽、顯示卡擴充槽、硬碟儲存埠）。`,
+        `這個插槽的形狀和「${parts.find((p) => p.id === partId)?.name}」不合，插不進去。`
       );
     }
   };
@@ -121,7 +149,7 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <span className="font-bold text-[#7c2d12]">
           機關進度：第 {stage} / 2 階段（{stage === 1 ? '校務行政系統模組分流' : '電腦主機硬體模組組裝'}）
         </span>
-        <span className="text-[#7a5638]">先點選左側項目，再點擊右側對應模組插槽</span>
+        <span className="text-[#7a5638]">把左側項目拖到右側（也可以先點左、再點右）</span>
       </div>
 
       {feedback && (
@@ -148,6 +176,15 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   key={t.id}
                   type="button"
                   disabled={done}
+                  onPointerDown={(e) =>
+                    !done &&
+                    startPointerDrag(e, {
+                      label: t.title,
+                      selector: '[data-drop-office]',
+                      onStart: () => setSelectedTicket(t.id),
+                      onDrop: (el) => handleOfficeClick(el.dataset.dropOffice || '', t.id),
+                    })
+                  }
                   onClick={() => {
                     soundFX.play('click');
                     setSelectedTicket(t.id);
@@ -176,6 +213,7 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <button
                 key={off.id}
                 type="button"
+                data-drop-office={off.id}
                 onClick={() => handleOfficeClick(off.id)}
                 className="w-full text-left p-3.5 rounded-xl bg-[#fffaf0] hover:bg-[#f5e6c8] border-2 border-[#b88b58] hover:border-[#b45309] transition cursor-pointer"
               >
@@ -197,6 +235,16 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   key={p.id}
                   type="button"
                   disabled={done}
+                  onPointerDown={(e) =>
+                    !done &&
+                    startPointerDrag(e, {
+                      label: p.name,
+                      selector: '[data-drop-part]',
+                      accepts: (el) => !(el as HTMLButtonElement).disabled,
+                      onStart: () => setSelectedPart(p.id),
+                      onDrop: (el) => handleSlotClick(el.dataset.dropPart || '', p.id),
+                    })
+                  }
                   onClick={() => {
                     soundFX.play('click');
                     setSelectedPart(p.id);
@@ -235,6 +283,7 @@ const M01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     key={s.id}
                     type="button"
                     disabled={done}
+                    data-drop-part={s.id}
                     onClick={() => handleSlotClick(s.id)}
                     className={`p-3 rounded-xl border-2 border-dashed text-left transition cursor-pointer ${
                       done
@@ -280,26 +329,43 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [mainFirst, setMainFirst] = useState<'畫正三角形' | '畫正方形' | ''>('');
   const [mainSecond, setMainSecond] = useState<'畫正三角形' | '畫正方形' | ''>('');
   const [drawnOk, setDrawnOk] = useState(false);
+  const [segments, setSegments] = useState<TurtleSegment[]>([]);
+  const [runNo, setRunNo] = useState(0);
 
   const handleRun = () => {
+    const triShape = { repeat: triRepeat, turnLeft: triAngle };
+    const sqShape = { repeat: sqRepeat, turnLeft: sqAngle };
+    const calls = [mainFirst, mainSecond].filter(Boolean);
+    setDrawnOk(false);
+    setRunNo((n) => n + 1);
+    setSegments(
+      runShapes(
+        calls.map((name) =>
+          name === '畫正三角形' ? { shape: triShape, tone: 0 } : { shape: sqShape, tone: 1 }
+        )
+      )
+    );
     if (triRepeat !== 3 || triAngle !== 120) {
       recordMistake(
         '正三角形副程式角度',
-        '檢查「定義 畫正三角形」：正三角形有 3 個邊，每次左轉外角應為 360 ÷ 3 = 120 度！（課本 p.131）'
+        '檢查「定義 畫正三角形」：正三角形有 3 個邊，每次左轉外角應為 360 ÷ 3 = 120 度！（課本 p.131）',
+        `小貓照著跑了一遍：${describeShape('畫正三角形', triShape)}。`
       );
       return;
     }
     if (sqRepeat !== 4 || sqAngle !== 90) {
       recordMistake(
         '正方形副程式角度',
-        '檢查「定義 畫正方形」：正方形有 4 個邊，每次左轉角度應為 360 ÷ 4 = 90 度！（課本 p.131）'
+        '檢查「定義 畫正方形」：正方形有 4 個邊，每次左轉角度應為 360 ÷ 4 = 90 度！（課本 p.131）',
+        `小貓照著跑了一遍：${describeShape('畫正方形', sqShape)}。`
       );
       return;
     }
     if (mainFirst !== '畫正三角形' || mainSecond !== '畫正方形') {
       recordMistake(
         '主程式呼叫副程式順序',
-        '請對照課本 p.131 圖 4-4：主程式在 x:-150 先呼叫「畫正三角形」，移動 80 點後再呼叫「畫正方形」！'
+        '請對照課本 p.131 圖 4-4：主程式在 x:-150 先呼叫「畫正三角形」，移動 80 點後再呼叫「畫正方形」！',
+        calls.length < 2 ? '主程式還有空的呼叫積木，畫布上少了圖形。' : '兩個副程式都正常，但畫布上的圖形和虛線目標對不起來。'
       );
       return;
     }
@@ -309,18 +375,18 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   return (
     <div className="grid md:grid-cols-12 gap-4">
+      {feedback && (
+        <div
+          className={`md:col-span-12 p-2.5 rounded-xl text-xs font-bold border ${
+            feedback.type === 'ok'
+              ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
+              : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
       <div className="md:col-span-7 space-y-3">
-        {feedback && (
-          <div
-            className={`p-2.5 rounded-xl text-xs font-bold border ${
-              feedback.type === 'ok'
-                ? 'bg-[#dcfce7] border-2 border-[#16a34a] text-[#14532d]'
-                : 'bg-[#fee2e2] border-2 border-[#dc2626] text-[#7f1d1d]'
-            }`}
-          >
-            {feedback.text}
-          </div>
-        )}
 
         <div className="grid sm:grid-cols-2 gap-3">
           {/* Subprogram 1: Triangle */}
@@ -332,7 +398,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <div className="p-2 rounded scratch-control space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold">
                 <span>重複</span>
-                <select
+                <BlockSlot
                   value={triRepeat}
                   onChange={(e) => setTriRepeat(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -340,13 +406,13 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={3}>3</option>
                   <option value={4}>4</option>
                   <option value={6}>6</option>
-                </select>
+                </BlockSlot>
                 <span>次</span>
               </div>
               <div className="px-2 py-1 rounded scratch-motion font-bold">移動 50 點</div>
               <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
                 <span>左轉</span>
-                <select
+                <BlockSlot
                   value={triAngle}
                   onChange={(e) => setTriAngle(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
@@ -354,7 +420,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={60}>60</option>
                   <option value={90}>90</option>
                   <option value={120}>120</option>
-                </select>
+                </BlockSlot>
                 <span>度</span>
               </div>
             </div>
@@ -370,7 +436,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <div className="p-2 rounded scratch-control space-y-1.5">
               <div className="flex items-center gap-1.5 font-bold">
                 <span>重複</span>
-                <select
+                <BlockSlot
                   value={sqRepeat}
                   onChange={(e) => setSqRepeat(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -378,13 +444,13 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={3}>3</option>
                   <option value={4}>4</option>
                   <option value={5}>5</option>
-                </select>
+                </BlockSlot>
                 <span>次</span>
               </div>
               <div className="px-2 py-1 rounded scratch-motion font-bold">移動 50 點</div>
               <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
                 <span>左轉</span>
-                <select
+                <BlockSlot
                   value={sqAngle}
                   onChange={(e) => setSqAngle(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
@@ -392,7 +458,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={60}>60</option>
                   <option value={90}>90</option>
                   <option value={120}>120</option>
-                </select>
+                </BlockSlot>
                 <span>度</span>
               </div>
             </div>
@@ -409,7 +475,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <div className="px-2.5 py-1 rounded scratch-motion font-bold">定位到 x: -150 y: 0</div>
           <div className="px-2.5 py-1.5 rounded scratch-myblock font-bold flex items-center gap-2">
             <span>呼叫副程式 ①：</span>
-            <select
+            <BlockSlot
               value={mainFirst}
               onChange={(e) => setMainFirst(e.target.value as typeof mainFirst)}
               className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
@@ -417,12 +483,12 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <option value="">-- 請選擇函式積木 --</option>
               <option value="畫正三角形">畫正三角形</option>
               <option value="畫正方形">畫正方形</option>
-            </select>
+            </BlockSlot>
           </div>
           <div className="px-2.5 py-1 rounded scratch-motion font-bold">移動 80 點</div>
           <div className="px-2.5 py-1.5 rounded scratch-myblock font-bold flex items-center gap-2">
             <span>呼叫副程式 ②：</span>
-            <select
+            <BlockSlot
               value={mainSecond}
               onChange={(e) => setMainSecond(e.target.value as typeof mainSecond)}
               className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
@@ -430,7 +496,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <option value="">-- 請選擇函式積木 --</option>
               <option value="畫正三角形">畫正三角形</option>
               <option value="畫正方形">畫正方形</option>
-            </select>
+            </BlockSlot>
           </div>
         </div>
       </div>
@@ -440,7 +506,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div>
           <h4 className="text-xs font-extrabold text-[#7c2d12] mb-2">🎨 即時幾何圖騰預覽畫布</h4>
           <svg viewBox="0 0 280 180" className="w-full rounded-lg bg-[#1f4732] border-4 border-[#8b5a2b]">
-            {/* Target dotted outlines */}
+            {/* 虛線是目標，實線是學生的程式真正畫出來的軌跡 */}
             <polygon
               points="50,125 110,125 80,73"
               fill="none"
@@ -449,7 +515,7 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               strokeDasharray="4 4"
             />
             <rect
-              x="155"
+              x="146"
               y="65"
               width="60"
               height="60"
@@ -458,32 +524,24 @@ const M02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               strokeWidth="2"
               strokeDasharray="4 4"
             />
-            {drawnOk && (
-              <>
-                <polygon
-                  points="50,125 110,125 80,73"
-                  fill="rgba(253,230,138,0.22)"
-                  stroke="#fde68a"
-                  strokeWidth="3.5"
-                  className="chalk-draw-anim"
-                />
-                <rect
-                  x="155"
-                  y="65"
-                  width="60"
-                  height="60"
-                  fill="rgba(244,114,182,0.18)"
-                  stroke="#f472b6"
-                  strokeWidth="3.5"
-                  className="chalk-draw-anim"
-                  style={{ animationDelay: '0.28s' }}
-                />
-              </>
-            )}
-            <text x="80" y="150" textAnchor="middle" fill="#fef3c7" fontSize="11">
+            {segments.map((g, i) => (
+              <line
+                key={`${runNo}-${i}`}
+                x1={50 + g.x1 * 1.2}
+                y1={125 - g.y1 * 1.2}
+                x2={50 + g.x2 * 1.2}
+                y2={125 - g.y2 * 1.2}
+                stroke={g.tone === 0 ? '#fde68a' : '#f472b6'}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                className="turtle-line"
+                style={{ animationDelay: `${i * 170}ms` }}
+              />
+            ))}
+            <text x="80" y="168" textAnchor="middle" fill="#fef3c7" fontSize="11">
               正三角形
             </text>
-            <text x="185" y="150" textAnchor="middle" fill="#fef3c7" fontSize="11">
+            <text x="176" y="168" textAnchor="middle" fill="#fef3c7" fontSize="11">
               正方形
             </text>
           </svg>
@@ -524,26 +582,26 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [mainCount, setMainCount] = useState(4);
   const [mainStep, setMainStep] = useState(30);
   const [callSub, setCallSub] = useState(false);
-  const [previewSquares, setPreviewSquares] = useState<number[]>([]);
+  const [m03Segments, setM03Segments] = useState<TurtleSegment[]>([]);
+  const [m03RunNo, setM03RunNo] = useState(0);
   const [passed, setPassed] = useState(false);
 
   const handleTestDraw = () => {
+    setPassed(false);
+    setM03RunNo((n) => n + 1);
     if (!callSub) {
-      recordMistake('漏呼叫畫正方形副程式', '主程式迴圈內記得放入粉紅色的「畫正方形」呼叫積木喔！');
+      setM03Segments([]);
+      recordMistake('漏呼叫畫正方形副程式', '主程式迴圈內記得放入粉紅色的「畫正方形」呼叫積木喔！', '小貓只是一路向右移動了幾次，完全沒畫出正方形。');
       return;
     }
-    const xs: number[] = [];
-    for (let i = 0; i < mainCount; i++) {
-      xs.push(15 + i * mainStep * 0.7);
-    }
-    setPreviewSquares(xs);
+    setM03Segments(runParallelSquares(subSide, mainCount, mainStep));
 
     if (subSide !== 30) {
-      recordMistake('副程式邊長設定', '課本規範每個小正方形邊長應為 30 點！（課本 p.139）');
+      recordMistake('副程式邊長設定', '課本規範每個小正方形邊長應為 30 點！（課本 p.139）', `畫出來的正方形邊長是 ${subSide} 點，和虛線框的大小不合。`);
       return;
     }
     if (mainCount !== 6) {
-      recordMistake('平行方陣重複次數', '題目要求向右依序畫出「6 個」平行排列的正方形喔！');
+      recordMistake('平行方陣重複次數', '題目要求向右依序畫出「6 個」平行排列的正方形喔！', `畫布上只出現 ${mainCount} 個正方形，還有虛線框是空的。`);
       return;
     }
     if (mainStep !== 60) {
@@ -551,7 +609,8 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         '平行正方形間隔距離',
         mainStep <= 30
           ? '注意！正方形邊長已經是 30 點，若只移動 30 點，正方形邊線會黏在一起沒有間隔！請設為課本標準間隔 60 點（p.139）。'
-          : '請設為課本標準間隔 60 點，確保六個正方形整齊排列且不超出畫面！（課本 p.139）'
+          : '請設為課本標準間隔 60 點，確保六個正方形整齊排列且不超出畫面！（課本 p.139）',
+        mainStep <= 30 ? '正方形黏在一起或疊在一起了。' : '正方形之間離太遠，後面幾個跑出畫面了。'
       );
       return;
     }
@@ -594,7 +653,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <div className="font-bold">重複 4 次</div>
               <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
                 <span>移動</span>
-                <select
+                <BlockSlot
                   value={subSide}
                   onChange={(e) => setSubSide(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1 py-0.5 font-extrabold"
@@ -602,7 +661,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={20}>20</option>
                   <option value={30}>30</option>
                   <option value={60}>60</option>
-                </select>
+                </BlockSlot>
                 <span>點</span>
               </div>
               <div className="px-2 py-1 rounded scratch-motion font-bold">右轉 90 度</div>
@@ -620,7 +679,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <div className="p-2 rounded scratch-control space-y-1.5">
               <div className="font-bold flex items-center gap-1">
                 <span>重複</span>
-                <select
+                <BlockSlot
                   value={mainCount}
                   onChange={(e) => setMainCount(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -628,7 +687,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={4}>4</option>
                   <option value={5}>5</option>
                   <option value={6}>6</option>
-                </select>
+                </BlockSlot>
                 <span>次</span>
               </div>
 
@@ -644,7 +703,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
               <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-1">
                 <span>移動</span>
-                <select
+                <BlockSlot
                   value={mainStep}
                   onChange={(e) => setMainStep(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -653,7 +712,7 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={30}>30</option>
                   <option value={60}>60</option>
                   <option value={120}>120</option>
-                </select>
+                </BlockSlot>
                 <span>點（間隔位移）</span>
               </div>
             </div>
@@ -677,23 +736,28 @@ const M03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 strokeDasharray="3 3"
               />
             ))}
-            {previewSquares.map((x, idx) => (
-              <rect
-                key={`sq-${idx}-${subSide}-${previewSquares.length}`}
-                x={x}
-                y={55}
-                width={subSide * 0.7}
-                height={subSide * 0.7}
-                fill="rgba(253,230,138,0.25)"
-                stroke="#fde68a"
-                strokeWidth="2.5"
-                className="chalk-draw-anim"
-                style={{ animationDelay: `${idx * 120}ms` }}
+            {m03Segments.map((g, idx) => (
+              <line
+                key={`m03-${m03RunNo}-${idx}`}
+                x1={15 + g.x1 * 0.7}
+                y1={55 - g.y1 * 0.7}
+                x2={15 + g.x2 * 0.7}
+                y2={55 - g.y2 * 0.7}
+                stroke={mainStep <= subSide ? '#fca5a5' : g.tone === 0 ? '#fde68a' : '#86efac'}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                className="turtle-line"
+                style={{ animationDelay: `${idx * 55}ms` }}
               />
             ))}
           </svg>
           <p className="text-[11px] text-[#7a5638] mt-2">
             虛線框為目標六座平行方陣位置（邊長 30 點、每次向右移動 60 點）。
+            {m03RunNo > 0 && mainStep <= subSide && (
+              <span className="block text-[#b91c1c] font-bold mt-0.5">
+                ⚠️ 目前間隔 {mainStep} 點 ≤ 邊長 {subSide} 點，正方形互相重疊／黏住了！
+              </span>
+            )}
           </p>
         </div>
 
@@ -742,8 +806,8 @@ const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [addedParam, setAddedParam] = useState(false);
   const [testedValues, setTestedValues] = useState<number[]>([]);
 
-  const handleBucket = (bucketType: string) => {
-    const cur = items.find((x) => x.id === selectedItem);
+  const handleBucket = (bucketType: string, itemId = selectedItem) => {
+    const cur = items.find((x) => x.id === itemId);
     if (!cur || matched[cur.id]) return;
     if (cur.type === bucketType) {
       const next = { ...matched, [cur.id]: true };
@@ -808,12 +872,21 @@ const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
         <div className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <h4 className="font-extrabold text-[#7c2d12]">① 點選待鑑定的參數資料：</h4>
+              <h4 className="font-extrabold text-[#7c2d12]">① 拖曳待鑑定的參數資料：</h4>
               {items.map((it) => (
                 <button
                   key={it.id}
                   type="button"
                   disabled={matched[it.id]}
+                  onPointerDown={(e) =>
+                    !matched[it.id] &&
+                    startPointerDrag(e, {
+                      label: it.label,
+                      selector: '[data-drop-type]',
+                      onStart: () => setSelectedItem(it.id),
+                      onDrop: (el) => handleBucket(el.dataset.dropType || '', it.id),
+                    })
+                  }
                   onClick={() => setSelectedItem(it.id)}
                   className={`w-full text-left p-3 rounded-xl border font-bold cursor-pointer ${
                     matched[it.id]
@@ -838,6 +911,7 @@ const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <button
                   key={b.id}
                   type="button"
+                  data-drop-type={b.id}
                   onClick={() => handleBucket(b.id)}
                   className="w-full text-left p-3 rounded-xl bg-[#fffaf0] hover:bg-[#f5e6c8] border border-[#b88b58] cursor-pointer"
                 >
@@ -855,7 +929,7 @@ const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 哪一種資料型態只有兩種狀態，因此電腦只用<strong>最少的記憶體大小</strong>來儲存？
               </span>
             </div>
-            <select
+            <BlockSlot
               value={minMemAns}
               onChange={(e) => setMinMemAns(e.target.value)}
               className="px-3 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-[#2c1810] font-bold"
@@ -864,7 +938,7 @@ const M04Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <option value="number">數字 (Number)</option>
               <option value="string">字串 (String)</option>
               <option value="boolean">布林值 (Boolean)</option>
-            </select>
+            </BlockSlot>
           </div>
 
           <button
@@ -973,7 +1047,8 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     if (moveInside !== 'paramSide') {
       recordMistake(
         '副程式內部未使用參數積木',
-        '在「定義 畫正方形(邊長)」內，移動積木必須嵌入粉紅圓塊「移動 (邊長) 點」，不能寫死固定數字 50！（課本 p.149）'
+        '在「定義 畫正方形(邊長)」內，移動積木必須嵌入粉紅圓塊「移動 (邊長) 點」，不能寫死固定數字 50！（課本 p.149）',
+        moveInside === 'fixed50' ? '主程式傳進來 4 個不同的邊長，畫布上卻只有 4 個疊在一起的同樣大小正方形。' : '副程式裡的移動積木還空著，小貓沒有畫出任何線。'
       );
       return;
     }
@@ -981,7 +1056,8 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     if (args.some((v, idx) => v !== target[idx])) {
       recordMistake(
         '擴張正方形傳入參數順序',
-        '課本《畫逐漸擴大的正方形》應依序傳入邊長 50、100、150、200 點！（課本 p.151）'
+        '課本《畫逐漸擴大的正方形》應依序傳入邊長 50、100、150、200 點！（課本 p.151）',
+        `你的程式依序畫出邊長 ${args.join('、')} 的正方形，和虛線目標不一樣。`
       );
       return;
     }
@@ -1024,7 +1100,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <div className="p-2 rounded scratch-control space-y-1.5">
               <div className="font-bold">重複 4 次</div>
               <div className="px-2 py-1 rounded scratch-motion font-bold">
-                <select
+                <BlockSlot
                   value={moveInside}
                   onChange={(e) => setMoveInside(e.target.value as typeof moveInside)}
                   className="w-full bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -1032,7 +1108,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value="">-- 選擇移動積木寫法 --</option>
                   <option value="fixed50">移動 ( 50 ) 點</option>
                   <option value="paramSide">移動 ( 邊長 ) 點</option>
-                </select>
+                </BlockSlot>
               </div>
               <div className="px-2 py-1 rounded scratch-motion font-bold">右轉 90 度</div>
               <div className="px-2 py-1 rounded scratch-control font-bold">等待 0.2 秒</div>
@@ -1052,7 +1128,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 className="px-2.5 py-1 rounded scratch-myblock font-extrabold flex items-center justify-between"
               >
                 <span>畫正方形</span>
-                <select
+                <BlockSlot
                   value={args[idx]}
                   onChange={(e) => {
                     const next = [...args] as [number, number, number, number];
@@ -1066,7 +1142,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                       {n}
                     </option>
                   ))}
-                </select>
+                </BlockSlot>
               </div>
             ))}
           </div>
@@ -1074,7 +1150,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
         <div className="p-3 rounded-xl bg-[#fffaf0] border border-[#cfa977] space-y-1.5">
           <div className="font-extrabold text-[#7c2d12]">🤔 課本 p.150–151 總結比較：哪一種模組化方式最精簡且易於維護擴充？</div>
-          <select
+          <BlockSlot
             value={bestMethodAns}
             onChange={(e) => setBestMethodAns(e.target.value)}
             className="w-full px-3 py-1.5 rounded-lg bg-[#fffdf8] border border-[#b88b58] text-[#2c1810] font-bold"
@@ -1083,7 +1159,7 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <option value="m1">方法一：不使用副程式，全部塞在雙層巢狀迴圈裡</option>
             <option value="m2">方法二：建立 4 個無參數副程式（正方形50～正方形200）</option>
             <option value="m3">方法三：建立 1 個帶參數「畫正方形(邊長)」副程式並傳入不同數值</option>
-          </select>
+          </BlockSlot>
         </div>
       </div>
 
@@ -1103,8 +1179,8 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 strokeDasharray="3 3"
               />
             ))}
-            {moveInside === 'paramSide' &&
-              args.map((s, idx) => (
+            {(moveInside === 'paramSide' ? args : moveInside === 'fixed50' ? [50, 50, 50, 50] : []).map(
+              (s, idx) => (
                 <rect
                   key={`draw-${idx}-${s}`}
                   x={30}
@@ -1117,7 +1193,8 @@ const M05Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   className="chalk-draw-anim"
                   style={{ animationDelay: `${idx * 150}ms` }}
                 />
-              ))}
+              )
+            )}
           </svg>
         </div>
 
@@ -1166,24 +1243,30 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
   const handleAssemble = () => {
     if (hideMaster !== '隱藏') {
-      recordMistake('蟲本尊未隱藏', '記得上學期分身觀念：綠旗點擊時蟲「本尊」必須先「隱藏」，才不會有一隻吃不掉的本尊留在畫面上！（課本 p.156）');
+      recordMistake('蟲本尊未隱藏', '記得上學期分身觀念：綠旗點擊時蟲「本尊」必須先「隱藏」，才不會有一隻吃不掉的本尊留在畫面上！（課本 p.156）', `試跑結果：畫面上出現 ${initCount + 1} 隻蟲，其中 1 隻怎麼點都吃不掉。`);
       return;
     }
     if (initCount !== 10) {
-      recordMistake('產生蟲初始次數', '課本規範綠旗點擊時要重複「10」次呼叫「產生蟲」，製造十隻蟲分身！（課本 p.156）');
+      recordMistake('產生蟲初始次數', '課本規範綠旗點擊時要重複「10」次呼叫「產生蟲」，製造十隻蟲分身！（課本 p.156）', `試跑結果：畫面上只有 ${initCount} 隻蟲，任務需要 10 隻。`);
       return;
     }
     if (logicOp !== '且' || touchTarget !== 'beakColor') {
       recordMistake(
         '鳥嘴顏色碰撞條件',
-        '關鍵技巧（課本 p.157）：因為「小鳥嘴巴」不是獨立角色，必須同時滿足「滑鼠鍵被按下？」【且】「碰到顏色 [小鳥嘴巴橘黃色]？」才算吃到蟲！'
+        '關鍵技巧（課本 p.157）：因為「小鳥嘴巴」不是獨立角色，必須同時滿足「滑鼠鍵被按下？」【且】「碰到顏色 [小鳥嘴巴橘黃色]？」才算吃到蟲！',
+        !touchTarget
+          ? '碰撞條件還空著，小鳥碰到蟲也沒有反應。'
+          : logicOp === '或'
+          ? '試跑結果：滑鼠隨便按一下，全部的蟲就同時消失，根本沒碰到嘴巴。'
+          : '試跑結果：小鳥用尾巴碰到蟲也算吃到，太奇怪了。'
       );
       return;
     }
     if (respawnOrder !== 'spawnThenDelete') {
       recordMistake(
         '補生新蟲與刪除分身積木',
-        '蟲被吃掉後要「呼叫 產生蟲 補生一隻新蟲」並執行「分身刪除」！（課本 p.157）'
+        '蟲被吃掉後要「呼叫 產生蟲 補生一隻新蟲」並執行「分身刪除」！（課本 p.157）',
+        respawnOrder === 'deleteOnly' ? '試跑結果：吃了 10 隻之後，草地上一隻蟲都不剩。' : '被吃掉後的動作還空著，蟲碰到嘴巴也不會消失。'
       );
       return;
     }
@@ -1232,18 +1315,18 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <div className="px-2 py-1 rounded scratch-event font-extrabold">當 🚩 被點擊（蟲本尊）</div>
               <div className="px-2 py-1 rounded scratch-looks font-bold flex items-center gap-1">
                 <span>本尊狀態：</span>
-                <select
+                <BlockSlot
                   value={hideMaster}
                   onChange={(e) => setHideMaster(e.target.value as '隱藏' | '顯示')}
                   className="bg-white text-slate-900 rounded px-1 font-extrabold"
                 >
                   <option value="顯示">顯示</option>
                   <option value="隱藏">隱藏</option>
-                </select>
+                </BlockSlot>
               </div>
               <div className="px-2 py-1 rounded scratch-control font-bold flex items-center gap-1">
                 <span>重複</span>
-                <select
+                <BlockSlot
                   value={initCount}
                   onChange={(e) => setInitCount(Number(e.target.value))}
                   className="bg-white text-slate-900 rounded px-1 font-extrabold"
@@ -1251,7 +1334,7 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value={1}>1</option>
                   <option value={5}>5</option>
                   <option value={10}>10</option>
-                </select>
+                </BlockSlot>
                 <span>次 ➔ 呼叫【產生蟲】</span>
               </div>
             </div>
@@ -1263,15 +1346,15 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <div className="font-bold">重複無限次 ➔ 如果：</div>
               <div className="p-1.5 rounded scratch-operator space-y-1">
                 <div className="px-1.5 py-0.5 rounded scratch-sensing font-bold">滑鼠鍵被按下？</div>
-                <select
+                <BlockSlot
                   value={logicOp}
                   onChange={(e) => setLogicOp(e.target.value as '且' | '或')}
                   className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
                 >
                   <option value="或">或 (OR)</option>
                   <option value="且">且 (AND)</option>
-                </select>
-                <select
+                </BlockSlot>
+                <BlockSlot
                   value={touchTarget}
                   onChange={(e) => setTouchTarget(e.target.value as typeof touchTarget)}
                   className="w-full bg-white text-slate-900 rounded px-1.5 py-0.5 font-extrabold"
@@ -1279,18 +1362,18 @@ const M06Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                   <option value="">-- 選擇碰撞條件 --</option>
                   <option value="birdRole">碰到 [小鳥整個身體] ？</option>
                   <option value="beakColor">碰到顏色 [🟧 小鳥嘴巴橘色] ？</option>
-                </select>
+                </BlockSlot>
               </div>
               <div className="font-bold">那麼：</div>
-              <select
+              <BlockSlot
                 value={respawnOrder}
                 onChange={(e) => setRespawnOrder(e.target.value as typeof respawnOrder)}
                 className="w-full bg-white text-slate-900 rounded px-1.5 py-1 font-extrabold"
               >
                 <option value="">-- 選擇被吃掉後的動作 --</option>
-                <option value="deleteOnly">只執行「分身刪除」（不補生蟲）</option>
+                <option value="deleteOnly">只執行「分身刪除」</option>
                 <option value="spawnThenDelete">呼叫「產生蟲」補生 ➔ 執行「分身刪除」</option>
-              </select>
+              </BlockSlot>
             </div>
           </div>
         </div>
@@ -1467,9 +1550,18 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
   const [polyRepeat, setPolyRepeat] = useState<'fixed4' | 'sidesParam' | ''>('');
   const [polyAngle, setPolyAngle] = useState<'360divSides' | '180divSides' | 'fixed90' | ''>('');
   const [previewSides, setPreviewSides] = useState(6);
+  const [s01RunNo, setS01RunNo] = useState(0);
   const [verified, setVerified] = useState(false);
 
+  const simPoly = runPolygonProgram(
+    previewSides,
+    polyRepeat || 'sidesParam',
+    polyAngle || '360divSides'
+  );
+
   const handleCheck = () => {
+    setS01RunNo((n) => n + 1);
+    const actualSim = runPolygonProgram(previewSides, polyRepeat, polyAngle);
     if (upStepAxis !== 'y60') {
       recordMistake('向上排列座標軸', '課本 p.138 練習：要「向上」依序畫出六個平行正方形，垂直方向是 y 軸，應將「y 改變 60」！（x 軸是左右移動）');
       return;
@@ -1481,7 +1573,8 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     if (polyRepeat !== 'sidesParam' || polyAngle !== '360divSides') {
       recordMistake(
         '正多邊形雙參數公式',
-        '萬用正多邊形「畫正多邊形(邊數, 邊長)」：必須重複「(邊數)」次，且每次旋轉外角為「360 ÷ 邊數」度！（例如正六邊形轉 360÷6 = 60 度）'
+        '萬用正多邊形「畫正多邊形(邊數, 邊長)」：必須重複「(邊數)」次，且每次旋轉外角為「360 ÷ 邊數」度！（例如正六邊形轉 360÷6 = 60 度）',
+        `小貓用你的公式畫正 ${previewSides} 邊形：${actualSim.summary}。`
       );
       return;
     }
@@ -1489,7 +1582,7 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     recordSuccess('幾何重構大師認證通過！試試調整右側滑桿預覽正五邊形、正六邊形與正八邊形！');
   };
 
-  // Compute polygon SVG points
+  // Compute dashed target regular N-gon SVG points
   const polyPoints = Array.from({ length: previewSides }, (_, i) => {
     const rad = ((i * 360) / previewSides - 90) * (Math.PI / 180);
     const x = 110 + 55 * Math.cos(rad);
@@ -1518,29 +1611,29 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <label className="block text-[#5c3d24] mb-1">
               ① 若要改為「向上」依序畫出六個平行正方形，每次畫完一個後應如何位移？
             </label>
-            <select
+            <BlockSlot
               value={upStepAxis}
               onChange={(e) => setUpStepAxis(e.target.value as typeof upStepAxis)}
               className="w-full px-2.5 py-1.5 rounded bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇位移積木 --</option>
-              <option value="x60">x 改變 60（向右水平移動）</option>
-              <option value="y60">y 改變 60（或面朝 0 度向上移動 60 點）</option>
-            </select>
+              <option value="x60">x 改變 60</option>
+              <option value="y60">y 改變 60</option>
+            </BlockSlot>
           </div>
           <div>
             <label className="block text-[#5c3d24] mb-1">
               ② 當小貓面朝 0 度（上方）出發，若要「向左側」畫出四個逐漸擴大的正方形，轉彎積木應改為？
             </label>
-            <select
+            <BlockSlot
               value={leftTurnDir}
               onChange={(e) => setLeftTurnDir(e.target.value as typeof leftTurnDir)}
               className="w-full px-2.5 py-1.5 rounded bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
             >
               <option value="">-- 請選擇轉向積木 --</option>
-              <option value="right90">維持「右轉 90 度」（會往右擴張）</option>
-              <option value="left90">改為「左轉 90 度」（往左側擴張）</option>
-            </select>
+              <option value="right90">維持「右轉 90 度」</option>
+              <option value="left90">改為「左轉 90 度」</option>
+            </BlockSlot>
           </div>
         </div>
 
@@ -1551,7 +1644,7 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <div className="p-2 rounded scratch-control space-y-1.5">
             <div className="flex items-center gap-2 font-bold">
               <span>重複</span>
-              <select
+              <BlockSlot
                 value={polyRepeat}
                 onChange={(e) => setPolyRepeat(e.target.value as typeof polyRepeat)}
                 className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
@@ -1559,13 +1652,13 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <option value="">-- 次數 --</option>
                 <option value="fixed4">4</option>
                 <option value="sidesParam">邊數（參數）</option>
-              </select>
+              </BlockSlot>
               <span>次</span>
             </div>
             <div className="px-2 py-1 rounded scratch-motion font-bold">移動 ( 邊長 ) 點</div>
             <div className="px-2 py-1 rounded scratch-motion font-bold flex items-center gap-2">
               <span>右轉</span>
-              <select
+              <BlockSlot
                 value={polyAngle}
                 onChange={(e) => setPolyAngle(e.target.value as typeof polyAngle)}
                 className="bg-white text-slate-900 rounded px-2 py-0.5 font-extrabold"
@@ -1574,7 +1667,7 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <option value="fixed90">90</option>
                 <option value="180divSides">180 / 邊數</option>
                 <option value="360divSides">360 / 邊數</option>
-              </select>
+              </BlockSlot>
               <span>度</span>
             </div>
           </div>
@@ -1590,13 +1683,36 @@ const S01Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             </span>
           </div>
           <svg viewBox="0 0 220 170" className="w-full rounded-lg bg-[#1f4732] border-4 border-[#8b5a2b]">
+            {/* 虛線目標正 N 邊形 */}
             <polygon
               points={polyPoints}
-              fill="rgba(251, 191, 36, 0.16)"
-              stroke="#fbbf24"
-              strokeWidth="3"
+              fill="none"
+              stroke="rgba(255,250,240,0.4)"
+              strokeWidth="2"
+              strokeDasharray="4 4"
             />
+            {/* 依目前所選公式實際畫出的小貓軌跡 */}
+            {(polyRepeat || polyAngle) &&
+              simPoly.segments.map((g, idx) => (
+                <line
+                  key={`s01-${s01RunNo}-${previewSides}-${polyRepeat}-${polyAngle}-${idx}`}
+                  x1={g.x1}
+                  y1={g.y1}
+                  x2={g.x2}
+                  y2={g.y2}
+                  stroke={simPoly.closed ? '#fbbf24' : '#fca5a5'}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  className="turtle-line"
+                  style={{ animationDelay: `${idx * 90}ms` }}
+                />
+              ))}
           </svg>
+          {(polyRepeat || polyAngle) && (
+            <p className={`text-[11px] font-bold mt-1.5 ${simPoly.closed ? 'text-[#15803d]' : 'text-[#b91c1c]'}`}>
+              🐢 小貓實測：{simPoly.summary}
+            </p>
+          )}
           <div className="mt-2">
             <label className="text-[11px] text-[#7a5638] block mb-1">拖動測試傳入不同「邊數」參數 (3～10)：</label>
             <input

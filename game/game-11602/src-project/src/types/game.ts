@@ -21,6 +21,8 @@ export interface StudentSession {
   studentName: string;
   passcode: string;
   isOfflineDemo: boolean;
+  /** 按「本機展示模式」進入：成績只留在本機，永遠不上傳 */
+  demoOnly?: boolean;
 }
 
 export interface TeacherConfig {

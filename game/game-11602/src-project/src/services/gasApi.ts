@@ -389,6 +389,7 @@ export async function submitMissionScore(params: SubmitScoreParams): Promise<Sub
   const prev = current[missionId];
 
   const nowIso = new Date().toISOString();
+  // 復仇重練拿到滿分或更高分且無失誤時，會同步清除該關的弱點標籤！
   const bestRecord: MissionRecord =
     prev && prev.score > score
       ? prev
@@ -397,7 +398,7 @@ export async function submitMissionScore(params: SubmitScoreParams): Promise<Sub
           stars,
           completedAt: nowIso,
           durationSec,
-          wrongTags,
+          wrongTags: score >= 100 && wrongTags.length === 0 ? [] : wrongTags,
         };
 
   const updatedRecords: RecordsMap = {
@@ -407,7 +408,8 @@ export async function submitMissionScore(params: SubmitScoreParams): Promise<Sub
   saveLocalRecords(session.classId, session.seatNo, updatedRecords);
 
   const gasUrl = getStoredGasUrl();
-  if (!gasUrl || session.isOfflineDemo) {
+  // 登入當下斷線的學生仍要排入補傳佇列，只有主動選「本機展示」才完全不上傳
+  if (!gasUrl || session.demoOnly) {
     return {
       syncedToCloud: false,
       updatedRecords,

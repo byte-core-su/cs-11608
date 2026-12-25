@@ -3,9 +3,20 @@ import confetti from 'canvas-confetti';
 import { MissionMeta } from '../types/game';
 import { getPixelAvatarUrl } from '../utils/pixelAvatar';
 import { soundFX } from '../utils/soundManager';
+import { BlockKitProvider, BlockTray } from './BlockKit';
+import { DraftPad } from './DraftPad';
+import {
+  autoAdvanceDelay,
+  DialoguePrefs,
+  loadDialoguePrefs,
+  nextTextSpeed,
+  saveDialoguePrefs,
+  TEXT_SPEED_LABEL,
+  TEXT_SPEED_MS,
+} from '../utils/dialoguePrefs';
 import { BossEncounterSplash, InkStampOverlay } from './GameFeelFX';
 import type { PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
-import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Loader2, PenLine, Sparkles, X, ZoomIn } from 'lucide-react';
 
 const L04PuzzleRouter = lazy(() =>
   import('../puzzles/L04Puzzles').then((m) => ({ default: m.L04PuzzleRouter }))
@@ -19,6 +30,14 @@ const L06PuzzleRouter = lazy(() =>
 
 interface MissionRunnerModalProps {
   mission: MissionMeta | null;
+  /** false 時只是先收起來，解題進度全部保留 */
+  visible: boolean;
+  studentKey?: string;
+  resumeToPuzzle?: boolean;
+  projectorMode?: boolean;
+  onToggleProjectorMode?: () => void;
+  /** 是否正在解題（離開時需要保留進度） */
+  onSolvingChange: (solving: boolean) => void;
   onClose: () => void;
   onFinishMission: (
     mission: MissionMeta,
@@ -32,6 +51,12 @@ interface MissionRunnerModalProps {
 
 export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   mission,
+  visible,
+  studentKey,
+  resumeToPuzzle = false,
+  projectorMode = false,
+  onToggleProjectorMode,
+  onSolvingChange,
   onClose,
   onFinishMission,
   onGoNextMission,
@@ -48,23 +73,64 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     syncedToCloud: boolean;
   } | null>(null);
 
+  const [prefs, setPrefs] = useState(loadDialoguePrefs);
+  const [logOpen, setLogOpen] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
+  const lastRepeatRef = useRef(0);
+  const skipTypeOnceRef = useRef(false);
   const startTimeRef = useRef<number>(Date.now());
+
+  // 收起來的時間不算進調查耗時
+  useEffect(() => {
+    if (visible) return;
+    const hiddenAt = Date.now();
+    return () => {
+      startTimeRef.current += Date.now() - hiddenAt;
+    };
+  }, [visible]);
+
+  useEffect(() => {
+    onSolvingChange(Boolean(mission) && phase === 'PUZZLE');
+  }, [mission, phase, onSolvingChange]);
+
+  const updatePrefs = (patch: Partial<DialoguePrefs>) => {
+    soundFX.play('click', 0.3);
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveDialoguePrefs(next);
+      return next;
+    });
+  };
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     bodyScrollRef.current?.scrollTo({ top: 0 });
   }, [mission, phase]);
 
+  const prevMissionIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (mission) {
-      setPhase('DIALOGUE');
-      setShowBossIntro(false);
-      setDlgIdx(0);
-      setTypedLen(0);
-      setFinalResult(null);
-      startTimeRef.current = Date.now();
+    if (!mission) {
+      prevMissionIdRef.current = null;
+      return;
     }
-  }, [mission]);
+    const isSameMission = prevMissionIdRef.current === mission.id;
+    prevMissionIdRef.current = mission.id;
+    if (isSameMission) {
+      if (resumeToPuzzle && phase === 'DIALOGUE') {
+        setPhase('PUZZLE');
+      }
+      return;
+    }
+    setPhase(resumeToPuzzle ? 'PUZZLE' : 'DIALOGUE');
+    setLogOpen(false);
+    setDraftOpen(false);
+    setShowBossIntro(false);
+    setDlgIdx(0);
+    setTypedLen(0);
+    setFinalResult(null);
+    startTimeRef.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mission?.id, resumeToPuzzle]);
 
   const currentLine = mission
     ? mission.introDialogues[dlgIdx] || mission.introDialogues[0]
@@ -74,6 +140,16 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
 
   useEffect(() => {
     if (phase !== 'DIALOGUE' || !currentLine) return;
+    if (skipTypeOnceRef.current) {
+      skipTypeOnceRef.current = false;
+      setTypedLen(currentLine.text.length);
+      return;
+    }
+    const charMs = TEXT_SPEED_MS[prefs.speed];
+    if (charMs === 0) {
+      setTypedLen(currentLine.text.length);
+      return;
+    }
     setTypedLen(0);
     const interval = window.setInterval(() => {
       setTypedLen((prev) => {
@@ -83,9 +159,19 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
         }
         return prev + 1;
       });
-    }, 22);
+    }, charMs);
     return () => window.clearInterval(interval);
-  }, [phase, dlgIdx, currentLine]);
+  }, [phase, dlgIdx, currentLine, prefs.speed]);
+
+  // 自動播放：說完停一下再換下一句，最後一句停住等學生自己開始
+  const lineCount = mission?.introDialogues.length ?? 0;
+  const onLastLine = dlgIdx + 1 >= lineCount;
+  useEffect(() => {
+    if (!visible || phase !== 'DIALOGUE' || logOpen || !prefs.auto || onLastLine) return;
+    if (!fullText || typedLen < fullText.length) return;
+    const id = window.setTimeout(() => setDlgIdx(dlgIdx + 1), autoAdvanceDelay(fullText));
+    return () => window.clearTimeout(id);
+  }, [visible, phase, logOpen, prefs.auto, onLastLine, fullText, typedLen, dlgIdx]);
 
   const enterPuzzlePhase = () => {
     if (mission?.id === 'M20') {
@@ -114,11 +200,33 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
 
   const advanceDialogueRef = useRef<() => void>(() => {});
   advanceDialogueRef.current = advanceDialogue;
+  const atEndRef = useRef(false);
+  atEndRef.current = onLastLine && typedLen >= fullText.length;
+
+  // 先攔下 Esc：只關掉對話紀錄或草稿紙，不會連關卡一起離開
+  useEffect(() => {
+    if (!visible || (!logOpen && !draftOpen)) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      if (logOpen) setLogOpen(false);
+      else setDraftOpen(false);
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, [visible, logOpen, draftOpen]);
 
   useEffect(() => {
-    if (!mission || phase !== 'DIALOGUE') return;
+    if (!mission || !visible || phase !== 'DIALOGUE' || logOpen) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.tagName === 'BUTTON') return;
       if (e.key === ' ' || e.key === 'Enter') {
+        // 按住可以快轉劇情，但停在最後一句，不會衝進解謎
+        if (e.repeat) {
+          e.preventDefault();
+          if (atEndRef.current || e.timeStamp - lastRepeatRef.current < 110) return;
+          lastRepeatRef.current = e.timeStamp;
+        }
         e.preventDefault();
         e.stopPropagation();
         advanceDialogueRef.current();
@@ -126,7 +234,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mission, phase]);
+  }, [mission, visible, phase, logOpen]);
 
   if (!mission || !currentLine) return null;
 
@@ -181,9 +289,12 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     );
   };
 
+  const draftStorageKey = studentKey && mission ? `${studentKey}_${mission.id}` : undefined;
+
   return (
-    <div className="fixed inset-0 z-50 bg-[#241409]/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="w-full max-w-4xl rounded-2xl rpg-panel overflow-hidden flex flex-col max-h-[94vh]">
+    <div style={visible ? undefined : { display: 'none' }} className="fixed inset-0 z-50 bg-[#241409]/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <BlockKitProvider key={mission.id} storageKey={draftStorageKey}>
+      <div className="w-full max-w-6xl rounded-2xl rpg-panel overflow-hidden flex flex-col max-h-[96dvh]">
         {/* Wooden Plaque Header */}
         <div className="px-4 py-3 rpg-wood-bar flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -239,9 +350,38 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
             </span>
           </div>
 
+          {phase !== 'DIALOGUE' && (
+            <button type="button" onClick={() => setLogOpen(true)} className="puzzle-tool shrink-0">
+              <span className="hidden sm:inline">回顧</span>劇情
+            </button>
+          )}
+          {phase === 'PUZZLE' && (
+            <button
+              type="button"
+              aria-pressed={draftOpen}
+              onClick={() => setDraftOpen((o) => !o)}
+              className="puzzle-tool shrink-0"
+            >
+              <PenLine className="w-4 h-4" />
+              草稿紙
+            </button>
+          )}
+          {onToggleProjectorMode && (
+            <button
+              type="button"
+              aria-pressed={projectorMode}
+              onClick={onToggleProjectorMode}
+              className="puzzle-tool shrink-0"
+              title="切換教室投影大字模式"
+            >
+              <ZoomIn className="w-4 h-4" />
+              <span className="hidden sm:inline">{projectorMode ? '大字開' : '大字'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
+            aria-label="返回校園地圖"
             className="p-1.5 rounded-lg bg-[#3c210f] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer shrink-0"
             title="返回校園地圖"
           >
@@ -250,26 +390,26 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
         </div>
 
         {/* Parchment Body */}
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        {phase === 'PUZZLE' && (
+          <DraftPad key={mission.id} open={draftOpen} onClose={() => setDraftOpen(false)} />
+        )}
         <div ref={bodyScrollRef} className="p-4 sm:p-6 overflow-y-auto flex-1 text-[#3b2314]">
           {phase === 'DIALOGUE' && (
             <div className="space-y-4 py-2 select-none">
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={advanceDialogue}
-                className="rpg-dialog-box rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 cursor-pointer transition hover:brightness-[1.01] relative group"
-              >
-                {/* Top-Right Subtle RPG Skip Button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    enterPuzzlePhase();
+              <div className="relative">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={advanceDialogue}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      advanceDialogue();
+                    }
                   }}
-                  className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-[#efe0c2] hover:bg-[#e3cca1] border border-[#b88b58] text-[11px] font-extrabold text-[#5c381e] transition cursor-pointer"
+                  className="rpg-dialog-box rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 cursor-pointer transition hover:brightness-[1.01] group"
                 >
-                  ⏭ 跳過劇情
-                </button>
 
                 {/* NPC Pixel Portrait with Expressive Mood Badge & Bounce Entrance */}
                 <div key={`${mission.id}-${dlgIdx}`} className="shrink-0 flex flex-col items-center relative portrait-pop">
@@ -343,7 +483,50 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                     )}
                   </div>
                 </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={enterPuzzlePhase}
+                  className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-md bg-[#efe0c2] hover:bg-[#e3cca1] border border-[#b88b58] text-sm font-extrabold text-[#5c381e] transition cursor-pointer"
+                >
+                  ⏭ 跳過劇情
+                </button>
               </div>
+            </div>
+          )}
+
+          {phase === 'DIALOGUE' && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                disabled={dlgIdx === 0}
+                onClick={() => {
+                  soundFX.play('click', 0.3);
+                  skipTypeOnceRef.current = true;
+                  setDlgIdx(dlgIdx - 1);
+                }}
+                className="puzzle-tool"
+              >
+                上一句
+              </button>
+              <button type="button" onClick={() => setLogOpen(true)} className="puzzle-tool">
+                對話紀錄
+              </button>
+              <button
+                type="button"
+                aria-pressed={prefs.auto}
+                onClick={() => updatePrefs({ auto: !prefs.auto })}
+                className="puzzle-tool"
+              >
+                自動播放：{prefs.auto ? '開' : '關'}
+              </button>
+              <button
+                type="button"
+                onClick={() => updatePrefs({ speed: nextTextSpeed(prefs.speed) })}
+                className="puzzle-tool"
+              >
+                文字速度：{TEXT_SPEED_LABEL[prefs.speed]}
+              </button>
             </div>
           )}
 
@@ -356,6 +539,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                 </div>
               }
             >
+              <div className="puzzle-readable">
               {mission.category === 'L04_CODE' && (
                 <L04PuzzleRouter missionId={mission.id} onComplete={handlePuzzleComplete} />
               )}
@@ -365,6 +549,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
               {(mission.category === 'L06_ALGO' || mission.category === 'M20_BOSS') && (
                 <L06PuzzleRouter missionId={mission.id} onComplete={handlePuzzleComplete} />
               )}
+              </div>
             </Suspense>
           )}
 
@@ -453,7 +638,43 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
             </div>
           )}
         </div>
+        </div>
+        {phase === 'PUZZLE' && <BlockTray />}
       </div>
+      </BlockKitProvider>
+
+      {logOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="對話紀錄"
+          data-dialogue-log
+          onClick={() => setLogOpen(false)}
+          className="fixed inset-0 z-50 bg-[#241409]/60 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="rpg-dialog-box w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl p-5 gap-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-[#4a2e16]">對話紀錄</h3>
+              <button type="button" autoFocus onClick={() => setLogOpen(false)} className="puzzle-tool">
+                關閉
+              </button>
+            </div>
+            <ul className="overflow-y-auto space-y-3">
+              {mission.introDialogues
+                .slice(0, phase === 'DIALOGUE' ? dlgIdx + 1 : undefined)
+                .map((line, i) => (
+                  <li key={i} className="text-base leading-relaxed text-[#2c1810]">
+                    <span className="font-black text-[#92400e]">{line.speaker}：</span>
+                    {line.text}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* M20 Final Boss Split-Screen Encounter Splash */}
       {showBossIntro && <BossEncounterSplash onComplete={() => setShowBossIntro(false)} />}

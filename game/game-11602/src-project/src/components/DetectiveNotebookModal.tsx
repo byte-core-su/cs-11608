@@ -50,18 +50,20 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
         : 0;
 
     const wrongTagCounts = new Map<string, number>();
+    const tagToMission = new Map<string, MissionMeta>();
     for (const m of allDone) {
       const tags = records[m.id]?.wrongTags || [];
       for (const t of tags) {
         const clean = t.trim();
         if (!clean) continue;
         wrongTagCounts.set(clean, (wrongTagCounts.get(clean) || 0) + 1);
+        if (!tagToMission.has(clean)) tagToMission.set(clean, m);
       }
     }
     const topWeakTags = Array.from(wrongTagCounts.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
-      .map(([tag]) => tag);
+      .map(([tag]) => ({ tag, mission: tagToMission.get(tag) || null }));
 
     return {
       completedCount: allDone.length,
@@ -200,16 +202,32 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               <div className="pt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="inline-flex items-center gap-1 font-extrabold text-[#9a3412]">
                   <AlertTriangle className="w-3.5 h-3.5 text-[#d97706]" />
-                  <span>曾答錯／建議重點複習：</span>
+                  <span>🔥 弱點復仇重練（點擊直達原關，滿分即消除弱點）：</span>
                 </span>
-                {summary.topWeakTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded-full bg-[#fef3c7] border border-[#f59e0b] text-[#78350f] font-bold"
-                  >
-                    {tag}
-                  </span>
-                ))}
+                {summary.topWeakTags.map(({ tag, mission }) =>
+                  mission ? (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        soundFX.play('portal');
+                        onClose();
+                        onJumpToMission(mission);
+                      }}
+                      className="no-print px-2.5 py-0.5 rounded-full bg-[#fef3c7] hover:bg-[#f59e0b] border border-[#d97706] text-[#78350f] hover:text-white font-extrabold transition cursor-pointer"
+                      title={`點擊直達 ${mission.id}《${mission.title}》復仇重練`}
+                    >
+                      ⚔️ {tag}（{mission.id}）
+                    </button>
+                  ) : (
+                    <span
+                      key={tag}
+                      className="px-2 py-0.5 rounded-full bg-[#fef3c7] border border-[#f59e0b] text-[#78350f] font-bold"
+                    >
+                      {tag}
+                    </span>
+                  )
+                )}
               </div>
             )}
           </div>
@@ -249,6 +267,20 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                         {'★'.repeat(rec.stars)}
                         {'☆'.repeat(3 - rec.stars)}
                       </span>
+                      {rec.score < 100 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.play('portal');
+                            onClose();
+                            onJumpToMission(m);
+                          }}
+                          className="no-print px-2 py-0.5 rounded-md bg-[#fef3c7] hover:bg-[#f59e0b] border border-[#d97706] text-[#92400e] hover:text-white text-[11px] font-extrabold transition cursor-pointer"
+                          title="重練挑戰滿分並清除弱點標籤"
+                        >
+                          ⚔️ 復仇重練
+                        </button>
+                      )}
                     </div>
                   ) : st.unlocked ? (
                     <button

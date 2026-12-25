@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { BlockSlot, countEmptySlots } from '../components/BlockKit';
 import { soundFX } from '../utils/soundManager';
 import { MissionPuzzleProps, PuzzleCompletionPayload } from './L04Puzzles';
 import {
@@ -20,11 +21,29 @@ function useSocialTracker() {
   const [wrongTags, setWrongTags] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const fail = (tag: string, msg: string) => {
+  const failCounts = useRef<Record<string, number>>({});
+
+  // 第一次錯：只描述看到的現象，讓學生自己推理；同一處再錯才給完整提示
+  const coach = (tag: string, hint: string, seen?: string) => {
+    const n = (failCounts.current[tag] || 0) + 1;
+    failCounts.current[tag] = n;
+    if (n === 1) {
+      return `🔎 ${seen || `「${tag}」這裡還不對。`} 先觀察、想一想再改；同一處再錯一次就會出現提示。`;
+    }
+    return `💡 提示：${hint}`;
+  };
+
+  const fail = (tag: string, msg: string, seen?: string) => {
+    const empty = countEmptySlots();
+    if (empty > 0) {
+      soundFX.play('error', 0.3);
+      setFeedback({ type: 'err', text: `還有 ${empty} 個空格沒有放積木，先補滿再執行。（這次不扣分）` });
+      return;
+    }
     soundFX.play('error');
     setMistakes((m) => m + 1);
     setWrongTags((p) => (p.includes(tag) ? p : [...p, tag]));
-    setFeedback({ type: 'err', text: msg });
+    setFeedback({ type: 'err', text: coach(tag, msg, seen) });
   };
   const ok = (msg: string) => {
     soundFX.play('confirm');
@@ -470,35 +489,41 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 }) => {
   const { wrongTags, feedback, fail, ok, calcScore } = useSocialTracker();
   const [scanned, setScanned] = useState<string[]>([]);
+  const [lensPos, setLensPos] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const rumors = [
     {
       id: 'r1',
       msg: '群組瘋傳：「每天生吃大蒜就能殺死人體內所有寄生蟲！快轉傳給全家人！」',
+      redFlag: '生吃大蒜就能殺死人體內所有寄生蟲',
       scanReport: '【Cofacts 真的假的 ＆ 專家查證】將大蒜汁直接淋在寄生蟲屬於「體外實驗」，並不等同人吃下大蒜能殺死「體內」寄生蟲！切勿隨意轉傳！',
       correctAction: '不散播',
     },
     {
       id: 'r2',
       msg: '陌生簡訊：「恭喜符合政府萬元生活禮金資格！點擊不明網址加入 LINE 群組立即領取！」',
+      redFlag: '點擊不明網址加入 LINE 群組',
       scanReport: '【MyGoPen 麥擱騙 ＆ 行政院澄清專區】政府發放禮金有固定管道（直接撥入帳戶或村里辦公處通知），絕不會要求加入不明 LINE 群組！',
       correctAction: '不輕信',
     },
     {
       id: 'r3',
       msg: '同學提議：「我們拍一段影片再用 AI 後製合成學校淹大水的假畫面貼上網衝流量吧！」',
+      redFlag: 'AI 後製合成學校淹大水的假畫面',
       scanReport: '【數位公民警示】不可混合真假影像移花接木以假亂真！散布影響公共安寧之謠言恐觸犯《社會秩序維護法》第 63 條！',
       correctAction: '不製造',
     },
     {
       id: 'r4',
       msg: '網路貼文：「聽說今天下午全區突然停水三天？太可怕了快儲水！」',
+      redFlag: '聽說今天下午全區突然停水三天',
       scanReport: '【查證指引】記錄訊息來源，直接致電自來水公司或查詢政府官方網站公告確認真實性！',
       correctAction: '要查證',
     },
     {
       id: 'r5',
       msg: '電商平臺發現詐騙集團冒充客服致電消費者「解除分期付款」騙取信用卡資料！',
+      redFlag: '冒充客服致電消費者「解除分期付款」',
       scanReport: '【官方應變】相關單位與電商平臺應以最快時間發布反詐騙公告向大眾說明真相！',
       correctAction: '要澄清',
     },
@@ -512,9 +537,24 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
     if (!scanned.includes(id)) setScanned([...scanned, id]);
   };
 
+  const renderHighlightedMsg = (msg: string, redFlag: string, isScanned: boolean) => {
+    if (!isScanned) return msg;
+    const idx = msg.indexOf(redFlag);
+    if (idx === -1) return msg;
+    return (
+      <>
+        {msg.slice(0, idx)}
+        <mark className="px-1 py-0.5 rounded bg-[#fef08a] text-[#991b1b] font-black underline decoration-[#dc2626] decoration-wavy">
+          {redFlag}
+        </mark>
+        {msg.slice(idx + redFlag.length)}
+      </>
+    );
+  };
+
   const handleCheckAll = () => {
     if (scanned.length < 3) {
-      fail('未啟動事實查核器', '請至少點擊 3 則訊息的「🔍 查核掃描」按鈕檢視 Cofacts / MyGoPen 報告！');
+      fail('未啟動事實查核器', '請至少用🔍放大鏡點選或按「查核掃描」檢視 3 則訊息的 Cofacts / MyGoPen 報告！');
       return;
     }
     for (const r of rumors) {
@@ -548,13 +588,43 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
 
       <LegalDetectiveBanner />
 
+      <div className="px-3 py-1.5 rounded-lg bg-[#fef3c7] border border-[#f59e0b]/60 text-[11px] font-bold text-[#78350f]">
+        🔍 偵探放大鏡：將游標滑過訊息可疑段落或點擊訊息卡片，即可立即標出可疑紅旗字句並調閱查核報告！
+      </div>
+
       <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
         {rumors.map((r) => {
           const isScanned = scanned.includes(r.id);
+          const lensHere = lensPos?.id === r.id ? lensPos : null;
           return (
             <div key={r.id} className="p-3 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="font-bold text-[#2c1810]">{r.msg}</div>
+                <div
+                  data-testid={`rumor-lens-${r.id}`}
+                  onClick={() => handleScan(r.id)}
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setLensPos({
+                      id: r.id,
+                      x: e.clientX - rect.left,
+                      y: e.clientY - rect.top,
+                    });
+                  }}
+                  onMouseLeave={() => setLensPos((p) => (p?.id === r.id ? null : p))}
+                  className="relative flex-1 rounded-lg px-2 py-1 -mx-2 -my-1 cursor-zoom-in overflow-hidden transition hover:bg-[#fef3c7]/50"
+                  title="點擊訊息以🔍放大鏡查核可疑處"
+                >
+                  {lensHere && (
+                    <span
+                      aria-hidden="true"
+                      style={{ left: lensHere.x - 26, top: lensHere.y - 26 }}
+                      className="pointer-events-none absolute w-[52px] h-[52px] rounded-full border-3 border-[#d97706] bg-[#fef08a]/25 shadow-md ring-2 ring-white/70"
+                    />
+                  )}
+                  <div className="relative z-10 font-bold text-[#2c1810]">
+                    {renderHighlightedMsg(r.msg, r.redFlag, isScanned)}
+                  </div>
+                </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
@@ -566,10 +636,10 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     }`}
                   >
                     <Search className="w-3 h-3" />
-                    <span>{isScanned ? '已掃描' : '查核掃描'}</span>
+                    <span>{isScanned ? '已放大查核' : '🔍 放大鏡查核'}</span>
                   </button>
 
-                  <select
+                  <BlockSlot
                     value={answers[r.id] || ''}
                     onChange={(e) => setAnswers({ ...answers, [r.id]: e.target.value })}
                     className="px-2 py-1 rounded-lg bg-[#fffdf8] border border-amber-400/60 text-[#78350f] font-extrabold"
@@ -580,7 +650,7 @@ const M09Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                     <option value="不製造">不製造</option>
                     <option value="要查證">要查證</option>
                     <option value="要澄清">要澄清</option>
-                  </select>
+                  </BlockSlot>
                 </div>
               </div>
               {isScanned && (
@@ -679,7 +749,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
       <div className="grid md:grid-cols-2 gap-3">
         <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
           <div className="font-extrabold text-[#7c2d12]">① 現今民主國家對言論自由的規範方式為？</div>
-          <select
+          <BlockSlot
             value={govRule}
             onChange={(e) => setGovRule(e.target.value)}
             className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
@@ -688,12 +758,12 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <option value="before">事前限制（發文前須送政府審查核准）</option>
             <option value="after">事後懲罰（事前不干涉，但觸法侵害他人須負法律責任）</option>
             <option value="none">完全無限制（在網路上罵人造謠都免責）</option>
-          </select>
+          </BlockSlot>
         </div>
 
         <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2">
           <div className="font-extrabold text-[#7c2d12]">② 網路開放留言板在法律空間認定上屬於？</div>
-          <select
+          <BlockSlot
             value={netPublic}
             onChange={(e) => setNetPublic(e.target.value)}
             className="w-full p-2 rounded-lg bg-[#fffdf8] border border-[#cfa977] text-[#2c1810] font-bold"
@@ -701,7 +771,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <option value="">-- 請選擇 --</option>
             <option value="private">純私人日記空間，無法律適用</option>
             <option value="public">符合「公然」要件（不特定人或多數人得以共見共聞）</option>
-          </select>
+          </BlockSlot>
         </div>
       </div>
 
@@ -712,7 +782,7 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <span>
             <strong>案件 A</strong>：阿強在公開校園版點名小華，連續張貼「笨蛋、垃圾」等<strong>抽象謾罵字眼</strong>侮辱人格。
           </span>
-          <select
+          <BlockSlot
             value={case1}
             onChange={(e) => setCase1(e.target.value)}
             className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-rose-400 text-[#2c1810] font-bold shrink-0"
@@ -721,23 +791,23 @@ const M10Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             <option value="insult">公然侮辱罪</option>
             <option value="defame">誹謗罪</option>
             <option value="free">言論自由無罪</option>
-          </select>
+          </BlockSlot>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-[#fffdf8] border border-[#dec39b]">
           <span>
             <strong>案件 B</strong>：小杰意圖散布於眾，用私訊向十幾位同學傳述「小華昨天偷拿班費還考試作弊」之<strong>虛構具體事實</strong>毀損名譽。
           </span>
-          <select
+          <BlockSlot
             value={case2}
             onChange={(e) => setCase2(e.target.value)}
             className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-rose-400 text-[#2c1810] font-bold shrink-0"
           >
             <option value="">-- 判定罪名 --</option>
             <option value="insult">公然侮辱罪</option>
-            <option value="defame">誹謗罪（私下傳述具體事實亦觸法！）</option>
+            <option value="defame">誹謗罪</option>
             <option value="free">私訊不算公開所以無罪</option>
-          </select>
+          </BlockSlot>
         </div>
       </div>
 
@@ -874,7 +944,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <BullyTypeIcon id={b.id} />
                 <span className="text-[#2c1810] font-medium">{b.desc}</span>
               </div>
-              <select
+              <BlockSlot
                 value={typesMap[b.id] || ''}
                 onChange={(e) => setTypesMap({ ...typesMap, [b.id]: e.target.value })}
                 className="px-2.5 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-[#78350f] font-bold shrink-0"
@@ -884,7 +954,7 @@ const M11Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <option value="threat">訊息恐嚇</option>
                 <option value="mock">文字嘲弄</option>
                 <option value="isolate">社交孤立</option>
-              </select>
+              </BlockSlot>
             </div>
           ))}
           <button
@@ -1015,7 +1085,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <span className="font-extrabold text-[#166534]">📊 心理學風險警戒標準（課本 p.178）：</span>
           <span className="text-[#3b2314] ml-1">平均每週上網超過幾小時即具較高網路沉迷風險？</span>
         </div>
-        <select
+        <BlockSlot
           value={limitHours}
           onChange={(e) => setLimitHours(e.target.value)}
           className="px-3 py-1.5 rounded-lg bg-[#fffdf8] border border-[#5b8a72] text-[#2c1810] font-extrabold"
@@ -1025,7 +1095,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
           <option value="25">每週 25 小時</option>
           <option value="40">每週 40 小時</option>
           <option value="70">每週 70 小時</option>
-        </select>
+        </BlockSlot>
       </div>
 
       <div className="p-3.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] space-y-2.5">
@@ -1061,7 +1131,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <span className="font-extrabold text-[#2c1810]">{st.name}：</span>
               <span className="text-[#5c3d24]">{st.detail}</span>
             </div>
-            <select
+            <BlockSlot
               value={st.val}
               onChange={(e) => st.setVal(e.target.value)}
               className="px-2.5 py-1.5 rounded bg-[#fffaf0] border border-[#b88b58] text-[#2c1810] font-bold shrink-0"
@@ -1070,7 +1140,7 @@ const M12Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <option value="normal">1. 正常（上網行為正常）</option>
               <option value="warn">2. 預警（過度使用網路）</option>
               <option value="danger">3. 危險（病態使用習慣）</option>
-            </select>
+            </BlockSlot>
           </div>
         ))}
       </div>
@@ -1162,7 +1232,7 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
             className="p-2.5 rounded-xl bg-[#fffaf0] border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
           >
             <span className="text-[#2c1810] font-medium">{c.act}</span>
-            <select
+            <BlockSlot
               value={ans[c.id] || ''}
               onChange={(e) => setAns({ ...ans, [c.id]: e.target.value })}
               className="px-2 py-1.5 rounded-lg bg-[#fffdf8] border border-amber-400 text-[#78350f] font-bold shrink-0"
@@ -1174,7 +1244,7 @@ const S02Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               <option value="defame_civil">刑法第310條誹謗罪、民法第195條侵權賠償</option>
               <option value="soc_order">社會秩序維護法第 63 條第 1 項第 5 款</option>
               <option value="animal_disease">動物傳染病防治條例</option>
-            </select>
+            </BlockSlot>
           </div>
         ))}
       </div>
@@ -1296,7 +1366,7 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
               className="p-2.5 rounded-xl bg-[#fffaf0] border border-[#dec39b] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
             >
               <span className="text-[#2c1810]">{t.desc}</span>
-              <select
+              <BlockSlot
                 value={toolAns[t.id] || ''}
                 onChange={(e) => setToolAns({ ...toolAns, [t.id]: e.target.value })}
                 className="px-2.5 py-1.5 rounded-lg bg-[#fffdf8] border border-[#8b5a2b] text-[#581c87] font-extrabold shrink-0"
@@ -1307,7 +1377,7 @@ const S03Puzzle: React.FC<{ onComplete: (r: PuzzleCompletionPayload) => void }> 
                 <option value="chatgpt">ChatGPT</option>
                 <option value="copilot">Copilot</option>
                 <option value="gemini">Gemini</option>
-              </select>
+              </BlockSlot>
             </div>
           ))}
           <button

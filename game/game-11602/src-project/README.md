@@ -40,3 +40,19 @@ npm run build    # 產出純靜態部署檔案於 dist/
 
 - 地圖磚塊組、室內家具、四向行走角色圖集、撲克牌組、像素介面與互動音效：採用 **Kenney.nl** 開源資產包（`RPG Urban Pack`、`Roguelike Indoors`、`Roguelike Modern City`、`Boardgame / Playing Cards Pack`、`Pixel UI Pack`、`RPG Audio`、`Interface Sounds`、`Casino Audio`），皆為 **CC0 1.0 Universal (Public Domain)** 公眾領域授權。
 - NPC 與玩家像素對話頭像：採用 `@dicebear/core` ＆ `@dicebear/collection`（`pixel-art` 風格，MIT / CC0 授權）。
+
+## 五、2026-12-25 玩法與介面升級
+
+- 所有下拉選單改成積木盒：拖曳積木到空格，或先點空格再點積木。元件在 `src/components/BlockKit.tsx`，`<BlockSlot>` 的寫法與 `<select>` 相同。
+- M02、M05、M06、M16、M19、S05 會真的執行學生組的程式並顯示結果，模擬邏輯在 `src/utils/programSim.ts`。
+- 同一個觀念第 1 次答錯只給觀察到的現象，第 2 次才給提示。空格沒填完不扣分。計分公式不變。
+- 手機上地圖會放大並跟著角色移動，謎題文字也放大，方便投影。
+- 斷線時登入闖關的成績會先存在本機，連線後自動補傳。
+
+### 操作體驗與畫面調整（題目、答案與計分不變）
+
+- 地圖左上角顯示下一件委託，按「帶我去」或 G 鍵會自動走到委託人面前，跨區也會穿過門。按住地圖可以持續走動。
+- 解題途中離開會保留進度，回來找同一位委託人就能接續。重新整理網頁或改接別的委託後不保留。
+- 解謎時有草稿紙可直接畫在題目上（`src/components/DraftPad.tsx`），也能回顧劇情。
+- 積木可復原、重做、對調、拖出去清掉，並支援數字鍵。
+- 劇情可看上一句、對話紀錄、自動播放、調文字速度，按住空白鍵快轉。

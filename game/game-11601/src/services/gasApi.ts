@@ -4,6 +4,7 @@ import {
   StudentProfile,
   TeacherConfig,
 } from '../types/game';
+import { checkpointKey } from '../utils/checkpoint';
 
 /**
  * 預設 Google Apps Script 網頁應用程式網址常數
@@ -19,6 +20,7 @@ const STORAGE_KEYS = {
   RECORDS_PREFIX: 'cb11501_records_',
   PENDING_QUEUE: 'cb11501_pending_queue',
   DEMO_CONFIG: 'cb11601_demo_config_v2',
+  CLOUD_CONFIG: 'cb11601_last_cloud_config',
 };
 
 export function getConfiguredGasUrl(): string {
@@ -90,6 +92,7 @@ export function clearLocalStudentData(profile: StudentProfile | null): void {
   try {
     if (profile) {
       localStorage.removeItem(getStudentStorageKey(profile));
+      localStorage.removeItem(checkpointKey(profile));
       localStorage.removeItem(`cb11601_ach_${profile.classId}_${profile.seatNo}`);
     }
     localStorage.removeItem('cb11601_meta_stats_v1');
@@ -123,6 +126,24 @@ export function getDemoConfig(): TeacherConfig {
 export function saveDemoConfig(cfg: TeacherConfig): void {
   try {
     localStorage.setItem(STORAGE_KEYS.DEMO_CONFIG, JSON.stringify(cfg));
+  } catch {
+    // ignore
+  }
+}
+
+/** 最近一次從雲端拿到的教師設定；斷線時沿用，避免關卡控管失效 */
+function getLastCloudConfig(): TeacherConfig | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG);
+    return raw ? (JSON.parse(raw) as TeacherConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastCloudConfig(cfg: TeacherConfig): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(cfg));
   } catch {
     // ignore
   }
@@ -212,14 +233,19 @@ export async function initStudentSession(profile: StudentProfile): Promise<InitS
     }
     saveLocalRecords(profile, merged);
 
+    // 連上雲端時一律依教師在試算表的設定開放關卡，不套用本機展示用的跳關
+    const cloudConfig: TeacherConfig = {
+      maxMainUnlocked: data.config?.maxMainUnlocked ?? 20,
+      enableSideQuests: data.config?.enableSideQuests ?? true,
+      freePlayDemo: false,
+    };
+    saveLastCloudConfig(cloudConfig);
+    await flushPendingQueue();
+
     return {
       ok: true,
       mode: 'CLOUD',
-      config: {
-        maxMainUnlocked: data.config?.maxMainUnlocked ?? 20,
-        enableSideQuests: data.config?.enableSideQuests ?? true,
-        freePlayDemo: demoCfg.freePlayDemo ?? true,
-      },
+      config: cloudConfig,
       records: merged,
     };
   } catch (err) {
@@ -227,7 +253,7 @@ export async function initStudentSession(profile: StudentProfile): Promise<InitS
       ok: true,
       mode: 'OFFLINE_FALLBACK',
       message: `目前無法連線至雲端試算表（${err instanceof Error ? err.message : '網路離線'}），已自動切換為離線快取模式。`,
-      config: demoCfg,
+      config: getLastCloudConfig() ?? demoCfg,
       records: localRecords,
     };
   }
@@ -256,15 +282,22 @@ export async function submitMissionScore(
     ...payload,
   };
 
-  // 1. 先更新本機最高分紀錄
+  // 1. 先更新本機最高分紀錄（復仇重練滿分且零失誤時同步清除該關弱點標籤）
   const localRecords = getLocalRecords(profile);
   const prev = localRecords[payload.missionId];
   const bestScore = prev ? Math.max(prev.score, payload.score) : payload.score;
   const bestStars = prev ? Math.max(prev.stars, payload.stars) : payload.stars;
+  const nextWrongTags =
+    prev && prev.score > payload.score
+      ? prev.wrongTags
+      : payload.score >= 100 && payload.wrongTags.length === 0
+      ? []
+      : payload.wrongTags;
   localRecords[payload.missionId] = {
     score: bestScore,
     stars: bestStars,
     completedAt: new Date().toISOString(),
+    wrongTags: nextWrongTags,
   };
   saveLocalRecords(profile, localRecords);
 
@@ -340,6 +373,7 @@ export async function flushPendingQueue(): Promise<{ sent: number; remaining: nu
     }
   }
 
-  savePendingQueue(remaining);
+  // 補傳期間可能又有新成績進入佇列，保留下來
+  savePendingQueue([...remaining, ...getPendingQueue().slice(queue.length)]);
   return { sent, remaining: remaining.length };
 }

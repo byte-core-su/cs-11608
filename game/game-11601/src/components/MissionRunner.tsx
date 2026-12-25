@@ -18,18 +18,31 @@ import {
   Music,
   Volume2,
   VolumeX,
+  PenLine,
+  ZoomIn,
 } from 'lucide-react';
 import { MissionDefinition, StudentProfile } from '../types/game';
 import { COMMANDER_ACTION_PORTRAIT, getPlayerAvatarOption } from '../data/avatars';
 import { CharacterPortrait } from './CharacterPortrait';
 import { CourtroomPanel } from './CourtroomPanel';
 import { ScratchLabPanel } from './ScratchLabPanel';
+import { DraftPad } from './DraftPad';
 import {
   AnimeCutInOverlay,
   CutInPayload,
   EpisodeTitleCard,
 } from './CinematicOverlay';
 import { submitMissionScore, SubmitScoreResult } from '../services/gasApi';
+import {
+  autoAdvanceDelay,
+  DialoguePrefs,
+  loadDialoguePrefs,
+  nextTextSpeed,
+  saveDialoguePrefs,
+  TEXT_SPEED_LABEL,
+  TEXT_SPEED_MS,
+} from '../utils/dialoguePrefs';
+import { loadCheckpoint, saveCheckpoint } from '../utils/checkpoint';
 import { soundEngine } from '../utils/sound';
 
 function renderInlineMarkdown(text: string): React.ReactNode {
@@ -63,6 +76,7 @@ export interface MissionCompletionStats {
   durationSec: number;
   mistakes: number;
   hintsUsed: number;
+  wrongTags: string[];
 }
 
 interface MissionRunnerProps {
@@ -78,6 +92,8 @@ interface MissionRunnerProps {
   onToggleMute: () => void;
   bgmEnabled: boolean;
   onToggleBgm: () => void;
+  projectorMode?: boolean;
+  onToggleProjectorMode?: () => void;
 }
 
 type RunnerPhase = 'BRIEFING' | 'CHALLENGE' | 'DEBRIEF';
@@ -97,18 +113,29 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   onToggleMute,
   bgmEnabled,
   onToggleBgm,
+  projectorMode = false,
+  onToggleProjectorMode,
 }) => {
-  const [showEpisodeCard, setShowEpisodeCard] = useState(true);
-  const [phase, setPhase] = useState<RunnerPhase>('BRIEFING');
+  // 有中途存檔就直接回到上次的步驟
+  const [resumeFrom, setResumeFrom] = useState(() =>
+    loadCheckpoint(profile, mission.id, mission.steps.length)
+  );
+  const [showEpisodeCard, setShowEpisodeCard] = useState(!resumeFrom);
+  const [phase, setPhase] = useState<RunnerPhase>(resumeFrom ? 'CHALLENGE' : 'BRIEFING');
+  const [dialoguePrefs, setDialoguePrefs] = useState(loadDialoguePrefs);
+  const [runKey, setRunKey] = useState(0);
+  const [logOpen, setLogOpen] = useState(false);
+  const [draftOpen, setDraftOpen] = useState(false);
   const [dialogIdx, setDialogIdx] = useState(0);
   const [typedChars, setTypedChars] = useState(0);
-  const [stepIdx, setStepIdx] = useState(0);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [hp, setHp] = useState(MAX_HP);
+  const skipTypeOnceRef = useRef(false);
+  const [stepIdx, setStepIdx] = useState(resumeFrom?.stepIdx ?? 0);
+  const [elapsedSec, setElapsedSec] = useState(resumeFrom?.elapsedSec ?? 0);
+  const [hp, setHp] = useState(resumeFrom?.hp ?? MAX_HP);
   const [hpSupportNotice, setHpSupportNotice] = useState(false);
-  const [mistakeCount, setMistakeCount] = useState(0);
-  const [wrongTags, setWrongTags] = useState<string[]>([]);
-  const [hintsUsed, setHintsUsed] = useState(0);
+  const [mistakeCount, setMistakeCount] = useState(resumeFrom?.mistakes ?? 0);
+  const [wrongTags, setWrongTags] = useState<string[]>(resumeFrom?.wrongTags ?? []);
+  const [hintsUsed, setHintsUsed] = useState(resumeFrom?.hintsUsed ?? 0);
   const [finalScore, setFinalScore] = useState(100);
   const [finalStars, setFinalStars] = useState(3);
   const [uploadStatus, setUploadStatus] = useState<SubmitScoreResult | null>(null);
@@ -117,6 +144,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const [cutIn, setCutIn] = useState<CutInPayload | null>(null);
 
   const timerRef = useRef<number | null>(null);
+  const lastRepeatRef = useRef(0);
   const isBoss = mission.chapter === 'FINAL';
   const currentDialog = mission.briefing[dialogIdx];
   const currentStep = mission.steps[stepIdx];
@@ -149,6 +177,32 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
   }, [isBoss, phase, currentStep]);
 
+  // 中途存檔：有進度或有失誤才存，過關後清除
+  useEffect(() => {
+    if (phase === 'DEBRIEF') {
+      saveCheckpoint(profile, mission.id, null);
+    } else if (phase === 'CHALLENGE' && (stepIdx > 0 || mistakeCount > 0 || hintsUsed > 0)) {
+      saveCheckpoint(profile, mission.id, {
+        stepIdx,
+        mistakes: mistakeCount,
+        wrongTags,
+        hintsUsed,
+        hp,
+        elapsedSec,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.classId, profile.seatNo, mission.id, phase, stepIdx, mistakeCount, wrongTags, hintsUsed, hp, elapsedSec]);
+
+  const updateDialoguePrefs = (patch: Partial<DialoguePrefs>) => {
+    soundEngine.playSfx('switch');
+    setDialoguePrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveDialoguePrefs(next);
+      return next;
+    });
+  };
+
   // Elapsed mission clock (paused during Episode Title Card and Debrief)
   useEffect(() => {
     if (showEpisodeCard || phase === 'DEBRIEF') {
@@ -172,8 +226,18 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   // Visual-Novel Typewriter effect for Briefing dialog
   useEffect(() => {
     if (phase !== 'BRIEFING' || !currentDialog || showEpisodeCard) return;
-    setTypedChars(0);
     const fullLen = currentDialog.text.length;
+    if (skipTypeOnceRef.current) {
+      skipTypeOnceRef.current = false;
+      setTypedChars(fullLen);
+      return;
+    }
+    const charMs = TEXT_SPEED_MS[dialoguePrefs.speed];
+    if (charMs === 0) {
+      setTypedChars(fullLen);
+      return;
+    }
+    setTypedChars(0);
     let count = 0;
     const id = window.setInterval(() => {
       count += 1;
@@ -184,9 +248,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
       if (count >= fullLen) {
         window.clearInterval(id);
       }
-    }, 24);
+    }, charMs);
     return () => window.clearInterval(id);
-  }, [phase, dialogIdx, currentDialog, showEpisodeCard]);
+  }, [phase, dialogIdx, currentDialog, showEpisodeCard, dialoguePrefs.speed]);
 
   const triggerShake = useCallback(() => {
     setShaking(false);
@@ -255,6 +319,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
       durationSec: elapsedSec,
       mistakes: mistakeCount,
       hintsUsed,
+      wrongTags,
     });
     await triggerScoreUpload(computedScore, computedStars, elapsedSec, wrongTags);
   };
@@ -280,6 +345,15 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
   const handleReplayMission = () => {
     soundEngine.playSfx('switch');
+    saveCheckpoint(profile, mission.id, null);
+    try {
+      sessionStorage.removeItem('cb11601_m08_grades_imported');
+    } catch {
+      // ignore
+    }
+    setResumeFrom(null);
+    setDraftOpen(false);
+    setRunKey((k) => k + 1);
     setShowEpisodeCard(false);
     setPhase('CHALLENGE');
     setDialogIdx(0);
@@ -316,26 +390,69 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
     soundEngine.playSfx('select');
     if (dialogIdx + 1 < mission.briefing.length) {
-      setDialogIdx((d) => d + 1);
+      setDialogIdx(dialogIdx + 1);
     } else {
       setPhase('CHALLENGE');
     }
   }, [currentDialog, typedChars, dialogIdx, mission.briefing.length]);
 
+  const handlePrevDialog = () => {
+    if (dialogIdx === 0) return;
+    soundEngine.playSfx('select');
+    skipTypeOnceRef.current = true;
+    setDialogIdx(dialogIdx - 1);
+  };
+
+  // 自動播放：整句顯示完後停一下再換下一句，最後一句停住等學生自己開始
+  const lineFinished = !!currentDialog && typedChars >= currentDialog.text.length;
+  const isLastLine = dialogIdx + 1 >= mission.briefing.length;
+  useEffect(() => {
+    if (phase !== 'BRIEFING' || showEpisodeCard || logOpen) return;
+    if (!dialoguePrefs.auto || !lineFinished || isLastLine) return;
+    const id = window.setTimeout(
+      () => setDialogIdx(dialogIdx + 1),
+      autoAdvanceDelay(currentDialog.text)
+    );
+    return () => window.clearTimeout(id);
+  }, [phase, showEpisodeCard, logOpen, dialoguePrefs.auto, lineFinished, isLastLine, currentDialog, dialogIdx]);
+
+  // Close draft pad on Esc or when leaving challenge phase
+  useEffect(() => {
+    if (phase !== 'CHALLENGE') setDraftOpen(false);
+  }, [phase, stepIdx]);
+
+  useEffect(() => {
+    if (!draftOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setDraftOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [draftOpen]);
+
   // Keyboard support (Enter / Space) for advancing visual novel dialogue
   useEffect(() => {
-    if (phase !== 'BRIEFING' || showEpisodeCard) return;
+    if (phase !== 'BRIEFING' || showEpisodeCard || logOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
+        // 按住可以快轉劇情，但停在最後一句，不會衝進挑戰
+        if (e.repeat) {
+          if (lineFinished && isLastLine) return;
+          if (e.timeStamp - lastRepeatRef.current < 110) return;
+          lastRepeatRef.current = e.timeStamp;
+        }
         handleAdvanceBriefing();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, showEpisodeCard, handleAdvanceBriefing]);
+  }, [phase, showEpisodeCard, logOpen, lineFinished, isLastLine, handleAdvanceBriefing]);
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -398,6 +515,33 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           {phase === 'CHALLENGE' && (
             <>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playSfx('open');
+                  setLogOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-xs font-black text-slate-700 cursor-pointer"
+              >
+                回顧劇情
+              </button>
+              <button
+                type="button"
+                aria-pressed={draftOpen}
+                onClick={() => {
+                  soundEngine.playSfx('switch');
+                  setDraftOpen((o) => !o);
+                }}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-black cursor-pointer transition ${
+                  draftOpen
+                    ? 'bg-blue-600 border-blue-700 text-white shadow-sm'
+                    : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-700'
+                }`}
+                title="開啟透明草稿紙，直接在題目上做記號或列算式"
+              >
+                <PenLine className="w-3.5 h-3.5" />
+                草稿紙
+              </button>
               {/* Ace Attorney Credibility Shield Gauge */}
               <div
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 text-xs font-black transition ${
@@ -445,6 +589,23 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             <Clock className="w-3.5 h-3.5" />
             {formatTime(elapsedSec)}
           </div>
+
+          {onToggleProjectorMode && (
+            <button
+              type="button"
+              aria-pressed={projectorMode}
+              onClick={onToggleProjectorMode}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-xs font-black cursor-pointer transition ${
+                projectorMode
+                  ? 'bg-blue-600 border-blue-700 text-white shadow-sm'
+                  : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-700'
+              }`}
+              title="切換教室投影大字模式"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{projectorMode ? '大字開' : '大字'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -543,6 +704,36 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               任務前導劇情（{dialogIdx + 1} / {mission.briefing.length}）
             </span>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playSfx('open');
+                setLogOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-full bg-slate-900/75 border border-white/40 text-white text-xs font-black shadow cursor-pointer"
+            >
+              對話紀錄
+            </button>
+            <button
+              type="button"
+              aria-pressed={dialoguePrefs.auto}
+              onClick={() => updateDialoguePrefs({ auto: !dialoguePrefs.auto })}
+              className={`px-3 py-1.5 rounded-full border text-xs font-black shadow cursor-pointer ${
+                dialoguePrefs.auto
+                  ? 'bg-amber-300 border-amber-500 text-slate-900'
+                  : 'bg-slate-900/75 border-white/40 text-white'
+              }`}
+            >
+              自動播放：{dialoguePrefs.auto ? '開' : '關'}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateDialoguePrefs({ speed: nextTextSpeed(dialoguePrefs.speed) })}
+              className="px-3 py-1.5 rounded-full bg-slate-900/75 border border-white/40 text-white text-xs font-black shadow cursor-pointer"
+            >
+              文字速度：{TEXT_SPEED_LABEL[dialoguePrefs.speed]}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -553,6 +744,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             >
               略過劇情直接挑戰 ➔
             </button>
+            </div>
           </div>
 
           {/* Center-Bottom Character Bust + Floating Glass Dialogue Box */}
@@ -593,9 +785,21 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 <div className="mt-4 flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-slate-400">
                     {typedChars >= currentDialog.text.length
-                      ? '點擊對話框或按空白鍵繼續 ▼'
+                      ? '點擊或按空白鍵繼續，按住可快轉 ▼'
                       : '點擊可立即顯示完整台詞'}
                   </span>
+                  {dialogIdx > 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrevDialog();
+                      }}
+                      className="ml-auto px-4 py-2 rounded-xl bg-white border-2 border-slate-300 text-slate-700 text-xs sm:text-sm font-black cursor-pointer"
+                    >
+                      上一句
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={(e) => {
@@ -618,9 +822,74 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         </div>
       )}
 
+      {logOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="對話紀錄"
+          onClick={() => setLogOpen(false)}
+          onKeyDown={(e) => e.key === 'Escape' && setLogOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="cyber-panel w-full max-w-2xl max-h-[85vh] flex flex-col p-5 gap-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-slate-800">對話紀錄</h3>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setLogOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-300 text-sm font-black text-slate-700 cursor-pointer"
+              >
+                關閉
+              </button>
+            </div>
+            <ul className="overflow-y-auto space-y-3">
+              {mission.briefing.slice(0, phase === 'BRIEFING' ? dialogIdx + 1 : undefined).map((d, i) => (
+                <li key={i} className="text-base text-slate-800 leading-relaxed">
+                  <span className="font-black text-blue-700">{d.speakerName}：</span>
+                  {d.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {/* PHASE 2: INTERACTIVE CHALLENGE */}
+      {phase === 'CHALLENGE' && (
+        <DraftPad
+          key={`${mission.id}_${stepIdx}_${runKey}`}
+          open={draftOpen}
+          onClose={() => setDraftOpen(false)}
+        />
+      )}
+      {phase === 'CHALLENGE' && resumeFrom && (
+        <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-sm font-bold text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+          <span>已接續上次進度（失誤 {resumeFrom.mistakes} 次、提示 {resumeFrom.hintsUsed} 次）</span>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setResumeFrom(null)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-sm font-black cursor-pointer"
+            >
+              繼續
+            </button>
+            <button
+              type="button"
+              onClick={handleReplayMission}
+              className="px-3 py-1.5 rounded-xl bg-white border border-emerald-400 text-sm font-black cursor-pointer"
+            >
+              從頭開始
+            </button>
+          </span>
+        </div>
+      )}
+
       {phase === 'CHALLENGE' && currentStep && (
-        <div>
+        <div key={runKey}>
           {currentStep.kind === 'scratch-lab' ? (
             <ScratchLabPanel
               step={currentStep}

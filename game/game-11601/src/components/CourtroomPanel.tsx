@@ -9,6 +9,7 @@ import {
   Send,
   ArrowUp,
   ArrowDown,
+  GripVertical,
   ShieldCheck,
   MessageSquareWarning,
   Calculator,
@@ -26,6 +27,7 @@ import {
 } from '../types/game';
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
+import { startPointerDrag } from '../utils/pointerDrag';
 
 function shuffleItems<T>(items: T[]): T[] {
   const arr = [...items];
@@ -136,28 +138,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Feedback */}
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            className={`p-3.5 rounded-2xl border-2 text-xs md:text-sm font-bold flex items-start gap-2.5 ${
-              feedback.type === 'error'
-                ? 'bg-rose-50 border-rose-300 text-rose-800'
-                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-            }`}
-          >
-            {feedback.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            )}
-            <div>{feedback.text}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Feedback is rendered cleanly at the synchronized bottom callout (scrolls into view on submit) */}
 
       {step.kind === 'court-verdict' && (
         <CourtVerdictSubEngine
@@ -280,16 +261,18 @@ const CourtVerdictSubEngine: React.FC<{
 
   if (!currentCase) return null;
 
-  const handleVerdict = () => {
+  const handleVerdict = (
+    statementId: string | null = pickedStatementId,
+    evidenceId: string | null = pickedEvidenceId
+  ) => {
     if (stamped) return;
-
-    if (currentCase.requireStatementPick && !pickedStatementId) {
+    if (currentCase.requireStatementPick && !statementId) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '請先在上方對話框點選「有問題或違規的那句證言」！' });
       return;
     }
 
-    if (!pickedEvidenceId) {
+    if (!evidenceId) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '請從下方「證物／法條卡」選取正確依據再點擊舉證！' });
       return;
@@ -303,8 +286,8 @@ const CourtVerdictSubEngine: React.FC<{
 
     const statementOk =
       !currentCase.requireStatementPick ||
-      currentCase.statements.find((s) => s.id === pickedStatementId)?.isContradiction;
-    const evidenceOk = pickedEvidenceId === currentCase.correctEvidenceId;
+      currentCase.statements.find((s) => s.id === statementId)?.isContradiction;
+    const evidenceOk = evidenceId === currentCase.correctEvidenceId;
     const secondaryOk =
       !currentCase.secondaryQuestion ||
       pickedSecondaryId === currentCase.secondaryQuestion.correctOptionId;
@@ -352,6 +335,22 @@ const CourtVerdictSubEngine: React.FC<{
     });
   };
 
+  /** 把法條卡拖到證言或證人身上，放開就等於舉證 */
+  const presentEvidence = (evidenceId: string, statementId: string | null) => {
+    if (stamped) return;
+    setPickedEvidenceId(evidenceId);
+    if (statementId) setPickedStatementId(statementId);
+    if (currentCase.secondaryQuestion && !pickedSecondaryId) {
+      soundEngine.playSfx('select');
+      setFeedback({
+        type: 'success',
+        text: `法條卡已放上證物台，再選好「${currentCase.secondaryQuestion.label}」就可以判決。`,
+      });
+      return;
+    }
+    handleVerdict(statementId, evidenceId);
+  };
+
   const handleNextCase = () => {
     soundEngine.playSfx('confirm');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -393,8 +392,12 @@ const CourtVerdictSubEngine: React.FC<{
         </div>
       )}
 
+      <div className="grid lg:grid-cols-2 gap-4 items-start">
       {/* Illustrated AVG Courtroom Witness Stand Stage */}
-      <div className="vn-stage-frame p-5 relative">
+      <div
+        className="vn-stage-frame p-4 relative"
+        data-court-drop={currentCase.requireStatementPick ? undefined : 'witness'}
+      >
         <img
           src={courtBackdrop}
           alt=""
@@ -423,7 +426,7 @@ const CourtVerdictSubEngine: React.FC<{
           </div>
         )}
 
-        <div className="relative z-10 flex flex-col md:flex-row gap-5 items-center md:items-start">
+        <div className="relative z-10 flex flex-col md:flex-row gap-4 items-center md:items-start">
           <div className="shrink-0 animate-breathe drop-shadow-[0_10px_20px_rgba(15,23,42,0.3)]">
             <CharacterPortrait
               characterId={currentCase.suspectId}
@@ -450,6 +453,7 @@ const CourtVerdictSubEngine: React.FC<{
                 return (
                   <button
                     key={st.id}
+                    data-court-drop={currentCase.requireStatementPick ? st.id : undefined}
                     type="button"
                     disabled={stamped || !currentCase.requireStatementPick}
                     onClick={() => {
@@ -474,25 +478,42 @@ const CourtVerdictSubEngine: React.FC<{
       </div>
 
       {/* Evidence Bag */}
-      <div className="cyber-panel p-5 space-y-4">
+      <div className="cyber-panel p-4 space-y-3">
         <div className="text-sm font-black text-blue-700 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-blue-600" />
           {currentCase.promptQuestion}
         </div>
+        <div className="text-xs font-bold text-slate-500">
+          把卡片拖到{currentCase.requireStatementPick ? '有問題的那句證言' : '左邊的證人'}上直接舉證，或點選卡片再按「舉證判決」。
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {currentCase.evidenceOptions.map((ev) => {
             const active = pickedEvidenceId === ev.id;
             return (
               <button
                 key={ev.id}
                 type="button"
+                data-evidence={ev.id}
                 disabled={stamped}
+                onPointerDown={(e) =>
+                  !stamped &&
+                  startPointerDrag(e, {
+                    label: `${ev.code}：${ev.title}`,
+                    selector: '[data-court-drop]',
+                    onStart: () => soundEngine.playSfx('select'),
+                    onDrop: (el) =>
+                      presentEvidence(
+                        ev.id,
+                        currentCase.requireStatementPick ? el.dataset.courtDrop || null : null
+                      ),
+                  })
+                }
                 onClick={() => {
                   soundEngine.playSfx('select');
                   setPickedEvidenceId(ev.id);
                 }}
-                className={`text-left p-3.5 rounded-2xl border-2 transition cursor-pointer ${
+                className={`court-card text-left p-3 rounded-2xl border-2 transition ${
                   active
                     ? 'bg-blue-50 border-blue-600 text-slate-900 ring-2 ring-blue-300'
                     : 'bg-slate-50/80 border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-white'
@@ -561,7 +582,7 @@ const CourtVerdictSubEngine: React.FC<{
           {!stamped ? (
             <button
               type="button"
-              onClick={handleVerdict}
+              onClick={() => handleVerdict()}
               className="game-btn-secondary flex items-center justify-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
             >
               <Gavel className="w-5 h-5" />
@@ -577,6 +598,7 @@ const CourtVerdictSubEngine: React.FC<{
             </button>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -991,9 +1013,9 @@ const MatrixSortSubEngine: React.FC<{
 
   const unassignedCards = shuffledCards.filter((c) => !assignments[c.id]);
 
-  const assignToCategory = (categoryId: string) => {
+  const assignToCategory = (categoryId: string, cardId?: string) => {
     if (submitting) return;
-    const targetCardId = selectedCardId || unassignedCards[0]?.id;
+    const targetCardId = cardId || selectedCardId || unassignedCards[0]?.id;
     if (!targetCardId) return;
     soundEngine.playSfx('pop');
     const next = { ...assignments, [targetCardId]: categoryId };
@@ -1002,6 +1024,16 @@ const MatrixSortSubEngine: React.FC<{
 
     const nextUnassigned = shuffledCards.find((c) => c.id !== targetCardId && !next[c.id]);
     setSelectedCardId(nextUnassigned ? nextUnassigned.id : null);
+  };
+
+  const dragCard = (e: React.PointerEvent<HTMLElement>, cardId: string, label: string) => {
+    if (submitting) return;
+    startPointerDrag(e, {
+      label,
+      selector: '[data-sort-category]',
+      onStart: () => soundEngine.playSfx('select'),
+      onDrop: (el) => assignToCategory(el.dataset.sortCategory || '', cardId),
+    });
   };
 
   const unassignCard = (cardId: string) => {
@@ -1056,7 +1088,7 @@ const MatrixSortSubEngine: React.FC<{
     <div className="space-y-4">
       <div className="cyber-panel p-4 space-y-2.5">
         <div className="text-xs font-black text-blue-700">
-          📦 待分類卡片（先點選卡片，再點擊下方對應分類區）：
+          📦 待分類卡片（拖到下方分類區，或先點卡片再點分類區）：
         </div>
         {unassignedCards.length === 0 ? (
           <div className="text-xs font-bold text-emerald-600 py-2">
@@ -1070,11 +1102,13 @@ const MatrixSortSubEngine: React.FC<{
                 <button
                   key={card.id}
                   type="button"
+                  data-sort-card={card.id}
+                  onPointerDown={(e) => dragCard(e, card.id, card.label)}
                   onClick={() => {
                     soundEngine.playSfx('select');
                     setSelectedCardId(card.id);
                   }}
-                  className={`text-left px-3.5 py-2.5 rounded-xl border-2 text-xs md:text-sm transition cursor-pointer ${
+                  className={`drag-chip text-left px-3.5 py-2.5 rounded-xl border-2 text-xs md:text-sm transition cursor-pointer ${
                     active
                       ? 'bg-amber-100 border-amber-500 text-slate-900 ring-2 ring-amber-300 font-black'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-blue-400 font-medium'
@@ -1103,6 +1137,7 @@ const MatrixSortSubEngine: React.FC<{
           return (
             <div
               key={cat.id}
+              data-sort-category={cat.id}
               onClick={() => assignToCategory(cat.id)}
               className="p-4 rounded-2xl bg-white border-2 border-dashed border-blue-300 hover:border-amber-500 shadow-xs transition flex flex-col justify-between min-h-[165px] cursor-pointer"
             >
@@ -1115,11 +1150,13 @@ const MatrixSortSubEngine: React.FC<{
                     <button
                       key={c.id}
                       type="button"
+                      data-sort-card={c.id}
+                      onPointerDown={(e) => dragCard(e, c.id, c.label)}
                       onClick={(e) => {
                         e.stopPropagation();
                         unassignCard(c.id);
                       }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs border-2 transition cursor-pointer ${
+                      className={`drag-chip w-full text-left px-2.5 py-1.5 rounded-xl text-sm border-2 transition ${
                         wrongCardIds[c.id]
                           ? 'bg-rose-50 border-rose-400 text-rose-800 font-black animate-pulse'
                           : 'bg-blue-50 border-blue-200 text-blue-900 font-bold hover:bg-blue-100'
@@ -1190,6 +1227,17 @@ const SequenceOrderSubEngine: React.FC<{
     setOrdered(next);
   };
 
+  const moveItemTo = (itemId: string, targetIdx: number) => {
+    if (submitting) return;
+    const from = ordered.findIndex((it) => it.id === itemId);
+    if (from < 0 || from === targetIdx) return;
+    soundEngine.playSfx('switch');
+    const next = [...ordered];
+    const [moved] = next.splice(from, 1);
+    next.splice(targetIdx, 0, moved);
+    setOrdered(next);
+  };
+
   const handleVerify = () => {
     if (submitting) return;
     const orderOk = ordered.every((item, idx) => item.correctOrder === idx + 1);
@@ -1227,9 +1275,23 @@ const SequenceOrderSubEngine: React.FC<{
         {ordered.map((item, idx) => (
           <div
             key={item.id}
+            data-seq-row={idx}
             className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200"
           >
-            <div className="flex items-center gap-3">
+            <div
+              className="drag-chip flex flex-1 items-center gap-3"
+              data-seq-item={item.id}
+              onPointerDown={(e) =>
+                !submitting &&
+                startPointerDrag(e, {
+                  label: item.label,
+                  selector: '[data-seq-row]',
+                  onStart: () => soundEngine.playSfx('select'),
+                  onDrop: (el) => moveItemTo(item.id, Number(el.dataset.seqRow)),
+                })
+              }
+            >
+              <GripVertical className="w-5 h-5 text-slate-400 shrink-0" />
               <span className="w-7 h-7 rounded-lg bg-blue-600 text-white font-mono text-xs font-black flex items-center justify-center">
                 {idx + 1}
               </span>
@@ -1242,16 +1304,18 @@ const SequenceOrderSubEngine: React.FC<{
               <button
                 type="button"
                 disabled={idx === 0}
+                aria-label="往上移"
                 onClick={() => moveItem(idx, -1)}
-                className="p-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
+                className="p-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
               >
                 <ArrowUp className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 disabled={idx === ordered.length - 1}
+                aria-label="往下移"
                 onClick={() => moveItem(idx, 1)}
-                className="p-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
+                className="p-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
               >
                 <ArrowDown className="w-4 h-4" />
               </button>

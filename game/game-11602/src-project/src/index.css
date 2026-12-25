@@ -318,3 +318,199 @@
     padding: 12px 0 !important;
   }
 }
+
+/* ===== 積木拼裝介面（拖曳、點選皆可） ===== */
+.block-slot {
+  min-height: 34px;
+  min-width: 56px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.block-slot-empty {
+  background: rgba(60, 33, 15, 0.82);
+  color: #fde68a;
+  border: 2px dashed #fef3c7;
+}
+.block-slot-filled {
+  background: #ffffff;
+  color: #1e293b;
+  border: 2px solid #5c381e;
+}
+.block-slot-active {
+  box-shadow: 0 0 0 4px #fbbf24;
+}
+.block-tray {
+  background: linear-gradient(180deg, #6b3e26 0%, #4e2c1a 100%);
+  border-top: 3px solid #d9a066;
+  padding: 10px 14px 12px;
+}
+.block-token {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border-width: 2px;
+  border-bottom-width: 5px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.block-token:hover {
+  filter: brightness(1.12);
+}
+.block-token:focus-visible,
+.block-slot:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+.drag-card,
+[data-drop-office],
+[data-drop-part],
+[data-drop-type] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drag-card {
+  touch-action: none;
+}
+.drag-source {
+  opacity: 0.4;
+}
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  max-width: min(420px, 80vw);
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: #1e293b;
+  border: 2px solid #fde68a;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.drop-ok {
+  outline: 3px dashed #f59e0b;
+  outline-offset: 2px;
+}
+.drop-hover {
+  outline: 4px solid #16a34a !important;
+  transform: scale(1.03);
+}
+.turtle-line {
+  opacity: 0;
+  animation: turtle-draw 0.18s linear forwards;
+}
+@keyframes turtle-draw {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 投影與電腦教室：謎題文字放大 */
+.puzzle-readable .text-xs {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.puzzle-readable .text-sm {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.puzzle-readable .text-\[11px\],
+.puzzle-readable .text-\[10px\] {
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .puzzle-readable .text-xs {
+    font-size: 14px;
+  }
+  .block-token {
+    font-size: 14px;
+    padding: 7px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turtle-line {
+    animation-duration: 0.01s;
+    animation-delay: 0s !important;
+  }
+}
+
+/* 作答回饋黏在謎題最上方，按鈕在頁尾時也看得到結果 */
+.puzzle-readable div.font-bold.border-2.text-\[\#14532d\],
+.puzzle-readable div.font-bold.border-2.text-\[\#7f1d1d\] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 6px 14px rgba(60, 33, 15, 0.22);
+}
+
+.puzzle-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: #3c210f;
+  border: 1px solid #d9a066;
+  color: #fde68a;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.puzzle-tool:hover:not(:disabled),
+.puzzle-tool[aria-pressed='true'] {
+  background: #7c4a21;
+}
+.puzzle-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.block-slot-filled {
+  touch-action: none;
+}
+
+/* 教室投影大字模式（給老師單槍投影講解或後排學生閱讀） */
+html.projector-mode .puzzle-readable {
+  font-size: 18px;
+}
+html.projector-mode .puzzle-readable .text-xs {
+  font-size: 16px;
+  line-height: 1.6;
+}
+html.projector-mode .puzzle-readable .text-sm {
+  font-size: 18px;
+  line-height: 1.65;
+}
+html.projector-mode .block-slot {
+  font-size: 18px;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+html.projector-mode .block-token {
+  font-size: 17px;
+  padding: 10px 16px;
+}

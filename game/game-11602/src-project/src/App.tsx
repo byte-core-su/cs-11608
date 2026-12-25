@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AchievementModal } from './components/AchievementModal';
 import { CampusRpgCanvas } from './components/CampusRpgCanvas';
 import { DetectiveNotebookModal } from './components/DetectiveNotebookModal';
@@ -28,6 +28,11 @@ import {
   getUnlockedAchievementIds,
 } from './utils/achievements';
 import { getMissionStatus } from './utils/missionUnlock';
+import {
+  clearSlotDraft,
+  loadPausedMissionId,
+  savePausedMissionId,
+} from './utils/missionDraftStore';
 import { getPixelAvatarUrl } from './utils/pixelAvatar';
 import { soundFX } from './utils/soundManager';
 import {
@@ -44,6 +49,7 @@ import {
   Wifi,
   WifiOff,
   X,
+  ZoomIn,
 } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -62,6 +68,13 @@ export const App: React.FC = () => {
   } | null>(null);
 
   const [activeMission, setActiveMission] = useState<MissionMeta | null>(null);
+  // 解題途中離開：關卡先收起來，回來找同一位 NPC 就能接續（跨重整也會保留在 localStorage）
+  const [pausedMission, setPausedMission] = useState<MissionMeta | null>(null);
+  const [resumeToPuzzle, setResumeToPuzzle] = useState(false);
+  const solvingRef = useRef(false);
+  const handleSolvingChange = useCallback((solving: boolean) => {
+    solvingRef.current = solving;
+  }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
@@ -71,7 +84,25 @@ export const App: React.FC = () => {
   const [syncingPending, setSyncingPending] = useState(false);
   const [muted, setMuted] = useState(() => soundFX.isMuted());
   const [bgmOn, setBgmOn] = useState(() => soundFX.isBgmEnabled());
+  const [projectorMode, setProjectorMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('cb116_projector_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('projector-mode', projectorMode);
+    try {
+      localStorage.setItem('cb116_projector_mode', projectorMode ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [projectorMode]);
+
+  const studentKey = session ? `${session.classId}_${session.seatNo}` : '';
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -80,12 +111,36 @@ export const App: React.FC = () => {
     }, 3200);
   };
 
+  const openMission = (m: MissionMeta) => {
+    const resumingSame = Boolean(pausedMission && pausedMission.id === m.id);
+    if (pausedMission && pausedMission.id !== m.id) {
+      showToast(`${pausedMission.id} 的解題進度已結束，改接 ${m.id}`);
+      if (studentKey) {
+        savePausedMissionId(studentKey, null);
+      }
+    }
+    setResumeToPuzzle(resumingSame);
+    setPausedMission(null);
+    setActiveMission(m);
+  };
+
+  const closeMission = () => {
+    if (activeMission && solvingRef.current) {
+      setPausedMission(activeMission);
+      if (studentKey) {
+        savePausedMissionId(studentKey, activeMission.id);
+      }
+      showToast(`已保留 ${activeMission.id} 的進度（重新整理也不會遺失），再找${activeMission.npcName}就能接續`);
+    }
+    setActiveMission(null);
+  };
+
   // Global keyboard shortcuts: Esc closes modals/drawers; M toggles handbook; N toggles notebook
   useEffect(() => {
     const onGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (activeMission) {
-          setActiveMission(null);
+          closeMission();
         } else if (achievementsOpen) {
           setAchievementsOpen(false);
         } else if (notebookOpen) {
@@ -157,14 +212,23 @@ export const App: React.FC = () => {
       const localRecs = loadLocalRecords(info.classId, info.seatNo);
       setTeacherConfig(demoCfg);
       setRecords(localRecs);
+      const savedPausedId = loadPausedMissionId(`${info.classId}_${info.seatNo}`);
+      const restoredPaused = savedPausedId
+        ? MISSIONS.find((m) => m.id === savedPausedId) ?? null
+        : null;
+      setPausedMission(restoredPaused);
       setSession({
         classId: info.classId,
         seatNo: info.seatNo,
         studentName: info.studentName,
         passcode: '',
         isOfflineDemo: true,
+        demoOnly: true,
       });
       setLoginLoading(false);
+      if (restoredPaused) {
+        showToast(`💾 偵測到上次解到一半的【${restoredPaused.id}】，找 ${restoredPaused.npcName} 即可接著做！`);
+      }
       return;
     }
 
@@ -184,6 +248,11 @@ export const App: React.FC = () => {
     setTeacherConfig(res.config);
     setRecords(res.records);
     setPendingCount(getPendingQueue().length);
+    const savedPausedId = loadPausedMissionId(`${info.classId}_${info.seatNo}`);
+    const restoredPaused = savedPausedId
+      ? MISSIONS.find((m) => m.id === savedPausedId) ?? null
+      : null;
+    setPausedMission(restoredPaused);
     setSession({
       classId: info.classId,
       seatNo: info.seatNo,
@@ -196,6 +265,8 @@ export const App: React.FC = () => {
       showToast(res.errorMsg);
     } else if (res.flushedCount && res.flushedCount > 0) {
       showToast(`☁️ 已自動補傳 ${res.flushedCount} 筆離線暫存成績！`);
+    } else if (restoredPaused) {
+      showToast(`💾 偵測到上次解到一半的【${restoredPaused.id}】，找 ${restoredPaused.npcName} 即可接著做！`);
     }
   };
 
@@ -217,7 +288,7 @@ export const App: React.FC = () => {
     setHandbookOpen(false);
 
     if (startImmediately) {
-      setActiveMission(mission);
+      openMission(mission);
     } else {
       showToast(`🧭 已移動至【${mission.id} ${mission.npcName}】面前！`);
     }
@@ -260,6 +331,14 @@ export const App: React.FC = () => {
     });
     setRecords(res.updatedRecords);
     setPendingCount(getPendingQueue().length);
+    if (studentKey) {
+      clearSlotDraft(`${studentKey}_${mission.id}`);
+      if (loadPausedMissionId(studentKey) === mission.id) {
+        savePausedMissionId(studentKey, null);
+      }
+    }
+    setPausedMission((prev) => (prev?.id === mission.id ? null : prev));
+    setResumeToPuzzle(false);
 
     // Detect newly unlocked Steam-style achievements & fire celebration banner!
     const nextUnlocked = getUnlockedAchievementIds(res.updatedRecords);
@@ -413,6 +492,24 @@ export const App: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={projectorMode}
+            onClick={() => {
+              soundFX.play('click');
+              setProjectorMode((p) => !p);
+            }}
+            className={`px-2 py-1.5 rounded-lg border text-xs font-extrabold flex items-center gap-1 cursor-pointer transition ${
+              projectorMode
+                ? 'bg-[#2563eb] border-[#93c5fd] text-white'
+                : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
+            }`}
+            title="切換教室投影大字模式（放大題目與積木文字）"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+            <span className="hidden md:inline text-[11px]">{projectorMode ? '大字開' : '大字'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setBgmOn(soundFX.toggleBgm())}
             className={`px-2 py-1.5 rounded-lg border text-xs font-extrabold flex items-center gap-1 cursor-pointer transition ${
               bgmOn && !muted
@@ -449,7 +546,7 @@ export const App: React.FC = () => {
           >
             <Trophy className="w-3.5 h-3.5 text-[#fcd34d]" />
             <span className="hidden sm:inline">勳章</span>
-            <span className="text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
+            <span className="hidden sm:inline text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
           </button>
 
           <button
@@ -489,7 +586,7 @@ export const App: React.FC = () => {
           >
             <BookMarked className="w-4 h-4" />
             <span className="hidden sm:inline">筆記本</span>
-            <span className="text-[11px] opacity-90">
+            <span className="hidden sm:inline text-[11px] opacity-90">
               ({stats.mainDoneCount + stats.sideDoneCount}/{MISSIONS.length})
             </span>
           </button>
@@ -508,7 +605,8 @@ export const App: React.FC = () => {
             title={handbookOpen ? '隱藏右側委託佈告欄 (快捷鍵 M)' : '展開快速傳送委託佈告欄 (快捷鍵 M)'}
           >
             {handbookOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            <span>{handbookOpen ? '隱藏委託欄' : `委託欄 (${stats.mainDoneCount}/20)`}</span>
+            <span className="hidden sm:inline">{handbookOpen ? '隱藏委託欄' : `委託欄 (${stats.mainDoneCount}/20)`}</span>
+            <span className="sm:hidden">委託</span>
           </button>
 
           <button
@@ -517,6 +615,7 @@ export const App: React.FC = () => {
               soundFX.play('click');
               setSession(null);
               setActiveMission(null);
+              setPausedMission(null);
               setNotebookOpen(false);
               setHandbookOpen(false);
               setAchievementsOpen(false);
@@ -538,15 +637,16 @@ export const App: React.FC = () => {
             records={records}
             teacherConfig={teacherConfig}
             isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen || achievementsOpen}
+            pausedMissionId={pausedMission?.id ?? null}
             studentName={session.studentName}
             onChangeZone={(z, sx, sy) => handleSwitchZone(z, sx, sy)}
-            onTriggerMission={(m) => setActiveMission(m)}
+            onTriggerMission={openMission}
             onLockedNotice={(msg) => showToast(`🔒 ${msg}`)}
           />
 
           {/* Floating Wooden Toast Sign */}
           {toastMsg && (
-            <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#4e2c1a]/95 border-2 border-[#f3cfa0] text-[#fffbeb] text-xs font-extrabold shadow-xl">
+            <div className="absolute top-[94px] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-[#4e2c1a]/95 border-2 border-[#f3cfa0] text-[#fffbeb] text-xs font-extrabold shadow-xl whitespace-nowrap">
               {toastMsg}
             </div>
           )}
@@ -575,8 +675,17 @@ export const App: React.FC = () => {
 
       {/* Mission Dialog / Puzzle / Debrief Modal */}
       <MissionRunnerModal
-        mission={activeMission}
-        onClose={() => setActiveMission(null)}
+        mission={activeMission ?? pausedMission}
+        visible={Boolean(activeMission)}
+        studentKey={studentKey}
+        resumeToPuzzle={resumeToPuzzle}
+        projectorMode={projectorMode}
+        onToggleProjectorMode={() => {
+          soundFX.play('click');
+          setProjectorMode((p) => !p);
+        }}
+        onSolvingChange={handleSolvingChange}
+        onClose={closeMission}
         onFinishMission={handleFinishMission}
         onGoNextMission={handleGoNextMission}
       />

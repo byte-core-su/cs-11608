@@ -46,6 +46,7 @@ export interface MissionRecord {
   score: number;
   stars: number;
   completedAt: string;
+  wrongTags?: string[];
 }
 
 export interface ScoreSubmissionPayload {

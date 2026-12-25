@@ -59,12 +59,33 @@ export const App: React.FC = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(() => soundEngine.isBgmEnabled());
+  const [projectorMode, setProjectorMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('cb116_projector_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() =>
     getUnlockedAchievementIds(studentAchKey(getSavedProfile()))
   );
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
   const recordsRef = useRef<Record<string, MissionRecord>>(records);
   recordsRef.current = records;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('projector-mode', projectorMode);
+    try {
+      localStorage.setItem('cb116_projector_mode', projectorMode ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  }, [projectorMode]);
+
+  const handleToggleProjectorMode = () => {
+    soundEngine.playSfx('switch');
+    setProjectorMode((p) => !p);
+  };
 
   // Scroll cleanly to top whenever switching screens or missions
   useEffect(() => {
@@ -155,12 +176,19 @@ export const App: React.FC = () => {
     const existing = prev[stats.missionId];
     const bestScore = existing ? Math.max(existing.score, stats.score) : stats.score;
     const bestStars = existing ? Math.max(existing.stars, stats.stars) : stats.stars;
+    const nextWrongTags =
+      existing && existing.score > stats.score
+        ? existing.wrongTags
+        : stats.score >= 100 && stats.wrongTags.length === 0
+        ? []
+        : stats.wrongTags;
     const nextRecords: Record<string, MissionRecord> = {
       ...prev,
       [stats.missionId]: {
         score: bestScore,
         stars: bestStars,
         completedAt: new Date().toISOString(),
+        wrongTags: nextWrongTags,
       },
     };
     recordsRef.current = nextRecords;
@@ -266,6 +294,8 @@ export const App: React.FC = () => {
           onToggleMute={handleToggleMute}
           bgmEnabled={bgmEnabled}
           onToggleBgm={handleToggleBgm}
+          projectorMode={projectorMode}
+          onToggleProjectorMode={handleToggleProjectorMode}
         />
       ) : (
         <MissionHub
@@ -288,6 +318,8 @@ export const App: React.FC = () => {
           onToggleMute={handleToggleMute}
           bgmEnabled={bgmEnabled}
           onToggleBgm={handleToggleBgm}
+          projectorMode={projectorMode}
+          onToggleProjectorMode={handleToggleProjectorMode}
         />
       )}
 
@@ -320,6 +352,10 @@ export const App: React.FC = () => {
           missions={ALL_MISSIONS}
           records={records}
           unlockedAchievementIds={unlockedAchievements}
+          onJumpToMission={(m) => {
+            setReportOpen(false);
+            setActiveMission(m);
+          }}
         />
       )}
 

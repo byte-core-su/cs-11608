@@ -18,6 +18,7 @@ import {
   Flame,
   Check,
   CloudUpload,
+  ZoomIn,
 } from 'lucide-react';
 import {
   ChapterId,
@@ -28,6 +29,7 @@ import {
   TeacherConfig,
 } from '../types/game';
 import { PLAYER_AVATAR_OPTIONS, getPlayerAvatarOption } from '../data/avatars';
+import { loadCheckpoints } from '../utils/checkpoint';
 import { flushPendingQueue, getPendingQueue } from '../services/gasApi';
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
@@ -52,6 +54,8 @@ interface MissionHubProps {
   onToggleMute: () => void;
   bgmEnabled: boolean;
   onToggleBgm: () => void;
+  projectorMode: boolean;
+  onToggleProjectorMode: () => void;
 }
 
 const CHAPTER_TABS: { id: ChapterId | 'ALL'; code: string; label: string }[] = [
@@ -82,10 +86,13 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   onToggleMute,
   bgmEnabled,
   onToggleBgm,
+  projectorMode,
+  onToggleProjectorMode,
 }) => {
   const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(() => getPendingQueue().length);
+  const [checkpoints] = useState(() => loadCheckpoints(profile));
   const [flushing, setFlushing] = useState(false);
 
   useEffect(() => {
@@ -379,6 +386,21 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 
           <button
             type="button"
+            aria-pressed={projectorMode}
+            onClick={onToggleProjectorMode}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap ${
+              projectorMode
+                ? 'bg-blue-600 border-blue-700 text-white shadow-sm'
+                : 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-700'
+            }`}
+            title="切換教室投影大字模式（放大題目與積木文字）"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+            {projectorMode ? '大字：開' : '大字'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               soundEngine.playSfx('open');
               onOpenReport();
@@ -659,7 +681,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                             }`}
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
-                            {rec ? '再次挑戰' : '開始闖關'}
+                            {checkpoints[m.id] ? '接續進度' : rec ? '再次挑戰' : '開始闖關'}
                           </button>
                         ) : (
                           <span className="flex items-center gap-1 text-[11px] text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">
@@ -731,7 +753,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs shadow-sm cursor-pointer"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
-                                {rec ? '再次挑戰' : '挑戰支線'}
+                                {checkpoints[s.id] ? '接續進度' : rec ? '再次挑戰' : '挑戰支線'}
                               </button>
                             ) : (
                               <span className="flex items-center gap-1 text-[11px] text-amber-800/60 bg-amber-100/70 px-2.5 py-1 rounded-lg">

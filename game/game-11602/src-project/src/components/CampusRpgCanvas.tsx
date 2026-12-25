@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CAMPUS_MAPS, TileSpriteRef } from '../data/campusMaps';
 import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
-import { getMissionStatus } from '../utils/missionUnlock';
+import { getMissionStatus, getRecommendedNextMainId } from '../utils/missionUnlock';
 import { soundFX, StepMaterial } from '../utils/soundManager';
 import { Compass, Gamepad2, Map as MapIcon, Sparkles, X } from 'lucide-react';
 
@@ -13,6 +13,8 @@ interface CampusRpgCanvasProps {
   teacherConfig: TeacherConfig;
   isModalOpen: boolean;
   studentName: string;
+  /** 解到一半先離開的關卡 */
+  pausedMissionId: string | null;
   onChangeZone: (zone: CampusZoneId, spawnX: number, spawnY: number) => void;
   onTriggerMission: (mission: MissionMeta) => void;
   onLockedNotice: (msg: string) => void;
@@ -204,6 +206,31 @@ function findShortestPath(
   return path;
 }
 
+const ZONE_SHORT: Record<CampusZoneId, string> = {
+  admin_lab: '行政室',
+  library_counseling: '媒體館',
+  boardgame_arena: '桌遊館',
+  principal_tower: '核心塔',
+};
+
+/** 從這一區出發，找出通往目的區的門（可能要連續穿過好幾區） */
+function portalsToward(from: CampusZoneId, goal: CampusZoneId): PortalDef[] {
+  const queue: CampusZoneId[] = [goal];
+  const seen = new Set<CampusZoneId>([goal]);
+  while (queue.length > 0) {
+    const zone = queue.shift()!;
+    const doors = CAMPUS_MAPS[from].portals.filter((p) => p.targetZone === zone);
+    if (doors.length > 0) return doors;
+    (Object.keys(CAMPUS_MAPS) as CampusZoneId[]).forEach((z) => {
+      if (!seen.has(z) && CAMPUS_MAPS[z].portals.some((p) => p.targetZone === zone)) {
+        seen.add(z);
+        queue.push(z);
+      }
+    });
+  }
+  return [];
+}
+
 function getMiniTileColor(tile: TileSpriteRef): string {
   if (tile.sheet === 'urban') {
     if (tile.row <= 2 && tile.col <= 7) return '#65a34e'; // grass
@@ -248,6 +275,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   teacherConfig,
   isModalOpen,
   studentName,
+  pausedMissionId,
   onChangeZone,
   onTriggerMission,
   onLockedNotice,
@@ -302,6 +330,12 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
   const keysRef = useRef<Set<string>>(new Set());
   const dpadDirRef = useRef<Direction | null>(null);
+  /** 按住地圖時，角色一直朝游標或手指走 */
+  const holdRef = useRef<{ x: number; y: number; since: number } | null>(null);
+  const heldRef = useRef(false);
+  /** 自動帶路的目的地；跨區時換圖後繼續走 */
+  const [guideId, setGuideId] = useState<string | null>(null);
+  const guideTo = MISSIONS.find((m) => m.id === guideId) ?? null;
   const hoverTileRef = useRef<{ x: number; y: number } | null>(null);
   const tintedSpriteCacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map());
   const particlesRef = useRef<AmbientParticle[]>(createZoneParticles(zoneId));
@@ -387,6 +421,53 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     setNearbyPortal(null);
   }, [zoneId, playerTeleportTarget, mapCfg, blockedSet]);
 
+  // 目前該做的委託：解到一半的優先，其次是下一個還沒完成的主線
+  const quest = useMemo(() => {
+    const id = pausedMissionId ?? getRecommendedNextMainId(records, teacherConfig);
+    return MISSIONS.find((m) => m.id === id) ?? null;
+  }, [pausedMissionId, records, teacherConfig]);
+
+  const stopGuide = () => setGuideId(null);
+
+  // 自動帶路：同一區直接走到 NPC 面前，不同區先走到通往那一區的門
+  useEffect(() => {
+    if (!guideTo || isModalOpen) return;
+    const id = window.setTimeout(() => {
+      if (guideTo.zone === zoneId) {
+        walkToTile(guideTo.mapX, guideTo.mapY);
+        setGuideId(null);
+        return;
+      }
+      const p = playerRef.current;
+      const portals = portalsToward(zoneId, guideTo.zone);
+      for (const portal of portals) {
+        const path = findShortestPath(p.x, p.y, portal.x, portal.y, blockedSet, mapCfg.width, mapCfg.height);
+        if (path.length > 0) {
+          p.path = path;
+          p.pendingMission = null;
+          return;
+        }
+      }
+      setGuideId(null);
+      onLockedNotice('這裡走不過去，請用上方的校園縮圖換區');
+    }, 120);
+    return () => window.clearTimeout(id);
+    // walkToTile 每次重畫都會更新，不列入相依
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideTo, zoneId, isModalOpen, blockedSet, mapCfg]);
+
+  useEffect(() => {
+    const release = () => (holdRef.current = null);
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (isModalOpen) {
@@ -402,6 +483,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         keysRef.current.add(k);
         playerRef.current.path = [];
         playerRef.current.pendingMission = null;
+        stopGuide();
+      } else if (k === 'g' && quest && !e.repeat) {
+        soundFX.play('click');
+        setGuideId(quest.id);
       } else if (k === ' ' || k === 'enter' || k === 'e') {
         if (nearbyMission) {
           e.preventDefault();
@@ -427,7 +512,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [isModalOpen, nearbyMission, records, teacherConfig, onTriggerMission, onLockedNotice]);
+  }, [isModalOpen, nearbyMission, quest, records, teacherConfig, onTriggerMission, onLockedNotice]);
 
   const canOccupy = (nx: number, ny: number): boolean => {
     const margin = 0.2;
@@ -556,6 +641,24 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         if (keys.has('s') || keys.has('arrowdown') || dpad === 'down') vy += 1;
         if (keys.has('a') || keys.has('arrowleft') || dpad === 'left') vx -= 1;
         if (keys.has('d') || keys.has('arrowright') || dpad === 'right') vx += 1;
+
+        const hold = holdRef.current;
+        const mapCanvas = canvasRef.current;
+        if (hold && mapCanvas && performance.now() - hold.since > 220 && vx === 0 && vy === 0) {
+          const rect = mapCanvas.getBoundingClientRect();
+          const dx = ((hold.x - rect.left) / rect.width) * mapCfg.width - 0.5 - p.x;
+          const dy = ((hold.y - rect.top) / rect.height) * mapCfg.height - 0.5 - p.y;
+          if (!heldRef.current) {
+            heldRef.current = true;
+            p.path = [];
+            p.pendingMission = null;
+            stopGuide();
+          }
+          if (Math.hypot(dx, dy) > 0.35) {
+            vx = dx;
+            vy = dy;
+          }
+        }
 
         const speed = 5.5;
 
@@ -1205,6 +1308,23 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         }
       }
 
+      // 鏡頭：大螢幕顯示整張地圖；手機把地圖放大並跟著玩家移動
+      const box = canvas?.parentElement;
+      if (canvas && box) {
+        const fit = Math.min(box.clientWidth / CANVAS_W, box.clientHeight / CANVAS_H);
+        const scale = fit * TILE_PX >= 24 ? fit : 42 / TILE_PX;
+        const w = CANVAS_W * scale;
+        const h = CANVAS_H * scale;
+        const follow = (view: number, size: number, tile: number) =>
+          size <= view
+            ? (view - size) / 2
+            : Math.min(0, Math.max(view - size, view / 2 - (tile + 0.5) * TILE_PX * scale));
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        canvas.style.left = `${follow(box.clientWidth, w, playerRef.current.x)}px`;
+        canvas.style.top = `${follow(box.clientHeight, h, playerRef.current.y)}px`;
+      }
+
       // Render Always-Visible Top-Right Mini-Map Canvas (Outside Playable Map!)
       const mini = miniCanvasRef.current;
       if (mini) {
@@ -1336,6 +1456,12 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isModalOpen) return;
+    // 剛剛是按住走路，放開時不要再當成點選
+    if (heldRef.current) {
+      heldRef.current = false;
+      return;
+    }
+    stopGuide();
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1391,7 +1517,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       {/* Dedicated Top Bar OUTSIDE Playable Map: Left = Zone Title, Right = Always-Visible Campus Mini-Map! */}
       <div className="w-full max-w-[1152px] flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl bg-[#563219] border-2 border-[#c89256] shadow-md shrink-0">
         {/* Left: Zone Title & Controls Hint */}
-        <div className="flex flex-col justify-center min-w-0">
+        <div className="hidden sm:flex flex-col justify-center min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="p-1 rounded-md bg-[#d97706] border border-[#fef3c7] text-white shrink-0">
               <Compass className="w-3.5 h-3.5" />
@@ -1407,7 +1533,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             </span>
           </div>
           <p className="text-[11px] text-[#f5dec0] truncate mt-0.5 hidden sm:block">
-            {zoneInfo.description}（支援 <span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或直接點擊地板移動）
+            {zoneInfo.description}（支援 <span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或點地板、按住地圖移動）
           </p>
         </div>
 
@@ -1489,16 +1615,60 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           width={CANVAS_W}
           height={CANVAS_H}
           onClick={handleCanvasClick}
+          onPointerDown={(e) => {
+            heldRef.current = false;
+            if (!isModalOpen && e.button === 0) {
+              holdRef.current = { x: e.clientX, y: e.clientY, since: performance.now() };
+            }
+          }}
+          onPointerMove={(e) => {
+            if (holdRef.current) {
+              holdRef.current.x = e.clientX;
+              holdRef.current.y = e.clientY;
+            }
+          }}
+          onContextMenu={(e) => e.preventDefault()}
           onMouseMove={handleCanvasMouseMove}
           onMouseLeave={() => {
             hoverTileRef.current = null;
           }}
-          className="w-full h-full object-contain pixelated cursor-pointer"
+          className="absolute max-w-none pixelated cursor-pointer touch-none"
         />
 
         {!sheetsLoaded && (
           <div className="absolute inset-0 bg-[#fdf6e7]/95 flex items-center justify-center text-[#5c381e] font-extrabold">
             載入 2D 校園像素地圖圖集中...
+          </div>
+        )}
+
+        {/* 任務追蹤：隨時看得到下一步，按一下就自動帶路 */}
+        {quest && !isModalOpen && (
+          <div className="absolute top-2 left-2 z-20 max-w-[78%] sm:max-w-sm flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-[#3c210f]/90 border-2 border-[#d9a066] text-[#fffbeb]">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-[#fde68a]">
+                {pausedMissionId ? '解到一半' : '下一件委託'}
+                {quest.zone !== zoneId && `・${ZONE_SHORT[quest.zone]}`}
+              </div>
+              <div className="text-sm font-black truncate">
+                {quest.id} {quest.title}
+              </div>
+            </div>
+            <button
+              type="button"
+              title="自動走過去（G）"
+              onClick={() => {
+                soundFX.play('click');
+                if (guideId) {
+                  playerRef.current.path = [];
+                  stopGuide();
+                } else {
+                  setGuideId(quest.id);
+                }
+              }}
+              className="puzzle-tool shrink-0"
+            >
+              {guideId ? '停下' : '帶我去'}
+            </button>
           </div>
         )}
 

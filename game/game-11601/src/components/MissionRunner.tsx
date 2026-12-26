@@ -28,9 +28,12 @@ import { CourtroomPanel } from './CourtroomPanel';
 import { ScratchLabPanel } from './ScratchLabPanel';
 import { DraftPad } from './DraftPad';
 import {
+  AcademyMedalPayload,
   AnimeCutInOverlay,
   CutInPayload,
   EpisodeTitleCard,
+  evaluateAcademyMedalCeremony,
+  MedalCeremonyOverlay,
 } from './CinematicOverlay';
 import { submitMissionScore, SubmitScoreResult } from '../services/gasApi';
 import {
@@ -83,6 +86,7 @@ interface MissionRunnerProps {
   mission: MissionDefinition;
   nextMission?: MissionDefinition | null;
   profile: StudentProfile;
+  completedMissionIds?: string[];
   onExitToHub: () => void;
   onGoNextMission?: (mission: MissionDefinition) => void;
   onMissionFinished: (stats: MissionCompletionStats) => void;
@@ -104,6 +108,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   mission,
   nextMission,
   profile,
+  completedMissionIds = [],
   onExitToHub,
   onGoNextMission,
   onMissionFinished,
@@ -142,6 +147,8 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const [uploading, setUploading] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [cutIn, setCutIn] = useState<CutInPayload | null>(null);
+  const [slowMoFlash, setSlowMoFlash] = useState(false);
+  const [medalCeremony, setMedalCeremony] = useState<AcademyMedalPayload | null>(null);
 
   const timerRef = useRef<number | null>(null);
   const lastRepeatRef = useRef(0);
@@ -239,11 +246,12 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
     setTypedChars(0);
     let count = 0;
+    const cadence = soundEngine.getVoiceCadence(currentDialog.speakerId);
     const id = window.setInterval(() => {
       count += 1;
       setTypedChars(count);
-      if (count % 3 === 1 && count < fullLen) {
-        soundEngine.playVoiceBlip(currentDialog.speakerId);
+      if (count % cadence === 1 && count <= fullLen) {
+        soundEngine.playVoiceBlip(currentDialog.speakerId, currentDialog.text[count - 1]);
       }
       if (count >= fullLen) {
         window.clearInterval(id);
@@ -295,19 +303,39 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     const rawScore = 100 - mistakeCount * 6 - hintsUsed * 3;
     const computedScore = Math.max(60, Math.min(100, rawScore));
     const computedStars = computedScore >= 90 ? 3 : computedScore >= 75 ? 2 : 1;
+    const earnedMedal = evaluateAcademyMedalCeremony(mission.id, completedMissionIds);
 
     setFinalScore(computedScore);
     setFinalStars(computedStars);
+    setSlowMoFlash(true);
+    window.setTimeout(() => setSlowMoFlash(false), 600);
     setPhase('DEBRIEF');
     soundEngine.playSfx('victory', 0.65);
 
+    for (let s = 0; s < computedStars; s++) {
+      window.setTimeout(() => soundEngine.playStarChime(s), 160 + s * 160);
+    }
+
+    if (earnedMedal) {
+      window.setTimeout(() => {
+        soundEngine.playMedalCeremony();
+        setMedalCeremony(earnedMedal);
+      }, 420);
+    }
+
     try {
       confetti({
-        particleCount: isBoss ? 150 : 95,
-        spread: isBoss ? 100 : 72,
+        particleCount: isBoss || earnedMedal ? 150 : 95,
+        spread: isBoss || earnedMedal ? 105 : 72,
         origin: { y: 0.58 },
         colors: ['#2563eb', '#fbbf24', '#38bdf8', '#f43f5e', '#10b981'],
       });
+      if (earnedMedal) {
+        window.setTimeout(() => {
+          confetti({ particleCount: 65, angle: 60, spread: 55, origin: { x: 0.08, y: 0.62 } });
+          confetti({ particleCount: 65, angle: 120, spread: 55, origin: { x: 0.92, y: 0.62 } });
+        }, 420);
+      }
     } catch {
       // ignore
     }
@@ -983,7 +1011,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
       {/* PHASE 3: DEBRIEF */}
       {phase === 'DEBRIEF' && (
-        <div className="cyber-panel p-6 md:p-8 space-y-6">
+        <div className="cyber-panel p-6 md:p-8 space-y-6 victory-settle-in">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div className="flex items-center gap-4">
               <CharacterPortrait
@@ -991,6 +1019,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 expression="happy"
                 name="林嵐 總指揮"
                 size="md"
+                variant="standee"
               />
               <div>
                 <div className="text-xs font-black tracking-widest text-blue-600">
@@ -1008,12 +1037,17 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
               <div className="flex justify-center gap-1 text-amber-400 mb-1">
                 {Array.from({ length: 3 }, (_, i) => (
-                  <Star
+                  <span
                     key={i}
-                    className={`w-7 h-7 ${
-                      i < finalStars ? 'fill-amber-400 text-amber-500' : 'text-slate-200'
-                    }`}
-                  />
+                    className={i < finalStars ? 'star-pop-in' : undefined}
+                    style={i < finalStars ? { animationDelay: `${140 + i * 160}ms` } : undefined}
+                  >
+                    <Star
+                      className={`w-7 h-7 ${
+                        i < finalStars ? 'fill-amber-400 text-amber-500' : 'text-slate-200'
+                      }`}
+                    />
+                  </span>
                 ))}
               </div>
               <div className="text-3xl font-black text-slate-800">{finalScore} 分</div>
@@ -1149,6 +1183,23 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {/* Slow-Motion Golden-Blue Victory Impact Flash */}
+      {slowMoFlash && (
+        <div className="fixed inset-0 z-[80] pointer-events-none bg-gradient-to-tr from-sky-200/80 via-white/90 to-amber-200/85 victory-slowmo-flash" />
+      )}
+
+      {/* Chapter Clear / M20 Final Boss Ceremonial SVG Medal Reveal */}
+      {medalCeremony && (
+        <MedalCeremonyOverlay
+          medal={medalCeremony}
+          score={finalScore}
+          stars={finalStars}
+          onDismiss={() => {
+            soundEngine.playSfx('click');
+            setMedalCeremony(null);
+          }}
+        />
       )}
     </div>
   );

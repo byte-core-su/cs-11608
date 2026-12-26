@@ -310,6 +310,71 @@ class SoundManager {
     });
   }
 
+  /** 過關星星逐顆彈出清脆音階 */
+  public playStarChime(starIndex: number): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const scale = [659.25, 783.99, 1046.5];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, starIndex))];
+    const now = ctx.currentTime;
+    this.playSynthTone(ctx, freq, now, 0.24, 'triangle', 0.12);
+    this.playSynthTone(ctx, freq * 1.5, now + 0.03, 0.22, 'sine', 0.06);
+  }
+
+  /** 章節全制霸／M20 期末 Boss 獎牌展開慶賀號角 */
+  public playMedalCeremony(): void {
+    if (this.muted || typeof window === 'undefined') return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const fanfare = [
+      { f: 392.0, t: 0, d: 0.16, g: 0.11 },
+      { f: 523.25, t: 0.11, d: 0.16, g: 0.12 },
+      { f: 659.25, t: 0.22, d: 0.18, g: 0.13 },
+      { f: 783.99, t: 0.34, d: 0.24, g: 0.14 },
+      { f: 1046.5, t: 0.48, d: 0.55, g: 0.16 },
+    ];
+    fanfare.forEach((n) => {
+      this.playSynthTone(ctx, n.f, now + n.t, n.d, 'triangle', n.g);
+      this.playSynthTone(ctx, n.f * 0.5, now + n.t, n.d * 1.05, 'sine', n.g * 0.55);
+    });
+  }
+
+  /** 角色專屬 RPG 對話打字語音 Blip（依角色個性微調音高與音色，標點自動停頓） */
+  public playVoiceBlip(avatarSeed: string, ch?: string): void {
+    if (this.muted || typeof window === 'undefined') return;
+    if (ch && /[\s，。！？：、；「」『』（）()—….!?]/.test(ch)) return;
+    const ctx = this.ensureContext();
+    if (!ctx || ctx.state !== 'running') return;
+
+    const voiceMap: Record<string, { freq: number; wave: OscillatorType; dur: number }> = {
+      'director-chen-11502': { freq: 270, wave: 'triangle', dur: 0.048 },
+      'principal-lin-11502': { freq: 255, wave: 'triangle', dur: 0.052 },
+      'teacher-zhijie-11502': { freq: 295, wave: 'triangle', dur: 0.046 },
+      'lawyer-haoran-11502': { freq: 280, wave: 'triangle', dur: 0.048 },
+      'chief-eng-11502': { freq: 260, wave: 'triangle', dur: 0.046 },
+      'ah-xian-11502': { freq: 410, wave: 'triangle', dur: 0.04 },
+      'watson-11502': { freq: 390, wave: 'triangle', dur: 0.042 },
+      'kevin-algo-11502': { freq: 350, wave: 'sine', dur: 0.042 },
+      'ai-maker-allen-11502': { freq: 370, wave: 'sawtooth', dur: 0.036 },
+      'euclid-side-11502': { freq: 330, wave: 'triangle', dur: 0.046 },
+      'xing-er-11502': { freq: 590, wave: 'sine', dur: 0.038 },
+      'xiaomi-11502': { freq: 560, wave: 'sine', dur: 0.04 },
+      'art-officer-yun-11502': { freq: 545, wave: 'sine', dur: 0.038 },
+      'app-inventor-kui-11502': { freq: 610, wave: 'sine', dur: 0.036 },
+      'master-lina-11502': { freq: 470, wave: 'triangle', dur: 0.046 },
+      'librarian-lin-11502': { freq: 440, wave: 'sine', dur: 0.045 },
+      'counselor-wen-11502': { freq: 485, wave: 'sine', dur: 0.046 },
+      'nurse-chang-11502': { freq: 520, wave: 'sine', dur: 0.042 },
+      'civic-teacher-11502': { freq: 455, wave: 'triangle', dur: 0.044 },
+    };
+    const prof = voiceMap[avatarSeed] || { freq: 430, wave: 'triangle' as OscillatorType, dur: 0.04 };
+    const now = ctx.currentTime;
+    const jitter = (Math.random() - 0.5) * 32;
+    this.playSynthTone(ctx, prof.freq + jitter, now, prof.dur, prof.wave, prof.wave === 'sawtooth' ? 0.024 : 0.038);
+  }
+
   public play(key: SoundKey, volume = 0.45): void {
     if (this.muted || typeof window === 'undefined') return;
 

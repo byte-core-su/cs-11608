@@ -543,10 +543,10 @@ export const App: React.FC = () => {
                 ? 'bg-[#581c87] text-[#fef3c7] border-[#e9d5ff]'
                 : 'bg-[#7c2d12] hover:bg-[#9a3412] text-[#fef3c7] border-[#fcd34d]/80'
             }`}
-            title="開啟偵探勳章與階級陳列室 (快捷鍵 A)"
+            title="開啟偵探勳章與校園人物誌 (快捷鍵 A)"
           >
             <Trophy className="w-3.5 h-3.5 text-[#fcd34d]" />
-            <span className="hidden sm:inline">勳章</span>
+            <span className="hidden sm:inline">勳章圖鑑</span>
             <span className="hidden sm:inline text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
           </button>
 
@@ -679,6 +679,7 @@ export const App: React.FC = () => {
         mission={activeMission ?? pausedMission}
         visible={Boolean(activeMission)}
         studentKey={studentKey}
+        completedMissionIds={Object.keys(records)}
         resumeToPuzzle={resumeToPuzzle}
         projectorMode={projectorMode}
         onToggleProjectorMode={() => {

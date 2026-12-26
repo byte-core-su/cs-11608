@@ -78,21 +78,81 @@ const BGM_PATTERNS: Record<Exclude<BgmTheme, 'none'>, BgmPattern> = {
   },
 };
 
-const VOICE_PROFILE: Partial<Record<CharacterId, { freq: number; wave: OscillatorType }>> = {
-  commander_lin: { freq: 580, wave: 'triangle' },
-  admin_chen: { freq: 340, wave: 'triangle' },
-  coach_wu: { freq: 300, wave: 'triangle' },
-  judge_ai: { freq: 760, wave: 'sine' },
-  hacker_zero: { freq: 210, wave: 'sawtooth' },
-  liru: { freq: 640, wave: 'sine' },
-  xiaohua: { freq: 660, wave: 'sine' },
-  xiaomei: { freq: 620, wave: 'sine' },
-  lingling: { freq: 680, wave: 'sine' },
-  student_boy: { freq: 430, wave: 'triangle' },
-  dazhi: { freq: 410, wave: 'triangle' },
-  aqiang: { freq: 390, wave: 'triangle' },
-  xiaobo: { freq: 470, wave: 'triangle' },
-  toby: { freq: 360, wave: 'triangle' },
+interface CharacterVoiceProfile {
+  freq: number;
+  wave: OscillatorType;
+  dur: number;
+  cadence: number;
+  pitchBend: number;
+  harmonicRatio?: number;
+  filterHz?: number;
+  gain: number;
+  glitch?: boolean;
+}
+
+const VOICE_PROFILE: Partial<Record<CharacterId, CharacterVoiceProfile>> = {
+  // 林嵐總指揮：沉穩低沉、自信果斷的雙諧波指揮官語調
+  commander_lin: {
+    freq: 275,
+    wave: 'triangle',
+    dur: 0.056,
+    cadence: 3,
+    pitchBend: -14,
+    harmonicRatio: 1.5,
+    filterHz: 1550,
+    gain: 0.052,
+  },
+  // 陳老師／吳老師：厚實可靠男中音
+  admin_chen: {
+    freq: 245,
+    wave: 'triangle',
+    dur: 0.054,
+    cadence: 3,
+    pitchBend: -10,
+    filterHz: 1350,
+    gain: 0.05,
+  },
+  coach_wu: {
+    freq: 230,
+    wave: 'triangle',
+    dur: 0.052,
+    cadence: 2,
+    pitchBend: 18,
+    filterHz: 1450,
+    gain: 0.052,
+  },
+  // 智核 Judge-Core：莊嚴清脆的法庭 AI 鐘鳴合成雙音
+  judge_ai: {
+    freq: 690,
+    wave: 'sine',
+    dur: 0.062,
+    cadence: 4,
+    pitchBend: 0,
+    harmonicRatio: 1.498,
+    gain: 0.044,
+  },
+  // 幽靈駭客 Zero：冷冽電子干擾鋸齒波＋位元跳頻
+  hacker_zero: {
+    freq: 175,
+    wave: 'sawtooth',
+    dur: 0.05,
+    cadence: 2,
+    pitchBend: -32,
+    filterHz: 1150,
+    gain: 0.036,
+    glitch: true,
+  },
+  // 女學生角色群：清亮柔和、富活力的輕快語速
+  liru: { freq: 585, wave: 'sine', dur: 0.042, cadence: 3, pitchBend: 16, gain: 0.046 },
+  xiaohua: { freq: 625, wave: 'sine', dur: 0.04, cadence: 3, pitchBend: 22, gain: 0.045 },
+  xiaomei: { freq: 560, wave: 'sine', dur: 0.044, cadence: 2, pitchBend: 12, gain: 0.045 },
+  lingling: { freq: 655, wave: 'sine', dur: 0.038, cadence: 2, pitchBend: 28, gain: 0.044 },
+  // 男學生／職場角色群：明快少年音與性格節奏差異
+  student_boy: { freq: 415, wave: 'triangle', dur: 0.042, cadence: 2, pitchBend: 14, gain: 0.046 },
+  dazhi: { freq: 385, wave: 'triangle', dur: 0.044, cadence: 2, pitchBend: 18, gain: 0.046 },
+  aqiang: { freq: 350, wave: 'triangle', dur: 0.046, cadence: 2, pitchBend: -12, gain: 0.048 },
+  xiaobo: { freq: 445, wave: 'triangle', dur: 0.038, cadence: 2, pitchBend: 24, gain: 0.046 },
+  toby: { freq: 325, wave: 'triangle', dur: 0.048, cadence: 3, pitchBend: -8, filterHz: 1650, gain: 0.046 },
 };
 
 class SoundEngine {
@@ -320,25 +380,138 @@ class SoundEngine {
   }
 
   /**
-   * Visual-Novel Character Voice Blip for typewriter text
+   * 取得各角色專屬對話語音步距（說話節奏差異化）
    */
-  public playVoiceBlip(characterId: CharacterId): void {
+  public getVoiceCadence(characterId: CharacterId): number {
+    return VOICE_PROFILE[characterId]?.cadence ?? 3;
+  }
+
+  /**
+   * Visual-Novel Character Voice Blip for typewriter text
+   * 依角色個性微調波形、音高、諧波、電子干擾與標點語氣停頓
+   */
+  public playVoiceBlip(characterId: CharacterId, ch?: string): void {
     if (this.muted) return;
+    if (ch && /[\s，。、；：「」『』（）()—….,]/.test(ch)) return;
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return;
-    const prof = VOICE_PROFILE[characterId] || { freq: 500, wave: 'triangle' as OscillatorType };
+
+    const prof: CharacterVoiceProfile = VOICE_PROFILE[characterId] || {
+      freq: 460,
+      wave: 'triangle',
+      dur: 0.044,
+      cadence: 3,
+      pitchBend: 8,
+      gain: 0.044,
+    };
+
     const now = ctx.currentTime;
-    const jitter = (Math.random() - 0.5) * 40;
+    const isExclaim = ch === '！' || ch === '!' || ch === '？' || ch === '?';
+    const jitter = prof.glitch
+      ? ([0, -28, 35, -18, 52][Math.floor(Math.random() * 5)])
+      : (Math.random() - 0.5) * 32;
+    const baseFreq = Math.max(95, (prof.freq + jitter) * (isExclaim ? 1.12 : 1));
+    const endFreq = Math.max(85, baseFreq + prof.pitchBend);
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = prof.wave;
-    osc.frequency.setValueAtTime(prof.freq + jitter, now);
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    osc.frequency.setValueAtTime(baseFreq, now);
+    if (prof.glitch) {
+      osc.frequency.setValueAtTime(baseFreq * 1.24, now + prof.dur * 0.45);
+      osc.frequency.setValueAtTime(endFreq, now + prof.dur * 0.72);
+    } else {
+      osc.frequency.linearRampToValueAtTime(endFreq, now + prof.dur);
+    }
+
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(prof.gain, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + prof.dur);
+
+    if (prof.filterHz) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(prof.filterHz, now);
+      osc.connect(filter);
+      filter.connect(gain);
+    } else {
+      osc.connect(gain);
+    }
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + prof.dur + 0.01);
+
+    if (prof.harmonicRatio) {
+      const hOsc = ctx.createOscillator();
+      const hGain = ctx.createGain();
+      hOsc.type = 'sine';
+      hOsc.frequency.setValueAtTime(baseFreq * prof.harmonicRatio, now);
+      hGain.gain.setValueAtTime(prof.gain * 0.42, now);
+      hGain.gain.exponentialRampToValueAtTime(0.0008, now + prof.dur * 1.15);
+      hOsc.connect(hGain);
+      hGain.connect(ctx.destination);
+      hOsc.start(now);
+      hOsc.stop(now + prof.dur * 1.2);
+    }
+  }
+
+  /**
+   * 過關星星逐顆彈出清脆音階
+   */
+  public playStarChime(starIndex: number): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const scale = [659.25, 783.99, 1046.5];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, starIndex))];
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.13, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.045);
+    osc.stop(now + 0.27);
+  }
+
+  /**
+   * 章節全制霸／M20 期末 Boss 專屬特勤勳章展開慶賀號角
+   */
+  public playMedalCeremony(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [
+      { f: 392.0, t: 0, d: 0.16, g: 0.12 },
+      { f: 523.25, t: 0.11, d: 0.16, g: 0.13 },
+      { f: 659.25, t: 0.22, d: 0.18, g: 0.14 },
+      { f: 783.99, t: 0.34, d: 0.24, g: 0.15 },
+      { f: 1046.5, t: 0.48, d: 0.56, g: 0.16 },
+    ];
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      sub.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      sub.frequency.setValueAtTime(n.f * 0.5, now + n.t);
+      gain.gain.setValueAtTime(0.001, now + n.t);
+      gain.gain.linearRampToValueAtTime(n.g, now + n.t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+      osc.connect(gain);
+      sub.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.t);
+      sub.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.03);
+      sub.stop(now + n.t + n.d + 0.03);
+    });
   }
 
   /**

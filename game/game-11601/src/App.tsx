@@ -285,6 +285,7 @@ export const App: React.FC = () => {
           mission={activeMission}
           nextMission={getNextAvailableMission(activeMission)}
           profile={profile}
+          completedMissionIds={Object.keys(records)}
           onExitToHub={() => setActiveMission(null)}
           onGoNextMission={(m) => setActiveMission(m)}
           onMissionFinished={handleMissionFinished}

@@ -14,7 +14,13 @@ import {
   TEXT_SPEED_LABEL,
   TEXT_SPEED_MS,
 } from '../utils/dialoguePrefs';
-import { BossEncounterSplash, InkStampOverlay } from './GameFeelFX';
+import {
+  BossEncounterSplash,
+  ChapterMedalCeremony,
+  ChapterMedalPayload,
+  evaluateChapterMedalCeremony,
+  InkStampOverlay,
+} from './GameFeelFX';
 import type { PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
 import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Lightbulb, Loader2, MessageSquare, PenLine, Sparkles, X, Zap, ZoomIn } from 'lucide-react';
 
@@ -33,6 +39,7 @@ interface MissionRunnerModalProps {
   /** false 時只是先收起來，解題進度全部保留 */
   visible: boolean;
   studentKey?: string;
+  completedMissionIds?: string[];
   resumeToPuzzle?: boolean;
   projectorMode?: boolean;
   onToggleProjectorMode?: () => void;
@@ -53,6 +60,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   mission,
   visible,
   studentKey,
+  completedMissionIds = [],
   resumeToPuzzle = false,
   projectorMode = false,
   onToggleProjectorMode,
@@ -63,6 +71,8 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
 }) => {
   const [phase, setPhase] = useState<'DIALOGUE' | 'PUZZLE' | 'DEBRIEF'>('DIALOGUE');
   const [showBossIntro, setShowBossIntro] = useState(false);
+  const [slowMoFlash, setSlowMoFlash] = useState(false);
+  const [medalCeremony, setMedalCeremony] = useState<ChapterMedalPayload | null>(null);
   const [dlgIdx, setDlgIdx] = useState(0);
   const [typedLen, setTypedLen] = useState(0);
   const [finalResult, setFinalResult] = useState<{
@@ -152,6 +162,8 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     setLogOpen(false);
     setDraftOpen(false);
     setShowBossIntro(false);
+    setSlowMoFlash(false);
+    setMedalCeremony(null);
     setDlgIdx(0);
     setTypedLen(0);
     setFinalResult(null);
@@ -178,14 +190,16 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
       return;
     }
     setTypedLen(0);
+    let idxCount = 0;
     const interval = window.setInterval(() => {
-      setTypedLen((prev) => {
-        if (prev >= currentLine.text.length) {
-          window.clearInterval(interval);
-          return prev;
-        }
-        return prev + 1;
-      });
+      idxCount += 1;
+      setTypedLen(idxCount);
+      if (idxCount % 3 === 1 && idxCount <= currentLine.text.length) {
+        soundFX.playVoiceBlip(currentLine.avatarSeed, currentLine.text[idxCount - 1]);
+      }
+      if (idxCount >= currentLine.text.length) {
+        window.clearInterval(interval);
+      }
     }, charMs);
     return () => window.clearInterval(interval);
   }, [phase, dlgIdx, currentLine, prefs.speed]);
@@ -278,14 +292,36 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   const handlePuzzleComplete = async (payload: PuzzleCompletionPayload) => {
     const durationSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
     const stars: 1 | 2 | 3 = payload.score >= 90 ? 3 : payload.score >= 75 ? 2 : 1;
+    const earnedMedal = evaluateChapterMedalCeremony(mission.id, completedMissionIds);
 
     soundFX.play('confirm');
+    setSlowMoFlash(true);
+    window.setTimeout(() => setSlowMoFlash(false), 620);
+
+    // Staggered ascending star reveal chimes
+    for (let s = 0; s < stars; s++) {
+      window.setTimeout(() => soundFX.playStarChime(s), 160 + s * 160);
+    }
+
+    if (earnedMedal) {
+      window.setTimeout(() => {
+        soundFX.playMedalCeremony();
+        setMedalCeremony(earnedMedal);
+      }, 420);
+    }
+
     try {
       confetti({
-        particleCount: 70,
-        spread: 65,
+        particleCount: earnedMedal ? 120 : 75,
+        spread: earnedMedal ? 95 : 65,
         origin: { y: 0.6 },
       });
+      if (earnedMedal) {
+        window.setTimeout(() => {
+          confetti({ particleCount: 65, angle: 60, spread: 55, origin: { x: 0.08, y: 0.62 } });
+          confetti({ particleCount: 65, angle: 120, spread: 55, origin: { x: 0.92, y: 0.62 } });
+        }, 420);
+      }
     } catch {
       // ignore
     }
@@ -592,23 +628,30 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
           )}
 
           {phase === 'DEBRIEF' && finalResult && (
-            <div className="space-y-4">
+            <div className="space-y-4 victory-settle-in">
               {/* Warm Parchment & Wax Seal Score Banner */}
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-[#fef9ee] to-[#f4e3c1] border-3 border-[#16a34a] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-[#fef9ee] to-[#f4e3c1] border-3 border-[#277c52] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-[#dcfce7] border-2 border-[#16a34a] flex items-center justify-center text-[#15803d]">
+                  <div className="w-16 h-16 rounded-2xl bg-[#dcfce7] border-2 border-[#277c52] flex items-center justify-center text-[#1b5d3c]">
                     <Award className="w-9 h-9" />
                   </div>
                   <div>
-                    <div className="text-xs font-extrabold text-[#15803d]">🎉 委託破案結算</div>
-                    <div className="text-2xl sm:text-3xl font-black text-[#2c1810] flex items-center gap-3">
+                    <div className="text-xs font-extrabold text-[#1b5d3c]">🎉 委託破案結算</div>
+                    <div className="text-2xl sm:text-3xl font-black text-[#241309] flex items-center gap-3">
                       <span>{finalResult.score} 分</span>
-                      <span className="text-[#d97706] text-xl tracking-widest">
-                        {'★'.repeat(finalResult.stars)}
-                        {'☆'.repeat(3 - finalResult.stars)}
+                      <span className="text-[#d97706] text-2xl tracking-widest inline-flex items-center gap-0.5">
+                        {Array.from({ length: 3 }, (_, idx) => (
+                          <span
+                            key={idx}
+                            className={idx < finalResult.stars ? 'star-pop-in text-[#d97706]' : 'text-[#cbb28c]'}
+                            style={idx < finalResult.stars ? { animationDelay: `${140 + idx * 160}ms` } : undefined}
+                          >
+                            {idx < finalResult.stars ? '★' : '☆'}
+                          </span>
+                        ))}
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-[#6e4b2b] mt-0.5">
+                    <div className="text-xs font-bold text-[#593a1f] mt-0.5">
                       調查耗時：{finalResult.durationSec} 秒
                     </div>
                   </div>
@@ -712,6 +755,24 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
             </ul>
           </div>
         </div>
+      )}
+
+      {/* Slow-Motion Golden Victory Flash */}
+      {slowMoFlash && (
+        <div className="fixed inset-0 z-[80] pointer-events-none bg-gradient-to-tr from-[#fef08a]/85 via-[#fffbeb]/90 to-[#fde68a]/80 victory-slowmo-flash" />
+      )}
+
+      {/* Chapter Clear / M20 Final Boss Ceremonial SVG Medal Reveal */}
+      {medalCeremony && finalResult && (
+        <ChapterMedalCeremony
+          medal={medalCeremony}
+          score={finalResult.score}
+          stars={finalResult.stars}
+          onDismiss={() => {
+            soundFX.play('click');
+            setMedalCeremony(null);
+          }}
+        />
       )}
 
       {/* M20 Final Boss Split-Screen Encounter Splash */}

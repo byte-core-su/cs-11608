@@ -23,6 +23,7 @@ interface CampusRpgCanvasProps {
 const TILE_PX = 48; // 16px * 3x crisp pixel scale
 const CANVAS_W = 24 * TILE_PX; // 1152
 const CANVAS_H = 15 * TILE_PX; // 720
+const CANVAS_SCALE = 2; // 2x HiDPI backing store: crisp pixel-art tiles + razor-sharp Chinese labels
 const MINI_SCALE = 5; // 24*5 = 120px, 15*5 = 75px
 
 const DIR_TO_COL: Record<Direction, number> = {
@@ -853,11 +854,12 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         setNearbyPortal((prev) => (prev?.label === nearP?.label ? prev : nearP));
       }
 
-      // 1. Render Main 2D Campus Canvas
+      // 1. Render Main 2D Campus Canvas (2x HiDPI for crystal-clear Chinese text + crisp integer pixel tiles)
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         if (ctx) {
+          ctx.setTransform(CANVAS_SCALE, 0, 0, CANVAS_SCALE, 0, 0);
           ctx.imageSmoothingEnabled = false;
           ctx.fillStyle = '#d8c39e';
           ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
@@ -1284,21 +1286,22 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           ctx.restore();
 
           ctx.save();
-          ctx.font = 'bold 13px "Microsoft JhengHei", sans-serif';
+          ctx.font = '700 14px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
           for (const lbl of mapCfg.labels) {
-            const lx = lbl.x * TILE_PX;
-            const ly = lbl.y * TILE_PX;
-            const tw = ctx.measureText(lbl.text).width + 16;
-            ctx.fillStyle = 'rgba(78, 44, 22, 0.92)';
-            ctx.strokeStyle = '#eab676';
+            const lx = Math.round(lbl.x * TILE_PX);
+            const ly = Math.round(lbl.y * TILE_PX);
+            const tw = Math.ceil(ctx.measureText(lbl.text).width) + 18;
+            ctx.fillStyle = 'rgba(42, 22, 10, 0.94)';
+            ctx.strokeStyle = '#f0be7a';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 6);
+            ctx.roundRect(lx - tw / 2, ly - 12, tw, 24, 6);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#fffbeb';
-            ctx.fillText(lbl.text, lx, ly + 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(lbl.text, lx, ly + 0.5);
           }
           ctx.restore();
 
@@ -1306,23 +1309,25 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
             const rec = records[m.id];
-            const cx = m.mapX * TILE_PX + TILE_PX / 2;
-            const cy = m.mapY * TILE_PX - 12 + (st.completed ? 0 : bob);
+            const cx = Math.round(m.mapX * TILE_PX + TILE_PX / 2);
+            const cy = Math.round(m.mapY * TILE_PX - 12 + (st.completed ? 0 : bob));
 
             ctx.save();
-            ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
+            ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
             ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             const tagText = `${m.id} ${m.npcName}`;
-            const nw = ctx.measureText(tagText).width + 12;
-            ctx.fillStyle = 'rgba(59, 33, 16, 0.9)';
-            ctx.strokeStyle = '#cfa977';
-            ctx.lineWidth = 1;
+            const nw = Math.ceil(ctx.measureText(tagText).width) + 14;
+            const tagTop = m.mapY * TILE_PX + TILE_PX - 6;
+            ctx.fillStyle = 'rgba(38, 20, 10, 0.94)';
+            ctx.strokeStyle = '#e0b882';
+            ctx.lineWidth = 1.25;
             ctx.beginPath();
-            ctx.roundRect(cx - nw / 2, m.mapY * TILE_PX + TILE_PX - 6, nw, 17, 4);
+            ctx.roundRect(cx - nw / 2, tagTop, nw, 20, 5);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = m.type === 'SIDE' ? '#fde68a' : '#fffbeb';
-            ctx.fillText(tagText, cx, m.mapY * TILE_PX + TILE_PX + 6);
+            ctx.fillStyle = m.type === 'SIDE' ? '#fde047' : '#ffffff';
+            ctx.fillText(tagText, cx, tagTop + 10.5);
 
             let badgeText = '!';
             let bg = '#b45309';
@@ -1349,13 +1354,13 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               border = '#eff6ff';
             }
 
-            ctx.font = 'bold 12px "Microsoft JhengHei", sans-serif';
-            const bw = Math.max(28, ctx.measureText(badgeText).width + 14);
+            ctx.font = '800 13px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
+            const bw = Math.max(30, Math.ceil(ctx.measureText(badgeText).width) + 16);
             ctx.fillStyle = bg;
             ctx.strokeStyle = border;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.roundRect(cx - bw / 2, cy - 18, bw, 22, 6);
+            ctx.roundRect(cx - bw / 2, cy - 20, bw, 24, 6);
             ctx.fill();
             ctx.stroke();
 
@@ -1367,7 +1372,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.fill();
 
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(badgeText, cx, cy - 3);
+            ctx.fillText(badgeText, cx, cy - 7.5);
 
             // Living NPC Periodic Pixel Emote Bubble on upper-right shoulder
             if (st.unlocked && !st.completed) {
@@ -1384,8 +1389,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 ctx.roundRect(ex - 9, ey - 9, 18, 16, 5);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '10px "Microsoft JhengHei", sans-serif';
-                ctx.fillText(getNpcEmote(m), ex, ey + 3);
+                ctx.font = '11px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+                ctx.fillText(getNpcEmote(m), ex, ey - 0.5);
                 ctx.globalAlpha = 1;
               }
             }
@@ -1393,21 +1398,22 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           }
 
           ctx.save();
-          const pcx = p.x * TILE_PX + TILE_PX / 2;
-          const pcy = p.y * TILE_PX + TILE_PX + 5;
-          ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
+          const pcx = Math.round(p.x * TILE_PX + TILE_PX / 2);
+          const pTagTop = Math.round(p.y * TILE_PX + TILE_PX - 6);
+          ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
           ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
           const pLabel = `🕵️ ${studentName}`;
-          const pw = ctx.measureText(pLabel).width + 12;
-          ctx.fillStyle = 'rgba(22, 101, 52, 0.92)';
+          const pw = Math.ceil(ctx.measureText(pLabel).width) + 14;
+          ctx.fillStyle = 'rgba(20, 83, 45, 0.95)';
           ctx.strokeStyle = '#bbf7d0';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.roundRect(pcx - pw / 2, pcy - 12, pw, 16, 4);
+          ctx.roundRect(pcx - pw / 2, pTagTop, pw, 20, 5);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(pLabel, pcx, pcy);
+          ctx.fillText(pLabel, pcx, pTagTop + 10.5);
           ctx.restore();
 
           // Dynamic Time-of-Day Campus Tint & Subtle Eastward-Style Corner Vignette
@@ -1749,8 +1755,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       <div className="relative flex-1 min-h-0 max-w-full aspect-[24/15] rounded-xl overflow-hidden border-4 border-[#5c381e] ring-4 ring-[#c89256] shadow-2xl bg-[#d8c39e]">
         <canvas
           ref={canvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
+          width={CANVAS_W * CANVAS_SCALE}
+          height={CANVAS_H * CANVAS_SCALE}
           onClick={handleCanvasClick}
           onPointerDown={(e) => {
             heldRef.current = false;
@@ -1769,7 +1775,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           onMouseLeave={() => {
             hoverTileRef.current = null;
           }}
-          className="absolute max-w-none pixelated cursor-pointer touch-none"
+          className="absolute max-w-none cursor-pointer touch-none"
         />
 
         {!sheetsLoaded && (

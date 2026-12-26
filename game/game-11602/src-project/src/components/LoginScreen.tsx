@@ -140,7 +140,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               ))}
             </div>
 
-            <div className="space-y-2.5 text-xs text-[#faecd6] leading-relaxed">
+            <div className="space-y-2.5 text-[13px] text-[#fff6e5] leading-relaxed">
               <div className="flex items-start gap-2">
                 <BookOpen className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
                 <span>
@@ -192,7 +192,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-[#6e4b2b] mb-5">
+          <p className="text-[13px] text-[#4a2e16] mb-5 leading-relaxed">
             請填寫班級、座號與姓名以記錄委託進度；課堂展示亦可直接點擊下方按鈕進入體驗。
           </p>
 

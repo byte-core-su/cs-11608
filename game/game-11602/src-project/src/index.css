@@ -7,8 +7,9 @@
     margin: 0;
     padding: 0;
     font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    text-rendering: optimizeLegibility;
     background-color: #ead7b7;
-    color: #3b2314;
+    color: #2a170c;
   }
 }
 
@@ -206,7 +207,7 @@
     radial-gradient(rgba(139, 90, 43, 0.06) 1px, transparent 1px),
     linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
   background-size: 16px 16px, 100% 100%;
-  color: #3b2314;
+  color: #2a170c;
   border: 4px solid #5c381e;
   box-shadow:
     inset 0 0 0 3px #d9a066,
@@ -229,18 +230,23 @@
   box-shadow:
     inset 0 2px 0 rgba(238, 195, 138, 0.42),
     inset 0 -2px 0 rgba(36, 20, 9, 0.35);
-  color: #fef6e4;
+  color: #fffbeb;
 }
 
-/* Vintage Detective Journal Serif Display Typography on Plaques & Covers */
+/* Crisp High-Contrast Display Headings on Wooden Plaques & Panels */
 .rpg-wood-bar h1,
 .rpg-wood-bar h2,
-.rpg-wood-bar h3,
+.rpg-wood-bar h3 {
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(24, 12, 5, 0.78);
+}
+
 .rpg-panel > div > h1,
 .rpg-panel > div > div > h1,
 .rpg-panel > div > div > h2 {
-  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
-  letter-spacing: 0.03em;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  letter-spacing: 0.02em;
 }
 
 /* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border & Corner Depth */
@@ -290,10 +296,10 @@
 
 /* Parchment Sub-Card inside Puzzles & Noticeboard */
 .parchment-card {
-  background-color: #fffaf0;
+  background-color: #fffcf5;
   border: 2px solid #cfa977;
   box-shadow: 0 2px 0 rgba(139, 90, 43, 0.16);
-  color: #3b2314;
+  color: #2a170c;
 }
 
 /* Classroom Green Chalkboard for Geometry / Algorithm Previews */

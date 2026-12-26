@@ -336,10 +336,10 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
               {mission.type === 'SIDE' ? `⭐ ${mission.id}` : mission.id}
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold text-[#fffbeb] truncate">
+              <h2 className="text-base sm:text-lg font-black text-[#fffbeb] truncate">
                 {mission.title}
               </h2>
-              <p className="text-[11px] text-[#f5dec0] truncate">
+              <p className="text-xs text-[#fff3dc] truncate">
                 {mission.chapter}（{mission.textbookPages}）
               </p>
             </div>
@@ -489,7 +489,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                       )}
                     </div>
 
-                    <p className="text-sm sm:text-base text-[#2c1810] leading-relaxed font-bold pr-2 min-h-[56px]">
+                    <p className="text-base sm:text-lg text-[#241309] leading-relaxed font-semibold pr-2 min-h-[56px]">
                       {currentLine.text.slice(0, typedLen)}
                       {isTyping && (
                         <span className="inline-block w-2 h-4 ml-0.5 align-middle bg-[#b45309] animate-pulse" />
@@ -498,7 +498,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                   </div>
 
                   <div className="pt-3 flex items-center justify-between border-t border-[#e2c799] mt-2">
-                    <span className="text-[11px] font-semibold text-[#8c6b48]">
+                    <span className="text-xs font-bold text-[#6e4b2b]">
                       點擊對話框或按{' '}
                       <kbd className="px-1.5 py-0.5 rounded bg-[#efe0c2] border border-[#c89d6c] text-[#4a2e16] font-mono">
                         Space
@@ -514,7 +514,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                         <span>▼</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#16a34a] border-b-3 border-[#14532d] text-white font-extrabold text-xs sm:text-sm shadow group-hover:scale-105 transition">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#277c52] to-[#1b5d3c] border border-[#13442c] border-b-3 border-b-[#0e3321] text-[#fffbeb] font-extrabold text-xs sm:text-sm shadow group-hover:scale-105 transition">
                         <span>🔍 展開現場調查</span>
                         <ArrowRight className="w-4 h-4" />
                       </span>

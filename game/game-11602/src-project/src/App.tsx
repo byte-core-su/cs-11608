@@ -432,18 +432,18 @@ export const App: React.FC = () => {
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xs sm:text-sm font-black text-[#fffbeb] truncate drop-shadow-sm">
+              <h1 className="text-sm sm:text-base font-black text-[#fffbeb] truncate">
                 《校園數位偵探社：演算法迷宮》
               </h1>
-              <span className="hidden md:inline-block shrink-0 whitespace-nowrap text-[10px] font-extrabold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/70">
+              <span className="hidden md:inline-block shrink-0 whitespace-nowrap text-[11px] font-bold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/80">
                 11602 下學期
               </span>
             </div>
-            <div className="text-[11px] text-[#f5dec0] truncate flex items-center gap-1.5">
+            <div className="text-xs text-[#fff3dc] truncate flex items-center gap-1.5">
               <span>
-                {session.classId} 班 {session.seatNo} 號・<strong>{session.studentName}</strong>
+                {session.classId} 班 {session.seatNo} 號・<strong className="text-white">{session.studentName}</strong>
               </span>
-              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-[#3c210f]/80 border border-[#d9a066]/60 text-[10px] font-black text-[#fde68a]">
+              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#3c210f]/85 border border-[#d9a066]/70 text-[11px] font-bold text-[#fde68a]">
                 Lv.{stats.rank.level} {stats.rank.title}
               </span>
             </div>

@@ -63,3 +63,8 @@ export function getCharacterPortraitSrc(
   }
   return `./assets/avatars/${characterId}.jpg`;
 }
+
+/** 透明去背半身立繪（供日系 AVG 對話舞台、法庭證人席與大廳聚光燈破框演出） */
+export function getCharacterStandeeSrc(characterId: CharacterId): string {
+  return `./assets/avatars/cutouts/${characterId}.png`;
+}

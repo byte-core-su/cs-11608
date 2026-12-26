@@ -633,8 +633,8 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             </div>
           </div>
 
-          {/* Scratch Blocks Canvas */}
-          <div className="p-4 rounded-2xl bg-[#f4f8ff] border-2 border-blue-200/80 space-y-1.5 overflow-x-auto shadow-inner">
+          {/* Scratch Blocks Blueprint Workspace Canvas */}
+          <div className="p-4 rounded-2xl blueprint-canvas border-2 border-blue-200/90 space-y-1.5 overflow-x-auto shadow-inner">
             {step.blocks.map((line, lineIdx) => {
               const isRunningNow = runningLineIdx === lineIdx && bugLineIdx !== lineIdx;
               const isBugLine = bugLineIdx === lineIdx;

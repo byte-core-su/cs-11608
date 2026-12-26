@@ -431,6 +431,15 @@ export const DetectivePortrait: React.FC<DetectivePortraitProps> = ({
 }) => {
   const d = getDesign(seed);
   const gradId = `bg_${hashSeed(seed)}`;
+  const bgMotif = /librarian|civic|editor|art-officer|teacher|lawyer/.test(seed)
+    ? 'books'
+    : /ah-xian|lab|kevin|chief-eng|ai-maker|app-inventor|euclid|director/.test(seed)
+    ? 'circuit'
+    : /lina|watson/.test(seed)
+    ? 'cards'
+    : /nurse|counselor|bio/.test(seed)
+    ? 'botanical'
+    : 'stars';
 
   return (
     <svg
@@ -446,10 +455,48 @@ export const DetectivePortrait: React.FC<DetectivePortraitProps> = ({
         </linearGradient>
       </defs>
 
-      {/* Warm Studio Parchment Backdrop with subtle rays */}
+      {/* Warm Studio Parchment Backdrop with Role-Specific Mini-Scene Silhouette */}
       <rect width="96" height="96" fill={`url(#${gradId})`} />
       <circle cx="48" cy="46" r="38" fill="#ffffff" opacity="0.28" />
-      <rect x="0" y="78" width="96" height="18" fill="#6b3e26" opacity="0.08" />
+      {bgMotif === 'books' && (
+        <g opacity="0.14" fill="#78350f">
+          <rect x="4" y="10" width="9" height="44" rx="1" />
+          <rect x="15" y="16" width="8" height="38" rx="1" />
+          <rect x="75" y="12" width="8" height="42" rx="1" />
+          <rect x="85" y="18" width="7" height="36" rx="1" />
+          <rect x="0" y="54" width="96" height="4" />
+        </g>
+      )}
+      {bgMotif === 'circuit' && (
+        <g opacity="0.16" stroke="#1e3a8a" strokeWidth="1.6" fill="none">
+          <path d="M6 18 H22 L28 24 M90 22 H74 L68 28 M8 64 H20 M88 60 H76" />
+          <circle cx="28" cy="24" r="2.2" fill="#1e3a8a" />
+          <circle cx="68" cy="28" r="2.2" fill="#1e3a8a" />
+        </g>
+      )}
+      {bgMotif === 'cards' && (
+        <g opacity="0.16" fill="#9a3412">
+          <polygon points="14,14 20,22 14,30 8,22" />
+          <polygon points="82,16 88,24 82,32 76,24" />
+          <circle cx="14" cy="64" r="4" />
+          <circle cx="82" cy="62" r="4" />
+        </g>
+      )}
+      {bgMotif === 'botanical' && (
+        <g opacity="0.15" fill="#15803d">
+          <ellipse cx="12" cy="22" rx="7" ry="12" transform="rotate(-24 12 22)" />
+          <ellipse cx="84" cy="24" rx="7" ry="12" transform="rotate(24 84 24)" />
+        </g>
+      )}
+      {bgMotif === 'stars' && (
+        <g opacity="0.22" fill="#d97706">
+          <circle cx="14" cy="18" r="2.2" />
+          <circle cx="82" cy="16" r="2.5" />
+          <circle cx="18" cy="60" r="1.8" />
+          <circle cx="80" cy="58" r="1.8" />
+        </g>
+      )}
+      <rect x="0" y="78" width="96" height="18" fill="#6b3e26" opacity="0.09" />
 
       {/* Back Hair Layer (ponytail / wavy / bob / bun) */}
       {d.hairStyle === 'wavy' && (
@@ -516,8 +563,9 @@ export const DetectivePortrait: React.FC<DetectivePortraitProps> = ({
         />
       )}
 
-      {/* Neck & Face */}
+      {/* Neck & Face with Cel-Shaded Chin & Hairline Depth Shadows */}
       <rect x="42" y="61" width="12" height="12" rx="4" fill={d.skin} stroke="#2c1810" strokeWidth="2" />
+      <path d="M42 63 Q48 69 54 63 L54 69 Q48 71 42 69 Z" fill="#b45309" opacity="0.24" />
       {/* Ears */}
       <circle cx="25" cy="48" r="5" fill={d.skin} stroke="#2c1810" strokeWidth="2.2" />
       <circle cx="71" cy="48" r="5" fill={d.skin} stroke="#2c1810" strokeWidth="2.2" />
@@ -532,6 +580,9 @@ export const DetectivePortrait: React.FC<DetectivePortraitProps> = ({
         stroke="#2c1810"
         strokeWidth="2.6"
       />
+      {/* Soft Forehead Hairline Cast Shadow + Tiny Nose Dot */}
+      <path d="M29 36 Q48 41 67 36 L67 31 Q48 35 29 31 Z" fill="#9a5b2c" opacity="0.18" />
+      <circle cx="48" cy="51.5" r="1.15" fill="#9a5b2c" opacity="0.55" />
 
       {/* Rosy Cheeks */}
       <ellipse cx="34" cy="53" rx="4.5" ry="2.4" fill={d.blush} opacity={mood === 'happy' ? 0.65 : 0.4} />

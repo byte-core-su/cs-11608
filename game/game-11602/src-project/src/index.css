@@ -232,6 +232,17 @@
   color: #fef6e4;
 }
 
+/* Vintage Detective Journal Serif Display Typography on Plaques & Covers */
+.rpg-wood-bar h1,
+.rpg-wood-bar h2,
+.rpg-wood-bar h3,
+.rpg-panel > div > h1,
+.rpg-panel > div > div > h1,
+.rpg-panel > div > div > h2 {
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", Georgia, serif;
+  letter-spacing: 0.03em;
+}
+
 /* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border & Corner Depth */
 .rpg-dialog-box {
   background-image:
@@ -411,17 +422,35 @@
   transition: transform 0.12s, box-shadow 0.12s;
 }
 .block-slot-empty {
-  background: rgba(60, 33, 15, 0.82);
+  background: linear-gradient(180deg, rgba(46, 26, 12, 0.88) 0%, rgba(66, 38, 18, 0.86) 100%);
   color: #fde68a;
-  border: 2px dashed #fef3c7;
+  border: 2px dashed #e6c896;
+  box-shadow: inset 0 2px 6px rgba(20, 10, 4, 0.62);
 }
 .block-slot-filled {
-  background: #ffffff;
-  color: #1e293b;
-  border: 2px solid #5c381e;
+  background: linear-gradient(180deg, #fffef9 0%, #f9efd9 100%);
+  color: #2c1810;
+  border: 2px solid #6b3e26;
+  box-shadow: 0 2px 0 #8b5a2b, inset 0 1px 0 #ffffff;
 }
 .block-slot-active {
-  box-shadow: 0 0 0 4px #fbbf24;
+  box-shadow: 0 0 0 4px #fbbf24, inset 0 2px 5px rgba(20, 10, 4, 0.5);
+}
+
+/* Harmonize Bright Neon-Green Puzzle Action Buttons into Stardew Vintage Forest Emerald */
+.puzzle-readable button.bg-\[\#16a34a\],
+.puzzle-readable button.bg-emerald-600,
+.puzzle-readable button.from-\[\#16a34a\] {
+  background-image: linear-gradient(180deg, #277c52 0%, #1b5d3c 100%) !important;
+  border: 1.5px solid #13442c;
+  border-bottom: 3px solid #0e3321;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 10px rgba(27, 93, 60, 0.24);
+  color: #fffbeb;
+}
+.puzzle-readable button.bg-\[\#16a34a\]:hover,
+.puzzle-readable button.bg-emerald-600:hover,
+.puzzle-readable button.from-\[\#16a34a\]:hover {
+  filter: brightness(1.07);
 }
 .block-tray {
   background: linear-gradient(180deg, #6b3e26 0%, #4e2c1a 100%);

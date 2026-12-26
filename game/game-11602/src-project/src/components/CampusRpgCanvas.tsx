@@ -581,7 +581,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       dir: Direction,
       frameOffset: number,
       highlightColor?: string,
-      hueShift = 0
+      hueShift = 0,
+      npcSeed?: string
     ) => {
       const px = tileX * TILE_PX;
       const py = tileY * TILE_PX;
@@ -612,6 +613,66 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       } else {
         ctx.fillStyle = '#d97706';
         ctx.fillRect(px + 10, py + 6, 28, 36);
+      }
+
+      // Signature pixel accessories synced 1-to-1 with bespoke DetectivePortrait sheets!
+      if (npcSeed) {
+        ctx.save();
+        const cx = Math.round(px + TILE_PX / 2);
+        const topY = Math.round(py - 4);
+        if (npcSeed === '__player__') {
+          // Detective hat (warm oak brim + gold band)
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(cx - 12, topY + 6, 24, 4);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(cx - 8, topY + 1, 16, 5);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(cx - 8, topY + 4, 16, 2);
+        } else if (/ah-xian|ai-maker/.test(npcSeed)) {
+          // Glowing cyan forehead goggles
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(cx - 9, topY + 7, 18, 4);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(cx - 7, topY + 7, 5, 4);
+          ctx.fillRect(cx + 2, topY + 7, 5, 4);
+        } else if (/nurse/.test(npcSeed)) {
+          // Crisp white nurse cap with red cross
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(cx - 8, topY + 2, 16, 6);
+          ctx.fillStyle = '#e11d48';
+          ctx.fillRect(cx - 1, topY + 3, 2, 4);
+          ctx.fillRect(cx - 2, topY + 4, 4, 2);
+        } else if (/master-lina/.test(npcSeed)) {
+          // Royal violet & gold card-master crown ribbon
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(cx - 7, topY + 2, 14, 4);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(cx - 2, topY + 1, 4, 4);
+        } else if (/principal/.test(npcSeed)) {
+          // Principal silver hair & golden collar crest
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(cx - 9, topY + 4, 18, 5);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(cx - 3, topY + 25, 6, 4);
+        } else if (/xing-er|kui/.test(npcSeed)) {
+          // Golden star hair clip
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(cx + 5, topY + 6, 5, 5);
+        } else if (/kevin|lab-ta/.test(npcSeed)) {
+          // Cyan gaming/engineer headset earcups
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fillRect(cx - 12, topY + 11, 4, 7);
+          ctx.fillRect(cx + 8, topY + 11, 4, 7);
+        } else if (/xiaomi|editor|art-officer/.test(npcSeed)) {
+          // Artist / Club beret
+          ctx.fillStyle = npcSeed.includes('xiaomi') ? '#047857' : '#9a3412';
+          ctx.fillRect(cx - 10, topY + 3, 20, 5);
+        } else if (/counselor|bio/.test(npcSeed)) {
+          // Warm amber scarf around neck
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(cx - 8, topY + 23, 16, 4);
+        }
+        ctx.restore();
       }
     };
 
@@ -1049,7 +1110,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                   npcDir,
                   idleFrame === 0 ? 0 : 1,
                   aura,
-                  hueShift
+                  hueShift,
+                  m.npcSeed
                 );
               },
             });
@@ -1066,7 +1128,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 6,
                 p.dir,
                 playerFrame,
-                'rgba(245, 158, 11, 0.38)'
+                'rgba(245, 158, 11, 0.38)',
+                0,
+                '__player__'
               );
             },
           });

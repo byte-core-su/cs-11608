@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { CharacterId, ExpressionType } from '../types/game';
-import { getCharacterPortraitSrc } from '../data/avatars';
+import { getCharacterPortraitSrc, getCharacterStandeeSrc } from '../data/avatars';
 
 const CHARACTER_ACCENTS: Record<
   CharacterId,
@@ -69,7 +69,9 @@ interface CharacterPortraitProps {
   expression?: ExpressionType;
   name?: string;
   role?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** 'standee' 使用透明去背破框半身立繪；'framed' 使用圓角頭像卡 */
+  variant?: 'framed' | 'standee';
 }
 
 export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
@@ -78,22 +80,33 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
   name,
   role,
   size = 'md',
+  variant = 'framed',
 }) => {
   const accent = CHARACTER_ACCENTS[characterId] || CHARACTER_ACCENTS.commander_lin;
   const exp = EXPRESSION_META[expression] || EXPRESSION_META.serious;
-  const portraitSrc = getCharacterPortraitSrc(characterId, expression);
+  const isStandee = variant === 'standee';
+  const portraitSrc = isStandee
+    ? getCharacterStandeeSrc(characterId)
+    : getCharacterPortraitSrc(characterId, expression);
 
-  const dimClass =
-    size === 'sm'
-      ? 'w-12 h-12'
+  const dimClass = isStandee
+    ? size === 'xl'
+      ? 'w-44 h-44 sm:w-56 sm:h-56'
       : size === 'lg'
-      ? 'w-32 h-32 md:w-36 md:h-36'
-      : 'w-20 h-20 md:w-24 md:h-24';
+      ? 'w-36 h-36 sm:w-44 sm:h-44'
+      : size === 'md'
+      ? 'w-28 h-28 sm:w-36 sm:h-36'
+      : 'w-16 h-16'
+    : size === 'sm'
+    ? 'w-12 h-12'
+    : size === 'lg' || size === 'xl'
+    ? 'w-32 h-32 md:w-36 md:h-36'
+    : 'w-20 h-20 md:w-24 md:h-24';
 
   return (
     <div className="flex flex-col items-center shrink-0">
       <motion.div
-        key={`${characterId}_${expression}`}
+        key={`${characterId}_${expression}_${variant}`}
         initial={
           expression === 'shocked'
             ? { x: -10, scale: 1.08 }
@@ -109,12 +122,21 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
             : { scale: 1, opacity: 1 }
         }
         transition={{ duration: 0.35 }}
-        className={`relative ${dimClass} rounded-2xl border-[3px] ${accent.border} bg-sky-50 overflow-hidden shadow-md ${accent.glow} ring-2 ring-white`}
+        className={
+          isStandee
+            ? `relative ${dimClass} overflow-visible select-none`
+            : `relative ${dimClass} rounded-2xl border-[3px] ${accent.border} bg-sky-50 overflow-hidden shadow-md ${accent.glow} ring-2 ring-white`
+        }
       >
         <img
           src={portraitSrc}
           alt={name || characterId}
-          className={`w-full h-full object-cover object-top select-none transition-all duration-300 ${
+          draggable={false}
+          className={`w-full h-full ${
+            isStandee
+              ? 'object-contain object-bottom drop-shadow-[0_12px_18px_rgba(15,23,42,0.42)]'
+              : 'object-cover object-top'
+          } select-none transition-all duration-300 ${
             size !== 'sm' && expression !== 'shocked' ? 'animate-breathe' : ''
           } ${exp.imgFilter}`}
         />
@@ -122,10 +144,12 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
         {/* Manga Nervous Gloom Lines + Hand-Crafted Glossy Anime Sweatdrop */}
         {expression === 'nervous' && size !== 'sm' && (
           <>
-            <div className="absolute inset-x-0 top-0 h-9 bg-gradient-to-b from-indigo-950/45 to-transparent pointer-events-none" />
+            {!isStandee && (
+              <div className="absolute inset-x-0 top-0 h-9 bg-gradient-to-b from-indigo-950/45 to-transparent pointer-events-none" />
+            )}
             <svg
               viewBox="0 0 64 28"
-              className="absolute top-0 left-1.5 w-12 h-6 opacity-70 pointer-events-none"
+              className={`absolute ${isStandee ? 'top-2 left-4' : 'top-0 left-1.5'} w-12 h-6 opacity-75 pointer-events-none`}
             >
               <path
                 d="M6 2 V18 M13 2 V22 M20 2 V16 M27 2 V20"
@@ -136,7 +160,7 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
             </svg>
             <svg
               viewBox="0 0 24 30"
-              className="absolute top-1.5 right-1.5 w-5 h-6 animate-bounce drop-shadow pointer-events-none"
+              className={`absolute ${isStandee ? 'top-4 right-5 w-6 h-7' : 'top-1.5 right-1.5 w-5 h-6'} animate-bounce drop-shadow pointer-events-none`}
             >
               <path
                 d="M12 2 C12 2 21 13 21 19 C21 24 17 28 12 28 C7 28 3 24 3 19 C3 13 12 2 12 2 Z"
@@ -152,21 +176,23 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
         {/* Manga Shocked Impact Speed-Lines + Crisp Anime Lightning Burst */}
         {expression === 'shocked' && size !== 'sm' && (
           <>
-            <div className="absolute inset-0 ring-4 ring-inset ring-rose-400/75 bg-rose-500/12 pointer-events-none" />
+            {!isStandee && (
+              <div className="absolute inset-0 ring-4 ring-inset ring-rose-400/75 bg-rose-500/12 pointer-events-none" />
+            )}
             <svg
               viewBox="0 0 100 100"
-              className="absolute inset-0 w-full h-full opacity-65 pointer-events-none"
+              className="absolute inset-0 w-full h-full opacity-70 pointer-events-none"
             >
               <path
                 d="M50 0 L48 16 M85 8 L73 21 M100 42 L84 45 M92 86 L78 74 M12 10 L25 22 M0 46 L16 48 M10 88 L23 75"
-                stroke="#fffbeb"
+                stroke="#fef08a"
                 strokeWidth="3.2"
                 strokeLinecap="round"
               />
             </svg>
             <svg
               viewBox="0 0 28 32"
-              className="absolute top-1 right-1 w-6 h-7 animate-bounce drop-shadow pointer-events-none"
+              className={`absolute ${isStandee ? 'top-2 right-4 w-7 h-8' : 'top-1 right-1 w-6 h-7'} animate-bounce drop-shadow pointer-events-none`}
             >
               <polygon
                 points="17,2 4,18 13,18 10,30 24,13 15,13"
@@ -183,7 +209,7 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
         {expression === 'confident' && size !== 'sm' && (
           <svg
             viewBox="0 0 28 28"
-            className="absolute top-1 right-1 w-6 h-6 drop-shadow pointer-events-none"
+            className={`absolute ${isStandee ? 'top-2 right-5 w-7 h-7' : 'top-1 right-1 w-6 h-6'} drop-shadow pointer-events-none`}
           >
             <path
               d="M17 2 L19 9 L26 11 L19 13 L17 20 L15 13 L8 11 L15 9 Z"
@@ -204,7 +230,7 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
         {expression === 'happy' && size !== 'sm' && (
           <svg
             viewBox="0 0 28 28"
-            className="absolute top-1 right-1 w-6 h-6 drop-shadow pointer-events-none"
+            className={`absolute ${isStandee ? 'top-2 right-5 w-7 h-7' : 'top-1 right-1 w-6 h-6'} drop-shadow pointer-events-none`}
           >
             <polygon
               points="14,2 17.5,9.5 25.8,10.5 19.6,16 21.2,24.2 14,20 6.8,24.2 8.4,16 2.2,10.5 10.5,9.5"

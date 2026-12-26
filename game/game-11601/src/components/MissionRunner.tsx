@@ -782,30 +782,32 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             </div>
           </div>
 
-          {/* Center-Bottom Dual-Cast Visual Novel Stage + Floating Glass Dialogue Box */}
-          <div className="relative z-10 mt-5 space-y-3">
-            {/* Character Standee Row (Active Speaker Highlighted, Co-Star Gently Dimmed in Back) */}
-            <div className="flex items-end justify-between px-2 sm:px-5">
-              <div className="shrink-0 transition-all duration-300 scale-105 drop-shadow-[0_16px_28px_rgba(15,23,42,0.48)]">
+          {/* Center-Bottom Dual-Cast Frameless Standee Stage + Floating Glass Dialogue Box */}
+          <div className="relative z-10 mt-2">
+            {/* Frameless Transparent Character Standee Row (Anchored Directly Behind Glass Dialogue Box!) */}
+            <div className="flex items-end justify-between px-2 sm:px-6 -mb-5 sm:-mb-7 pointer-events-none">
+              <div className="relative z-10 shrink-0 transition-all duration-300 scale-105">
                 <CharacterPortrait
                   characterId={currentDialog.speakerId}
                   expression={currentDialog.expression}
-                  size="lg"
+                  size="xl"
+                  variant="standee"
                 />
               </div>
 
               {coStarDialog && (
-                <div className="hidden sm:block shrink-0 transition-all duration-300 opacity-65 scale-90 brightness-90 saturate-75 drop-shadow-[0_10px_18px_rgba(15,23,42,0.35)]">
+                <div className="hidden sm:block relative z-0 shrink-0 transition-all duration-300 opacity-75 scale-90 brightness-75 saturate-75 -translate-y-1">
                   <CharacterPortrait
                     characterId={coStarDialog.speakerId}
                     expression="serious"
-                    size="md"
+                    size="lg"
+                    variant="standee"
                   />
                 </div>
               )}
             </div>
 
-            <div className="w-full space-y-2">
+            <div className="relative z-20 w-full space-y-1.5">
               {/* Angled Anime Speaker Nameplate */}
               <div className="inline-flex items-center gap-2 pl-4 pr-7 py-1.5 vn-nameplate bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 text-white text-xs sm:text-sm font-black tracking-wider shadow-lg">
                 <span>{currentDialog.speakerName}</span>

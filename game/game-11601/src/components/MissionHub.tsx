@@ -382,7 +382,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               }}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap ${
                 config.freePlayDemo
-                  ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm'
+                  ? 'bg-slate-800 border-slate-900 text-amber-300 shadow-xs'
                   : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-blue-400'
               }`}
             >
@@ -412,10 +412,10 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('open');
               onOpenReport();
             }}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-800 text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 border-2 border-blue-700 text-white text-[11px] font-extrabold cursor-pointer transition whitespace-nowrap shadow-xs"
             title="開啟學習戰報、匯出 Excel CSV 與結業證書 PNG"
           >
-            <Award className="w-3.5 h-3.5 text-emerald-600" />
+            <Award className="w-3.5 h-3.5 text-amber-300" />
             戰報證書
           </button>
 
@@ -505,11 +505,12 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-50/94 via-white/90 to-emerald-50/88" />
 
           <div className="relative z-10 flex items-center gap-4">
-            <div className="hidden sm:block">
+            <div className="hidden sm:block -my-4">
               <CharacterPortrait
                 characterId="commander_lin"
                 expression="happy"
                 size="md"
+                variant="standee"
               />
             </div>
             <div className="space-y-1">
@@ -549,11 +550,12 @@ export const MissionHub: React.FC<MissionHubProps> = ({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/92 via-sky-50/84 to-amber-50/76" />
 
           <div className="relative z-10 flex items-center gap-4">
-            <div className="hidden sm:block">
+            <div className="hidden sm:block -my-4">
               <CharacterPortrait
                 characterId="commander_lin"
                 expression="confident"
                 size="md"
+                variant="standee"
               />
             </div>
             <div className="space-y-1">
@@ -658,12 +660,48 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                         soundEngine.playSfx('confirm');
                         onSelectMission(m);
                       }}
-                      className={`cyber-panel p-4 flex flex-col justify-between relative transition ${
+                      className={`cyber-panel p-4 flex flex-col justify-between relative overflow-hidden transition ${
                         status.unlocked
                           ? 'hover:-translate-y-1 hover:border-blue-400 cursor-pointer'
                           : 'opacity-60 grayscale-[25%]'
                       } ${isCurrentTarget ? 'ring-2 ring-amber-400' : ''}`}
                     >
+                      {/* Subtle Chapter-Themed Line-Art Watermark */}
+                      <svg
+                        viewBox="0 0 80 80"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -right-2 -bottom-2 w-20 h-20 opacity-[0.06] text-blue-900"
+                      >
+                        {chId === 'L01' ? (
+                          <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+                            <line x1="40" y1="12" x2="40" y2="66" />
+                            <line x1="16" y1="24" x2="64" y2="24" />
+                            <path d="M10 44 Q18 54 26 44 Z M54 44 Q62 54 70 44 Z" />
+                            <line x1="26" y1="66" x2="54" y2="66" />
+                          </g>
+                        ) : chId === 'L02' ? (
+                          <path
+                            d="M12 22 H26 L31 28 H43 L48 22 H68 V58 H48 L43 64 H31 L26 58 H12 Z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            strokeLinejoin="round"
+                          />
+                        ) : chId === 'L03' ? (
+                          <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+                            <rect x="20" y="14" width="32" height="16" rx="4" transform="rotate(-35 36 22)" />
+                            <line x1="38" y1="30" x2="64" y2="56" />
+                            <line x1="14" y1="66" x2="48" y2="66" />
+                          </g>
+                        ) : (
+                          <path
+                            d="M40 8 L66 20 V42 C66 56 54 67 40 72 C26 67 14 56 14 42 V20 Z"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          />
+                        )}
+                      </svg>
                       {rec && (
                         <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-700 text-[11px] font-black">
                           ✓ 過關

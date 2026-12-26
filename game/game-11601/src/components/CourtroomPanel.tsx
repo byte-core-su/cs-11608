@@ -88,12 +88,12 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Step Header */}
-      <div className="cyber-panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* Step Header — Legal Case Dossier Tab Style */}
+      <div className="dossier-folder p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-black uppercase tracking-wider text-blue-600 flex items-center gap-1.5">
-            <Gavel className="w-4 h-4 text-amber-500" />
-            學園推理搜查庭 ＆ 倫理調解室
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[11px] font-black tracking-wider mb-1 shadow-2xs">
+            <Gavel className="w-3.5 h-3.5 text-amber-300" />
+            CASE DOSSIER // 學園推理搜查庭
           </div>
           <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
           <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
@@ -105,10 +105,10 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
               soundEngine.playSfx('open');
               onOpenHandbook('handbookTab' in step ? step.handbookTab : 'ethics');
             }}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 text-xs font-extrabold transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 border-2 border-blue-200 text-blue-700 text-xs font-extrabold transition cursor-pointer"
           >
             <BookOpen className="w-4 h-4 text-blue-600" />
-            📘 重點手冊
+            重點手冊
           </button>
           <button
             onClick={handleToggleHint}
@@ -413,27 +413,37 @@ const CourtVerdictSubEngine: React.FC<{
         />
 
         {stamped && (
-          <div
-            className={`animate-stamp absolute top-3 right-3 z-20 px-3.5 py-1.5 rounded-xl border-4 font-black text-base md:text-lg tracking-widest shadow-xl pointer-events-none ${
-              currentCase.stampTone === 'emerald'
-                ? 'border-emerald-500 text-emerald-700 bg-emerald-50/95'
-                : currentCase.stampTone === 'amber'
-                ? 'border-amber-500 text-amber-800 bg-amber-50/95'
-                : 'border-rose-500 text-rose-700 bg-rose-50/95'
-            }`}
-          >
-            【{currentCase.stampLabel}】
-          </div>
+          <>
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+              <filter id="inkRoughFilter">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+              </filter>
+            </svg>
+            <div
+              style={{ filter: 'url(#inkRoughFilter)' }}
+              className={`animate-stamp ink-stamp absolute top-3 right-3 z-20 px-4 py-1.5 rounded-xl font-black text-base md:text-lg tracking-widest pointer-events-none ${
+                currentCase.stampTone === 'emerald'
+                  ? 'border-emerald-600 text-emerald-700 bg-emerald-50/92'
+                  : currentCase.stampTone === 'amber'
+                  ? 'border-amber-600 text-amber-800 bg-amber-50/92'
+                  : 'border-rose-600 text-rose-700 bg-rose-50/92'
+              }`}
+            >
+              【{currentCase.stampLabel}】
+            </div>
+          </>
         )}
 
         <div className="relative z-10 flex flex-col md:flex-row gap-4 items-center md:items-start">
-          <div className="shrink-0 animate-breathe drop-shadow-[0_10px_20px_rgba(15,23,42,0.3)]">
+          <div className="shrink-0">
             <CharacterPortrait
               characterId={currentCase.suspectId}
               expression={expression}
               name={currentCase.suspectName}
               role={currentCase.suspectRole}
               size="lg"
+              variant="standee"
             />
           </div>
 
@@ -477,8 +487,8 @@ const CourtVerdictSubEngine: React.FC<{
         </div>
       </div>
 
-      {/* Evidence Bag */}
-      <div className="cyber-panel p-4 space-y-3">
+      {/* Evidence Bag — Legal Dossier Paper Styling */}
+      <div className="dossier-folder p-4 space-y-3">
         <div className="text-sm font-black text-blue-700 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-blue-600" />
           {currentCase.promptQuestion}

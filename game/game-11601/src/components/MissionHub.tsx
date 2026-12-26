@@ -344,13 +344,20 @@ export const MissionHub: React.FC<MissionHubProps> = ({
         {/* Right Toolbar — stays single-row on 1280px+ */}
         <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5 shrink-0">
           <span
-            className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold border whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border whitespace-nowrap ${
               syncMode === 'CLOUD'
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-amber-50 text-amber-700 border-amber-200'
+                : 'bg-amber-50 text-amber-800 border-amber-200'
             }`}
           >
-            {syncMode === 'CLOUD' ? '🟢 雲端同步' : '☀️ 單機'}
+            <span
+              className={`w-2 h-2 rounded-full ${
+                syncMode === 'CLOUD'
+                  ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.75)]'
+                  : 'bg-amber-500'
+              }`}
+            />
+            {syncMode === 'CLOUD' ? '雲端同步' : '單機模式'}
           </span>
 
           {pendingCount > 0 && (
@@ -508,7 +515,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-black shadow-xs">
                 <Trophy className="w-3.5 h-3.5" />
-                🏆 全 26 關制霸達成！
+                全 26 關制霸達成！
               </div>
               <h2 className="text-xl md:text-2xl font-black text-slate-800">
                 恭喜完成《資安特勤局》全部主線 20 關＋支線 6 關！

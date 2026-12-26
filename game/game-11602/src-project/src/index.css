@@ -113,6 +113,37 @@
   animation: dialoguePortraitPop 0.28s ease-out;
 }
 
+@keyframes portraitBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.12); }
+}
+
+.portrait-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: portraitBlink 4.6s ease-in-out infinite;
+}
+
+@keyframes keyArtCloudDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(14px); }
+}
+
+.keyart-cloud-slow {
+  animation: keyArtCloudDrift 9s ease-in-out infinite;
+}
+
+@keyframes keyArtTreeSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.4deg); }
+}
+
+.keyart-tree-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: keyArtTreeSway 5.5s ease-in-out infinite;
+}
+
 @keyframes achievementSlideDown {
   0% { opacity: 0; transform: translate(-50%, -24px) scale(0.92); }
   15% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
@@ -168,34 +199,82 @@
   animation: chalkDrawStroke 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 
-/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel */
+/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel with Fiber Grain */
 .rpg-panel {
-  background: linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
+  background-color: #f8ecd4;
+  background-image:
+    radial-gradient(rgba(139, 90, 43, 0.06) 1px, transparent 1px),
+    linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
+  background-size: 16px 16px, 100% 100%;
   color: #3b2314;
   border: 4px solid #5c381e;
   box-shadow:
     inset 0 0 0 3px #d9a066,
     inset 0 0 0 5px #8b5a2b,
-    0 14px 34px rgba(59, 35, 20, 0.36);
+    0 16px 38px rgba(59, 35, 20, 0.38);
 }
 
-/* Wooden Header Plaque */
+/* Carved Oak Wooden Header Plaque with Subtle Grain */
 .rpg-wood-bar {
-  background: linear-gradient(180deg, #744728 0%, #563219 100%);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 179, 0.04) 0px,
+      rgba(255, 236, 179, 0.04) 18px,
+      rgba(44, 24, 16, 0.07) 18px,
+      rgba(44, 24, 16, 0.07) 36px
+    ),
+    linear-gradient(180deg, #7a4b2a 0%, #563219 100%);
   border-bottom: 4px solid #3c210f;
-  box-shadow: inset 0 2px 0 rgba(238, 195, 138, 0.35);
+  box-shadow:
+    inset 0 2px 0 rgba(238, 195, 138, 0.42),
+    inset 0 -2px 0 rgba(36, 20, 9, 0.35);
   color: #fef6e4;
 }
 
-/* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border */
+/* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border & Corner Depth */
 .rpg-dialog-box {
-  background: linear-gradient(180deg, #fffaf0 0%, #f6e7c8 100%);
+  background-image:
+    radial-gradient(rgba(139, 90, 43, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #fffbf2 0%, #f5e5c4 100%);
+  background-size: 14px 14px, 100% 100%;
   color: #2c1810;
   border: 4px solid #5c381e;
   outline: 3px solid #d9a066;
   box-shadow:
     inset 0 0 0 3px #e6c896,
-    0 12px 28px rgba(44, 24, 16, 0.32);
+    0 14px 30px rgba(44, 24, 16, 0.34);
+}
+
+@keyframes bossRingCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bossRingCcw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes bossCrystalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.boss-ring-cw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bossRingCw 18s linear infinite;
+}
+
+.boss-ring-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bossRingCcw 14s linear infinite;
+}
+
+.boss-crystal-float {
+  animation: bossCrystalFloat 3.2s ease-in-out infinite;
 }
 
 /* Parchment Sub-Card inside Puzzles & Noticeboard */

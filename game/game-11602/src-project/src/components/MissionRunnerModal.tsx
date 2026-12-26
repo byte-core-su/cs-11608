@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { MissionMeta } from '../types/game';
-import { getPixelAvatarUrl } from '../utils/pixelAvatar';
+import { DetectivePortrait, PortraitMood } from './DetectivePortrait';
 import { soundFX } from '../utils/soundManager';
 import { BlockKitProvider, BlockTray } from './BlockKit';
 import { DraftPad } from './DraftPad';
@@ -16,7 +16,7 @@ import {
 } from '../utils/dialoguePrefs';
 import { BossEncounterSplash, InkStampOverlay } from './GameFeelFX';
 import type { PuzzleCompletionPayload } from '../puzzles/L04Puzzles';
-import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Loader2, PenLine, Sparkles, X, ZoomIn } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, CheckCircle2, Cloud, Lightbulb, Loader2, MessageSquare, PenLine, Sparkles, X, Zap, ZoomIn } from 'lucide-react';
 
 const L04PuzzleRouter = lazy(() =>
   import('../puzzles/L04Puzzles').then((m) => ({ default: m.L04PuzzleRouter }))
@@ -266,13 +266,14 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   if (!mission || !currentLine) return null;
 
   // Dynamic dialogue mood expression badge (《OMORI / Pokémon》 style)
-  const dialogueMood = /危機|糟糕|霸凌|病毒|恐怖|假|觸法|警報/.test(currentLine.text)
-    ? { icon: '⚡', label: '警急', bg: 'bg-[#dc2626] text-white' }
-    : /恭喜|太棒|歡迎|厲害|成功|守護|微笑/.test(currentLine.text)
-    ? { icon: '✨', label: '振奮', bg: 'bg-[#16a34a] text-white' }
-    : /？|思考|比較|步驟|演算法|原理|副程式/.test(currentLine.text)
-    ? { icon: '💡', label: '推理', bg: 'bg-[#d97706] text-white' }
-    : { icon: '💬', label: '委託', bg: 'bg-[#6b3e26] text-[#fef3c7]' };
+  const dialogueMood: { icon: string; label: string; bg: string; key: PortraitMood } =
+    /危機|糟糕|霸凌|病毒|恐怖|假|觸法|警報/.test(currentLine.text)
+      ? { icon: '⚡', label: '警急', bg: 'bg-[#dc2626] text-white', key: 'urgent' }
+      : /恭喜|太棒|歡迎|厲害|成功|守護|微笑/.test(currentLine.text)
+      ? { icon: '✨', label: '振奮', bg: 'bg-[#16a34a] text-white', key: 'happy' }
+      : /？|思考|比較|步驟|演算法|原理|副程式/.test(currentLine.text)
+      ? { icon: '💡', label: '推理', bg: 'bg-[#d97706] text-white', key: 'think' }
+      : { icon: '💬', label: '委託', bg: 'bg-[#6b3e26] text-[#fef3c7]', key: 'normal' };
 
   const handlePuzzleComplete = async (payload: PuzzleCompletionPayload) => {
     const durationSec = Math.max(5, Math.round((Date.now() - startTimeRef.current) / 1000));
@@ -438,18 +439,28 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                   className="rpg-dialog-box rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center sm:items-start gap-5 cursor-pointer transition hover:brightness-[1.01] group"
                 >
 
-                {/* NPC Pixel Portrait with Expressive Mood Badge & Bounce Entrance */}
+                {/* Bespoke Hand-Crafted Portrait with Live Expression & Natural Blink */}
                 <div key={`${mission.id}-${dlgIdx}`} className="shrink-0 flex flex-col items-center relative portrait-pop">
                   <div className="relative">
-                    <img
-                      src={getPixelAvatarUrl(currentLine.avatarSeed, 'f3e3c3')}
+                    <DetectivePortrait
+                      seed={currentLine.avatarSeed}
                       alt={currentLine.speaker}
-                      className="w-24 h-24 rounded-xl border-3 border-[#6b3e26] bg-[#f3e3c3] pixelated shadow-md"
+                      mood={dialogueMood.key}
+                      className="w-24 h-24 rounded-xl border-3 border-[#6b3e26] shadow-md"
                     />
                     <span
-                      className={`absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-black shadow border border-[#fffbeb] ${dialogueMood.bg}`}
+                      className={`absolute -top-2 -right-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-black shadow border border-[#fffbeb] ${dialogueMood.bg}`}
                     >
-                      {dialogueMood.icon} {dialogueMood.label}
+                      {dialogueMood.key === 'urgent' ? (
+                        <Zap className="w-2.5 h-2.5" />
+                      ) : dialogueMood.key === 'happy' ? (
+                        <Sparkles className="w-2.5 h-2.5" />
+                      ) : dialogueMood.key === 'think' ? (
+                        <Lightbulb className="w-2.5 h-2.5" />
+                      ) : (
+                        <MessageSquare className="w-2.5 h-2.5" />
+                      )}
+                      <span>{dialogueMood.label}</span>
                     </span>
                   </div>
                   <div className="mt-2 flex gap-1">

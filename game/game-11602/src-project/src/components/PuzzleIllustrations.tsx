@@ -84,48 +84,89 @@ export const MediaEraIcon: React.FC<{ eraId: string; active?: boolean }> = ({ er
   }
 };
 
-/** M08: 社群貼文情境圖示卡（T牌鹽誤傳 / AI 精品合成 / 咖啡廳琉璃燈公審） */
+/** M08: 社群貼文情境精繪圖示卡（T牌鹽誤傳 / AI 精品合成 / 咖啡廳琉璃燈公審） */
 export const SocialPostIllustration: React.FC<{ postId: string }> = ({ postId }) => {
   if (postId === 'p1') {
     return (
-      <svg viewBox="0 0 130 96" className="w-28 h-22 sm:w-32 sm:h-24 shrink-0 rounded-xl border-2 border-[#d9a066] bg-gradient-to-b from-[#fef9ee] to-[#e7f5ea]" aria-hidden="true">
-        <rect x="0" y="68" width="130" height="28" fill="#d6b88e" />
-        {/* Salt jar */}
-        <rect x="44" y="24" width="42" height="50" rx="6" fill="#ffffff" stroke="#1d4ed8" strokeWidth="2.2" />
-        <rect x="49" y="16" width="32" height="9" rx="2.5" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.6" />
-        <rect x="48" y="37" width="34" height="22" rx="2" fill="#dbeafe" />
-        <text x="65" y="52" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1e3a8a">T 牌鹽</text>
-        {/* Forwarded megaphone badge */}
-        <circle cx="105" cy="24" r="14" fill="#fef08a" stroke="#b45309" strokeWidth="1.8" />
-        <text x="105" y="28" textAnchor="middle" fontSize="11" fontWeight="900" fill="#92400e">轉傳</text>
+      <svg viewBox="0 0 144 104" className="w-30 h-22 sm:w-36 sm:h-26 shrink-0 rounded-xl border-2 border-[#d9a066] shadow-sm" aria-hidden="true">
+        <defs>
+          <linearGradient id="p1Wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fef9ee" />
+            <stop offset="100%" stopColor="#dcfce7" />
+          </linearGradient>
+        </defs>
+        <rect width="144" height="104" fill="url(#p1Wall)" />
+        {/* Kitchen tile backsplash */}
+        <path d="M0 24 H144 M0 46 H144 M36 0 V68 M72 0 V68 M108 0 V68" stroke="#bbf7d0" strokeWidth="1" opacity="0.65" />
+        {/* Wooden counter */}
+        <rect x="0" y="68" width="144" height="36" fill="#d6b88e" />
+        <line x1="0" y1="68" x2="144" y2="68" stroke="#8b5a2b" strokeWidth="2.5" />
+        {/* Jar shadow */}
+        <ellipse cx="72" cy="82" rx="28" ry="6" fill="#78350f" opacity="0.22" />
+        {/* Salt jar with glossy highlight */}
+        <rect x="48" y="24" width="48" height="54" rx="8" fill="#ffffff" stroke="#1d4ed8" strokeWidth="2.4" />
+        <rect x="53" y="14" width="38" height="11" rx="3" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.8" />
+        <rect x="54" y="28" width="6" height="44" rx="3" fill="#eff6ff" opacity="0.9" />
+        <rect x="53" y="38" width="38" height="24" rx="3" fill="#dbeafe" stroke="#60a5fa" strokeWidth="1.2" />
+        <text x="72" y="53" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#1e3a8a">T 牌鹽</text>
+        <text x="72" y="60.5" textAnchor="middle" fontSize="6.5" fontWeight="800" fill="#2563eb">食用精鹽</text>
+        {/* Forwarded viral badge */}
+        <circle cx="118" cy="24" r="16" fill="#fef08a" stroke="#b45309" strokeWidth="2" />
+        <text x="118" y="28" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#92400e">瘋傳!</text>
       </svg>
     );
   }
   if (postId === 'p2') {
     return (
-      <svg viewBox="0 0 130 96" className="w-28 h-22 sm:w-32 sm:h-24 shrink-0 rounded-xl border-2 border-rose-400 bg-gradient-to-b from-[#2e1065] to-[#4c1d95]" aria-hidden="true">
-        {/* AI Glitch Frame */}
-        <rect x="14" y="12" width="102" height="72" rx="6" fill="#1e1b4b" stroke="#c084fc" strokeWidth="2" strokeDasharray="5 3" />
-        {/* Stylized silhouette + forged jacket */}
-        <circle cx="65" cy="34" r="11" fill="#fde68a" />
-        <path d="M44 74 Q48 48 65 48 Q82 48 86 74 Z" fill="#f43f5e" stroke="#fecdd3" strokeWidth="1.8" />
-        <text x="65" y="66" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fffbeb">X 精品</text>
-        {/* AI Deepfake Reticle */}
-        <rect x="8" y="6" width="46" height="17" rx="4" fill="#dc2626" />
-        <text x="31" y="18" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#ffffff">AI 合成</text>
+      <svg viewBox="0 0 144 104" className="w-30 h-22 sm:w-36 sm:h-26 shrink-0 rounded-xl border-2 border-rose-400 shadow-sm" aria-hidden="true">
+        <defs>
+          <linearGradient id="p2Bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1e1b4b" />
+            <stop offset="100%" stopColor="#581c87" />
+          </linearGradient>
+        </defs>
+        <rect width="144" height="104" fill="url(#p2Bg)" />
+        {/* Glitch scanlines */}
+        {[16, 32, 48, 64, 80, 94].map((y) => (
+          <line key={y} x1="0" y1={y} x2="144" y2={y} stroke="#c084fc" strokeWidth="1" opacity="0.16" />
+        ))}
+        {/* Deepfake face-swap reticle */}
+        <rect x="14" y="12" width="116" height="80" rx="8" fill="#0f172a" fillOpacity="0.6" stroke="#c084fc" strokeWidth="2" strokeDasharray="6 3" />
+        <path d="M52 24 H44 V32 M92 24 H100 V32 M52 50 H44 V42 M92 50 H100 V42" stroke="#38bdf8" strokeWidth="2.2" fill="none" />
+        {/* Stylized celebrity silhouette + forged luxury jacket */}
+        <circle cx="72" cy="36" r="12" fill="#fde68a" stroke="#78350f" strokeWidth="1.6" />
+        <path d="M46 86 Q50 52 72 52 Q94 52 98 86 Z" fill="#e11d48" stroke="#fecdd3" strokeWidth="2" />
+        <path d="M62 54 L72 68 L82 54" fill="none" stroke="#fde047" strokeWidth="2" />
+        <text x="72" y="77" textAnchor="middle" fontSize="11" fontWeight="900" fill="#fffbeb">X 精品</text>
+        {/* AI Tag */}
+        <rect x="8" y="6" width="52" height="18" rx="4" fill="#dc2626" stroke="#fecaca" strokeWidth="1.2" />
+        <text x="34" y="18.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#ffffff">AI 合成</text>
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 130 96" className="w-28 h-22 sm:w-32 sm:h-24 shrink-0 rounded-xl border-2 border-amber-500 bg-gradient-to-b from-[#451a03] to-[#78350f]" aria-hidden="true">
-      {/* Vintage Stained-Glass Lamp */}
-      <line x1="65" y1="0" x2="65" y2="18" stroke="#fcd34d" strokeWidth="2.5" />
-      <path d="M40 46 Q65 10 90 46 Z" fill="#f59e0b" stroke="#fef3c7" strokeWidth="2" />
-      <path d="M52 46 Q65 20 78 46 Z" fill="#38bdf8" opacity="0.85" />
-      <ellipse cx="65" cy="52" rx="28" ry="12" fill="#fde047" opacity="0.25" />
-      {/* 1-star angry review bar */}
-      <rect x="14" y="66" width="102" height="20" rx="5" fill="#fffbeb" stroke="#d97706" strokeWidth="1.5" />
-      <text x="65" y="79" textAnchor="middle" fontSize="11" fontWeight="900" fill="#dc2626">★☆☆☆☆ 惡意洗版</text>
+    <svg viewBox="0 0 144 104" className="w-30 h-22 sm:w-36 sm:h-26 shrink-0 rounded-xl border-2 border-amber-500 shadow-sm" aria-hidden="true">
+      <defs>
+        <linearGradient id="p3Bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#29150a" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+        <radialGradient id="lampHalo" cx="50%" cy="42%" r="48%">
+          <stop offset="0%" stopColor="#fde047" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#fde047" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="144" height="104" fill="url(#p3Bg)" />
+      <circle cx="72" cy="44" r="46" fill="url(#lampHalo)" />
+      {/* Vintage Tiffany Stained-Glass Lamp */}
+      <line x1="72" y1="0" x2="72" y2="16" stroke="#fcd34d" strokeWidth="2.8" />
+      <path d="M42 48 Q72 8 102 48 Z" fill="#f59e0b" stroke="#fef3c7" strokeWidth="2.2" />
+      <path d="M54 48 Q72 16 90 48 Z" fill="#38bdf8" opacity="0.88" />
+      <path d="M64 48 Q72 22 80 48 Z" fill="#f43f5e" opacity="0.85" />
+      <line x1="42" y1="48" x2="102" y2="48" stroke="#fef3c7" strokeWidth="2.4" />
+      {/* 1-star review bomb bar */}
+      <rect x="12" y="72" width="120" height="22" rx="6" fill="#fffbeb" stroke="#d97706" strokeWidth="1.8" />
+      <text x="72" y="86.5" textAnchor="middle" fontSize="11" fontWeight="900" fill="#dc2626">★☆☆☆☆ 惡意洗版</text>
     </svg>
   );
 };
@@ -411,7 +452,7 @@ export const TaiwanRailRouteVisual: React.FC<{ xianChoice: string; xingChoice: s
   );
 };
 
-/** M20: 校長室中央真相核心三層護盾 Boss 戰舞台 */
+/** M20: 校長室中央真相核心三層護盾 Boss 戰史詩舞台（多層旋轉能量環＋裂紋／淨化光輝） */
 export const TruthCoreBossVisual: React.FC<{ wave: 1 | 2 | 3; victory: boolean }> = ({
   wave,
   victory,
@@ -419,63 +460,134 @@ export const TruthCoreBossVisual: React.FC<{ wave: 1 | 2 | 3; victory: boolean }
   const s1 = wave >= 2 || victory;
   const s2 = wave >= 3 || victory;
   const s3 = victory;
+  const powerPct = victory ? 100 : wave === 3 ? 67 : wave === 2 ? 34 : 8;
   return (
-    <div className="p-3 rounded-2xl chalkboard-stage flex flex-col sm:flex-row items-center gap-4">
-      <svg width="112" height="112" viewBox="0 0 112 112" className="shrink-0" aria-hidden="true">
-        {/* Outer Ring 3: L06 Algorithm Gold */}
-        <circle
-          cx="56"
-          cy="56"
-          r="50"
-          fill="none"
-          stroke={s3 ? '#fde047' : '#64748b'}
-          strokeWidth={s3 ? 4 : 2}
-          strokeDasharray={s3 ? 'none' : '6 4'}
-        />
-        {/* Middle Ring 2: L05 Literacy Emerald */}
-        <circle
-          cx="56"
-          cy="56"
-          r="39"
-          fill="none"
-          stroke={s2 ? '#4ade80' : '#64748b'}
-          strokeWidth={s2 ? 4 : 2}
-          strokeDasharray={s2 ? 'none' : '5 4'}
-        />
+    <div className="relative overflow-hidden p-4 rounded-2xl border-3 border-[#d9a066] bg-gradient-to-r from-[#0f172a] via-[#1e1b4b] to-[#172554] text-[#fef3c7] shadow-xl flex flex-col sm:flex-row items-center gap-4">
+      {/* Subtle Arcane Starfield Backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-25"
+        style={{
+          backgroundImage:
+            'radial-gradient(#fde047 1px, transparent 1px), radial-gradient(#38bdf8 1px, transparent 1px)',
+          backgroundSize: '26px 26px',
+          backgroundPosition: '0 0, 13px 13px',
+        }}
+      />
+
+      <svg width="132" height="132" viewBox="0 0 132 132" className="relative z-10 shrink-0 drop-shadow-[0_0_16px_rgba(56,189,248,0.45)]" aria-hidden="true">
+        <defs>
+          <radialGradient id="bossCoreGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={victory ? '#fde047' : '#38bdf8'} stopOpacity="0.55" />
+            <stop offset="65%" stopColor={victory ? '#4ade80' : '#a855f7'} stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#0f172a" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="crystalFacet" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={victory ? '#fef9c3' : '#e0f2fe'} />
+            <stop offset="50%" stopColor={victory ? '#fbbf24' : '#38bdf8'} />
+            <stop offset="100%" stopColor={victory ? '#16a34a' : '#6366f1'} />
+          </linearGradient>
+        </defs>
+
+        <circle cx="66" cy="66" r="62" fill="url(#bossCoreGlow)" />
+
+        {/* Outer Ring 3: L06 Algorithm Gold (slow spin) */}
+        <g className="boss-ring-cw">
+          <circle
+            cx="66"
+            cy="66"
+            r="56"
+            fill="none"
+            stroke={s3 ? '#fde047' : '#64748b'}
+            strokeWidth={s3 ? 4 : 2.2}
+            strokeDasharray={s3 ? '18 6' : '6 6'}
+          />
+          {[0, 90, 180, 270].map((deg) => (
+            <circle
+              key={deg}
+              cx={66 + 56 * Math.cos((deg * Math.PI) / 180)}
+              cy={66 + 56 * Math.sin((deg * Math.PI) / 180)}
+              r="3.2"
+              fill={s3 ? '#fde047' : '#94a3b8'}
+            />
+          ))}
+        </g>
+
+        {/* Middle Ring 2: L05 Literacy Emerald (counter-spin) */}
+        <g className="boss-ring-ccw">
+          <circle
+            cx="66"
+            cy="66"
+            r="44"
+            fill="none"
+            stroke={s2 ? '#4ade80' : '#64748b'}
+            strokeWidth={s2 ? 3.8 : 2}
+            strokeDasharray={s2 ? '12 5' : '5 5'}
+          />
+        </g>
+
         {/* Inner Ring 1: L04 Modular Cyan */}
-        <circle
-          cx="56"
-          cy="56"
-          r="28"
-          fill="none"
-          stroke={s1 ? '#38bdf8' : '#64748b'}
-          strokeWidth={s1 ? 4 : 2}
-          strokeDasharray={s1 ? 'none' : '4 4'}
-        />
-        {/* Radiant Glow when victorious */}
-        {victory && <circle cx="56" cy="56" r="46" fill="#fde047" opacity="0.18" />}
-        {/* Central Truth Core Crystal */}
-        <polygon
-          points="56,28 73,56 56,84 39,56"
-          fill={victory ? '#fde047' : '#38bdf8'}
-          stroke="#fffbeb"
-          strokeWidth="2.5"
-        />
-        <polygon points="56,28 65,56 56,84 47,56" fill={victory ? '#fef9c3' : '#bae6fd'} opacity="0.7" />
+        <g className="boss-ring-cw">
+          <circle
+            cx="66"
+            cy="66"
+            r="32"
+            fill="none"
+            stroke={s1 ? '#38bdf8' : '#f43f5e'}
+            strokeWidth={s1 ? 3.5 : 2.2}
+            strokeDasharray={s1 ? 'none' : '4 4'}
+          />
+        </g>
+
+        {/* Multi-faceted Floating Truth Core Crystal */}
+        <g className="boss-crystal-float">
+          <polygon
+            points="66,28 86,66 66,104 46,66"
+            fill="url(#crystalFacet)"
+            stroke="#fffbeb"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <polygon points="66,28 76,66 66,104 56,66" fill="#ffffff" opacity="0.34" />
+          <line x1="46" y1="66" x2="86" y2="66" stroke="#ffffff" strokeWidth="1.4" opacity="0.55" />
+          {/* Chaos crack before victory */}
+          {!victory && (
+            <path
+              d="M59 46 L68 58 L61 69 L72 82"
+              fill="none"
+              stroke="#fb7185"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          )}
+        </g>
       </svg>
 
-      <div className="flex-1 text-xs space-y-1.5 text-center sm:text-left">
-        <div className="text-sm font-black text-[#fef08a]">
+      <div className="relative z-10 flex-1 text-xs space-y-2 text-center sm:text-left">
+        <div className="text-[10px] font-mono tracking-[0.22em] text-sky-300 uppercase">
+          FINAL BOSS ARENA // TRUTH CORE INTEGRITY {powerPct}%
+        </div>
+        <div className="text-sm sm:text-base font-black text-[#fef08a]">
           {victory ? '🏆 校園真相核心已全面淨化！三層演算法護盾啟動！' : `⚡ 校園真相核心危機：第 ${wave} / 3 道防線修復中`}
         </div>
+        <div className="w-full h-2.5 rounded-full bg-slate-800 border border-slate-600 overflow-hidden">
+          <div
+            className={`h-full transition-all duration-500 ${
+              victory
+                ? 'bg-gradient-to-r from-emerald-400 via-amber-300 to-emerald-400'
+                : 'bg-gradient-to-r from-sky-400 via-indigo-400 to-amber-300'
+            }`}
+            style={{ width: `${powerPct}%` }}
+          />
+        </div>
         <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 text-[11px] font-extrabold">
-          <span className={`px-2 py-0.5 rounded ${s1 ? 'bg-sky-500/30 text-sky-200 border border-sky-300' : 'bg-black/25 text-slate-300 border border-slate-500'}`}>
+          <span className={`px-2.5 py-0.5 rounded-md ${s1 ? 'bg-sky-500/30 text-sky-200 border border-sky-300' : 'bg-black/35 text-slate-300 border border-slate-600'}`}>
             {s1 ? '✓' : '①'} L04 模組護盾
           </span>
-          <span className={`px-2 py-0.5 rounded ${s2 ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-300' : 'bg-black/25 text-slate-300 border border-slate-500'}`}>
+          <span className={`px-2.5 py-0.5 rounded-md ${s2 ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-300' : 'bg-black/35 text-slate-300 border border-slate-600'}`}>
             {s2 ? '✓' : '②'} L05 素養護盾
           </span>
-          <span className={`px-2 py-0.5 rounded ${s3 ? 'bg-amber-500/30 text-amber-200 border border-amber-300' : 'bg-black/25 text-slate-300 border border-slate-500'}`}>
+          <span className={`px-2.5 py-0.5 rounded-md ${s3 ? 'bg-amber-500/30 text-amber-200 border border-amber-300' : 'bg-black/35 text-slate-300 border border-slate-600'}`}>
             {s3 ? '✓' : '③'} L06 演算法光束
           </span>
         </div>

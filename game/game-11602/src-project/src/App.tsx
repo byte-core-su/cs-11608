@@ -33,7 +33,7 @@ import {
   loadPausedMissionId,
   savePausedMissionId,
 } from './utils/missionDraftStore';
-import { getPixelAvatarUrl } from './utils/pixelAvatar';
+import { DetectivePortrait } from './components/DetectivePortrait';
 import { soundFX } from './utils/soundManager';
 import {
   BookMarked,
@@ -424,10 +424,11 @@ export const App: React.FC = () => {
       {/* Top Stardew-Style Wooden Plaque HUD */}
       <header className="no-print h-14 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src={getPixelAvatarUrl(`${session.classId}-${session.seatNo}-${session.studentName}`, 'f3e3c3')}
+          <DetectivePortrait
+            seed={`${session.classId}-${session.seatNo}-${session.studentName}`}
             alt="玩家頭像"
-            className="w-9 h-9 rounded-lg border-2 border-[#f3cfa0] bg-[#f3e3c3] pixelated shrink-0 shadow"
+            mood="happy"
+            className="w-9 h-9 rounded-lg border-2 border-[#f3cfa0] shrink-0 shadow"
           />
           <div className="min-w-0">
             <div className="flex items-center gap-2">

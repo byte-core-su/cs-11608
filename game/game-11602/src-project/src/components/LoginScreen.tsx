@@ -4,7 +4,8 @@ import {
   getStoredGasUrl,
   loadLastStudentProfile,
 } from '../services/gasApi';
-import { getPixelAvatarUrl } from '../utils/pixelAvatar';
+import { DetectivePortrait } from './DetectivePortrait';
+import { CampusKeyArtBanner } from './CampusKeyArtBanner';
 import { soundFX } from '../utils/soundManager';
 import { BookOpen, Play, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
 
@@ -111,23 +112,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               校園數位偵探社：
               <span className="block text-[#fcd34d]">演算法迷宮</span>
             </h1>
-            <p className="text-xs text-[#e7cba4] font-mono mb-4">
+            <p className="text-xs text-[#e7cba4] font-mono mb-3">
               Campus Cyber Detectives: Algorithm Maze
             </p>
 
-            {/* Pixel Character Cast on Parchment Plaque */}
-            <div className="grid grid-cols-4 gap-2.5 my-4 bg-[#fcf3df] p-3.5 rounded-xl border-2 border-[#d9a066] shadow-inner text-[#3b2314]">
+            {/* Live Animated Pixel-Handcrafted Campus Key Art Cover */}
+            <CampusKeyArtBanner />
+
+            {/* Bespoke Illustrated Character Cast on Parchment Plaque */}
+            <div className="grid grid-cols-4 gap-2.5 my-3 bg-[#fcf3df] p-3 rounded-xl border-2 border-[#d9a066] shadow-inner text-[#3b2314]">
               {[
-                { name: '偵探社員', seed: 'detective-hero-11502', tag: '主角' },
-                { name: '阿顯', seed: 'ah-xian-11502', tag: 'L04 程式' },
-                { name: '小米', seed: 'xiaomi-11502', tag: 'L05 素養' },
-                { name: '麗娜大師', seed: 'master-lina-11502', tag: 'L06 排序' },
+                { name: '偵探社員', seed: 'detective-hero-11502', tag: '主角', mood: 'happy' as const },
+                { name: '阿顯', seed: 'ah-xian-11502', tag: 'L04 程式', mood: 'think' as const },
+                { name: '小米', seed: 'xiaomi-11502', tag: 'L05 素養', mood: 'normal' as const },
+                { name: '麗娜大師', seed: 'master-lina-11502', tag: 'L06 排序', mood: 'happy' as const },
               ].map((c) => (
                 <div key={c.name} className="flex flex-col items-center text-center group">
-                  <img
-                    src={getPixelAvatarUrl(c.seed, 'f3e3c3')}
+                  <DetectivePortrait
+                    seed={c.seed}
                     alt={c.name}
-                    className="w-12 h-12 rounded-lg border-2 border-[#8b5a2b] pixelated mb-1 bg-[#f3e3c3] shadow-xs group-hover:-translate-y-0.5 transition-transform"
+                    mood={c.mood}
+                    className="w-13 h-13 rounded-xl border-2 border-[#8b5a2b] mb-1 shadow-xs group-hover:-translate-y-0.5 transition-transform"
                   />
                   <span className="text-xs font-extrabold text-[#3b2314]">{c.name}</span>
                   <span className="text-[10px] font-bold text-[#9a5b13]">{c.tag}</span>

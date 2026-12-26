@@ -1076,7 +1076,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             item.draw();
           }
 
-          // Zone-Specific Atmospheric Lighting & 60fps Lightweight Particles
+          // Zone-Specific Hand-Crafted Architectural Landmarks, Atmospheric Lighting & 60fps Particles
           ctx.save();
           if (zoneId === 'library_counseling') {
             // Diagonal warm golden window light shafts
@@ -1084,7 +1084,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               const bx = wx * TILE_PX + 10;
               const by = 2 * TILE_PX;
               const grad = ctx.createLinearGradient(bx, by, bx + 70, by + 165);
-              grad.addColorStop(0, 'rgba(255, 244, 200, 0.18)');
+              grad.addColorStop(0, 'rgba(255, 244, 200, 0.22)');
               grad.addColorStop(1, 'rgba(255, 244, 200, 0)');
               ctx.fillStyle = grad;
               ctx.beginPath();
@@ -1095,6 +1095,21 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               ctx.closePath();
               ctx.fill();
             }
+            // Decorative library festival pennant bunting along north gallery
+            const buntingColors = ['#d97706', '#16a34a', '#2563eb', '#dc2626', '#eab308'];
+            for (let i = 0; i < 18; i++) {
+              const fx = TILE_PX * 2.2 + i * 52;
+              const fy = TILE_PX * 1.88;
+              ctx.fillStyle = buntingColors[i % buntingColors.length];
+              ctx.globalAlpha = 0.72;
+              ctx.beginPath();
+              ctx.moveTo(fx, fy);
+              ctx.lineTo(fx + 16, fy);
+              ctx.lineTo(fx + 8, fy + 13);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
           } else if (zoneId === 'boardgame_arena') {
             // Warm tabletop spotlight pools over poker tables
             for (const spot of [
@@ -1103,14 +1118,52 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               { x: 11.5 * TILE_PX, y: 11 * TILE_PX, r: 100 },
             ]) {
               const sg = ctx.createRadialGradient(spot.x, spot.y, 10, spot.x, spot.y, spot.r);
-              sg.addColorStop(0, 'rgba(254, 243, 199, 0.16)');
+              sg.addColorStop(0, 'rgba(254, 243, 199, 0.2)');
               sg.addColorStop(1, 'rgba(254, 243, 199, 0)');
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(spot.x, spot.y, spot.r, 0, Math.PI * 2);
               ctx.fill();
             }
+            // Overhead warm club string lights along top beam
+            ctx.strokeStyle = 'rgba(78, 44, 22, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(TILE_PX * 1.5, TILE_PX * 1.9);
+            ctx.quadraticCurveTo(CANVAS_W / 2, TILE_PX * 2.45, CANVAS_W - TILE_PX * 1.5, TILE_PX * 1.9);
+            ctx.stroke();
+            for (let i = 0; i < 13; i++) {
+              const t = i / 12;
+              const bx = TILE_PX * 1.5 + t * (CANVAS_W - TILE_PX * 3);
+              const by = TILE_PX * 1.9 + Math.sin(t * Math.PI) * 24;
+              const bulbGlow = 0.6 + 0.3 * Math.sin(now / 320 + i * 0.9);
+              ctx.fillStyle = `rgba(253, 224, 71, ${bulbGlow * 0.35})`;
+              ctx.beginPath();
+              ctx.arc(bx, by + 3, 10, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = `rgba(254, 249, 195, ${bulbGlow})`;
+              ctx.beginPath();
+              ctx.arc(bx, by + 3, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
           } else if (zoneId === 'admin_lab') {
+            // Animated glowing Server Rack LED arrays along north computer lab wall
+            for (const sx of [15, 16, 18, 19, 21, 22]) {
+              const rx = sx * TILE_PX + 10;
+              const ry = TILE_PX * 1.2;
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+              ctx.fillRect(rx, ry, 28, 22);
+              ctx.strokeStyle = '#64748b';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(rx, ry, 28, 22);
+              for (let row = 0; row < 3; row++) {
+                const blink = Math.sin(now / 260 + sx * 1.3 + row * 2.1) > 0;
+                ctx.fillStyle = blink ? '#38bdf8' : '#4ade80';
+                ctx.fillRect(rx + 4, ry + 4 + row * 6, 4, 3);
+                ctx.fillStyle = blink ? '#fbbf24' : '#38bdf8';
+                ctx.fillRect(rx + 11, ry + 4 + row * 6, 12, 2.5);
+              }
+            }
             // Gentle sunlight wash over bottom-right Eco-Garden
             const eg = ctx.createRadialGradient(
               19.5 * TILE_PX,
@@ -1120,10 +1173,30 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               11 * TILE_PX,
               190
             );
-            eg.addColorStop(0, 'rgba(254, 249, 195, 0.16)');
+            eg.addColorStop(0, 'rgba(254, 249, 195, 0.2)');
             eg.addColorStop(1, 'rgba(254, 249, 195, 0)');
             ctx.fillStyle = eg;
             ctx.fillRect(15 * TILE_PX, 8 * TILE_PX, 9 * TILE_PX, 7 * TILE_PX);
+          } else if (zoneId === 'principal_tower') {
+            // Rotating Arcane Truth-Core Floor Seal in center of chamber
+            const cx = (mapCfg.width / 2) * TILE_PX;
+            const cy = 6.5 * TILE_PX;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(now / 4200);
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([12, 8]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 92, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.34)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, 64, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
           }
 
           // Update & draw ambient zone particles

@@ -680,27 +680,62 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
         </div>
       )}
 
-      {/* PHASE 1: ILLUSTRATED AVG VISUAL NOVEL BRIEFING STAGE */}
-      {phase === 'BRIEFING' && currentDialog && (
-        <div className="vn-stage-frame min-h-[370px] sm:min-h-[410px] flex flex-col justify-between p-4 sm:p-6">
+      {/* PHASE 1: ILLUSTRATED AVG VISUAL NOVEL BRIEFING STAGE (Dual-Cast Spotlight + Chapter Mood Lighting) */}
+      {phase === 'BRIEFING' && currentDialog && (() => {
+        // Find most recent DIFFERENT speaker so the stage displays a true 2-character visual novel conversation!
+        const coStarDialog = mission.briefing
+          .slice(0, dialogIdx)
+          .reverse()
+          .find((d) => d.speakerId !== currentDialog.speakerId) ||
+          mission.briefing.slice(dialogIdx + 1).find((d) => d.speakerId !== currentDialog.speakerId);
+
+        const moodOverlayClass = isBoss
+          ? 'bg-gradient-to-b from-slate-950/75 via-indigo-950/40 to-rose-950/85'
+          : mission.chapter === 'L01'
+          ? 'bg-gradient-to-tr from-sky-950/45 via-amber-100/12 to-sky-400/20'
+          : mission.chapter === 'L02'
+          ? 'bg-gradient-to-b from-slate-900/45 via-cyan-500/10 to-blue-950/60'
+          : 'bg-gradient-to-b from-indigo-950/50 via-blue-900/15 to-slate-950/65';
+
+        return (
+        <div className="vn-stage-frame min-h-[395px] sm:min-h-[430px] flex flex-col justify-between p-4 sm:p-6">
           {/* Illustrated Anime Scene Backdrop */}
           <img
             src={sceneBg}
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
           />
-          <div
-            className={`pointer-events-none absolute inset-0 ${
-              isBoss
-                ? 'bg-gradient-to-b from-slate-950/65 via-indigo-950/35 to-slate-950/85'
-                : 'bg-gradient-to-b from-sky-950/30 via-white/15 to-slate-900/55'
-            }`}
-          />
+          <div className={`pointer-events-none absolute inset-0 ${moodOverlayClass}`} />
+          {/* Chapter-Specific Atmospheric Layer (Halftone Manga Dots / Cyber Scanlines / Courtroom Spotlight) */}
+          {isBoss ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(0deg, rgba(244,63,94,0.35) 0px, rgba(244,63,94,0.35) 1px, transparent 1px, transparent 5px)',
+              }}
+            />
+          ) : mission.chapter === 'L03' ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 52% 68% at 24% 48%, rgba(254, 249, 195, 0.24) 0%, transparent 72%)',
+              }}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 vn-halftone opacity-25"
+            />
+          )}
 
           {/* Top Visual Novel HUD Strip */}
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="px-3.5 py-1.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/25 text-xs font-black tracking-wider text-amber-300 flex items-center gap-1.5 shadow">
+            <span className="px-3.5 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/25 text-xs font-black tracking-wider text-amber-300 flex items-center gap-1.5 shadow">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               任務前導劇情（{dialogIdx + 1} / {mission.briefing.length}）
             </span>
@@ -747,17 +782,30 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             </div>
           </div>
 
-          {/* Center-Bottom Character Bust + Floating Glass Dialogue Box */}
-          <div className="relative z-10 mt-6 flex flex-col md:flex-row items-center md:items-end gap-4 sm:gap-5">
-            <div className="shrink-0 animate-breathe drop-shadow-[0_14px_24px_rgba(15,23,42,0.4)]">
-              <CharacterPortrait
-                characterId={currentDialog.speakerId}
-                expression={currentDialog.expression}
-                size="lg"
-              />
+          {/* Center-Bottom Dual-Cast Visual Novel Stage + Floating Glass Dialogue Box */}
+          <div className="relative z-10 mt-5 space-y-3">
+            {/* Character Standee Row (Active Speaker Highlighted, Co-Star Gently Dimmed in Back) */}
+            <div className="flex items-end justify-between px-2 sm:px-5">
+              <div className="shrink-0 transition-all duration-300 scale-105 drop-shadow-[0_16px_28px_rgba(15,23,42,0.48)]">
+                <CharacterPortrait
+                  characterId={currentDialog.speakerId}
+                  expression={currentDialog.expression}
+                  size="lg"
+                />
+              </div>
+
+              {coStarDialog && (
+                <div className="hidden sm:block shrink-0 transition-all duration-300 opacity-65 scale-90 brightness-90 saturate-75 drop-shadow-[0_10px_18px_rgba(15,23,42,0.35)]">
+                  <CharacterPortrait
+                    characterId={coStarDialog.speakerId}
+                    expression="serious"
+                    size="md"
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="flex-1 w-full space-y-2">
+            <div className="w-full space-y-2">
               {/* Angled Anime Speaker Nameplate */}
               <div className="inline-flex items-center gap-2 pl-4 pr-7 py-1.5 vn-nameplate bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 text-white text-xs sm:text-sm font-black tracking-wider shadow-lg">
                 <span>{currentDialog.speakerName}</span>
@@ -820,7 +868,8 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {logOpen && (
         <div

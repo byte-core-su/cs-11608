@@ -244,9 +244,15 @@ export const CharacterPortrait: React.FC<CharacterPortraitProps> = ({
       </motion.div>
 
       {size !== 'sm' && (name || role) && (
-        <div className="mt-2 text-center">
-          {name && <div className="text-xs md:text-sm font-black text-slate-800">{name}</div>}
-          {role && <div className="text-[11px] text-slate-500 font-medium">{role}</div>}
+        <div
+          className={`mt-2 text-center ${
+            isStandee
+              ? 'px-3 py-1 rounded-xl bg-white/90 backdrop-blur-xs border border-slate-200/90 shadow-sm'
+              : ''
+          }`}
+        >
+          {name && <div className="text-xs md:text-sm font-black text-slate-900">{name}</div>}
+          {role && <div className="text-[11px] text-slate-600 font-bold">{role}</div>}
           <span
             className={`inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${exp.badgeClass}`}
           >

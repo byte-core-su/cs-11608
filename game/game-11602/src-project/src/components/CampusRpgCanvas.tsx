@@ -3,6 +3,7 @@ import { CAMPUS_MAPS, TileSpriteRef } from '../data/campusMaps';
 import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus, getRecommendedNextMainId } from '../utils/missionUnlock';
+import { getCharacterSpritePalette } from './DetectivePortrait';
 import { soundFX, StepMaterial } from '../utils/soundManager';
 import { Compass, Gamepad2, Map as MapIcon, Sparkles, X } from 'lucide-react';
 
@@ -33,24 +34,38 @@ const DIR_TO_COL: Record<Direction, number> = {
   right: 26,
 };
 
-function getNpcBaseRow(seed: string): number {
-  const rows = [0, 3, 9, 12, 15];
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  return rows[hash % rows.length];
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const n = parseInt(clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// Deterministic per-NPC hue shift so NPCs in the same room have unmistakable distinct outfits
-function getNpcHueShift(missionId: string, seed: string): number {
-  const palette = [0, 32, 72, 128, 178, 218, 265, 312];
-  let hash = 0;
-  const key = `${missionId}-${seed}`;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 37 + key.charCodeAt(i)) >>> 0;
-  }
-  return palette[hash % palette.length];
+function scaleRgb(rgb: [number, number, number], factor: number): [number, number, number] {
+  return [
+    Math.max(0, Math.min(255, Math.round(rgb[0] * factor))),
+    Math.max(0, Math.min(255, Math.round(rgb[1] * factor))),
+    Math.max(0, Math.min(255, Math.round(rgb[2] * factor))),
+  ];
+}
+
+function colorDistSq(r1: number, g1: number, b1: number, r2: number, g2: number, b2: number): number {
+  const dr = r1 - r2;
+  const dg = g1 - g2;
+  const db = b1 - b2;
+  return dr * dr + dg * dg + db * db;
+}
+
+// Locked natural skin, blush, hand, and eye pixels from Kenney urban sprites (NEVER recolored!)
+const LOCKED_SKIN_RGB: Array<[number, number, number]> = [
+  [255, 201, 153], // #FFC999 bright skin
+  [241, 176, 137], // #F1B089 shaded skin
+  [255, 200, 161], // #FFC8A1 hands
+  [226, 151, 121], // #E29779 blush
+  [101, 65, 64],   // #654140 eyes
+];
+
+function getNpcTemplateRow(seed: string): number {
+  return getCharacterSpritePalette(seed).isLongHair ? 3 : 0;
 }
 
 interface AmbientParticle {
@@ -550,26 +565,99 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       ctx.drawImage(img, sx, sy, 16, 16, dx, dy, dw, dh);
     };
 
-    const getTintedCharacterFrame = (
+    /**
+     * Skin-locked pixel-level palette swap:
+     * Keeps natural warm skin & dark eyes 100% untouched (ZERO blue/green alien faces!)
+     * while remapping hair & outfit pixels to exact DetectivePortrait colors.
+     */
+    const getPaletteSwappedFrame = (
       img: HTMLImageElement,
       col: number,
       row: number,
-      hueShift: number
+      npcSeed: string
     ): HTMLCanvasElement | null => {
-      if (hueShift === 0) return null;
-      const cacheKey = `${col}_${row}_${hueShift}`;
+      const cacheKey = `pal_${col}_${row}_${npcSeed}`;
       const cached = tintedSpriteCacheRef.current.get(cacheKey);
       if (cached) return cached;
 
       const off = document.createElement('canvas');
       off.width = 16;
       off.height = 16;
-      const octx = off.getContext('2d');
+      const octx = off.getContext('2d', { willReadFrequently: true });
       if (!octx) return null;
       octx.imageSmoothingEnabled = false;
-      octx.filter = `hue-rotate(${hueShift}deg) saturate(1.12)`;
       octx.drawImage(img, col * 16, row * 16, 16, 16, 0, 0, 16, 16);
-      octx.filter = 'none';
+
+      const pal = getCharacterSpritePalette(
+        npcSeed === '__player__' ? 'detective-hero-11502' : npcSeed
+      );
+      const hairRgb = hexToRgb(pal.hair);
+      const hairHiRgb = hexToRgb(pal.hairHi);
+      const hairDarkRgb = scaleRgb(hairRgb, 0.66);
+      const outfitRgb = hexToRgb(pal.outfitMain);
+      const outfitDarkRgb = scaleRgb(outfitRgb, 0.76);
+      const pantsRgb: [number, number, number] =
+        pal.outfitMain.toLowerCase() === '#ffffff' ? [51, 65, 85] : [62, 54, 68];
+      const pantsDarkRgb = scaleRgb(pantsRgb, 0.78);
+
+      try {
+        const imgData = octx.getImageData(0, 0, 16, 16);
+        const data = imgData.data;
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const i = (y * 16 + x) * 4;
+            if (data[i + 3] < 20) continue;
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            // Lock natural skin, blush, hands, and eyes completely unchanged
+            let isLockedSkin = false;
+            for (const [sr, sg, sb] of LOCKED_SKIN_RGB) {
+              if (colorDistSq(r, g, b, sr, sg, sb) <= 180) {
+                isLockedSkin = true;
+                break;
+              }
+            }
+            if (isLockedSkin) continue;
+
+            // Hair region (rows 0..8 on Kenney template 0 & 3)
+            if (y <= 9 && colorDistSq(r, g, b, 220, 134, 82) <= 220) {
+              [data[i], data[i + 1], data[i + 2]] = hairHiRgb;
+            } else if (y <= 9 && colorDistSq(r, g, b, 197, 118, 82) <= 220) {
+              [data[i], data[i + 1], data[i + 2]] = hairRgb;
+            } else if (y <= 8 && colorDistSq(r, g, b, 141, 82, 67) <= 220) {
+              [data[i], data[i + 1], data[i + 2]] = hairDarkRgb;
+            } else if (
+              // Shirt / jacket (template 0 teal #42A379 / template 3 crimson #C2504D)
+              colorDistSq(r, g, b, 66, 163, 121) <= 240 ||
+              colorDistSq(r, g, b, 194, 80, 77) <= 240
+            ) {
+              [data[i], data[i + 1], data[i + 2]] = outfitRgb;
+            } else if (
+              colorDistSq(r, g, b, 54, 144, 105) <= 240 ||
+              colorDistSq(r, g, b, 165, 66, 64) <= 240
+            ) {
+              [data[i], data[i + 1], data[i + 2]] = outfitDarkRgb;
+            } else if (
+              // Pants (template 0 cream #D6D4AA / template 3 lavender #A09CCA)
+              colorDistSq(r, g, b, 214, 212, 170) <= 240 ||
+              colorDistSq(r, g, b, 160, 156, 202) <= 240
+            ) {
+              [data[i], data[i + 1], data[i + 2]] = pantsRgb;
+            } else if (
+              colorDistSq(r, g, b, 197, 185, 147) <= 240 ||
+              colorDistSq(r, g, b, 122, 119, 164) <= 240
+            ) {
+              [data[i], data[i + 1], data[i + 2]] = pantsDarkRgb;
+            }
+          }
+        }
+        octx.putImageData(imgData, 0, 0);
+      } catch {
+        // Fallback if canvas tainted
+      }
+
       tintedSpriteCacheRef.current.set(cacheKey, off);
       return off;
     };
@@ -582,8 +670,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       dir: Direction,
       frameOffset: number,
       highlightColor?: string,
-      hueShift = 0,
-      npcSeed?: string
+      npcSeed?: string,
+      bobOffset = 0
     ) => {
       const px = tileX * TILE_PX;
       const py = tileY * TILE_PX;
@@ -597,30 +685,31 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       }
       ctx.beginPath();
       ctx.ellipse(px + TILE_PX / 2, py + TILE_PX * 0.84, 14, 6, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(44, 24, 16, 0.42)';
+      ctx.fillStyle = 'rgba(44, 24, 16, 0.44)';
       ctx.fill();
       ctx.restore();
 
+      const drawY = py - 6 + bobOffset;
       const img = imagesRef.current.urban;
       if (img && img.complete && img.naturalWidth > 0) {
         const col = DIR_TO_COL[dir];
         const row = baseRow + frameOffset;
-        const tinted = getTintedCharacterFrame(img, col, row, hueShift);
-        if (tinted) {
-          ctx.drawImage(tinted, 0, 0, 16, 16, px, py - 6, TILE_PX, TILE_PX);
+        const swapped = npcSeed ? getPaletteSwappedFrame(img, col, row, npcSeed) : null;
+        if (swapped) {
+          ctx.drawImage(swapped, 0, 0, 16, 16, px, drawY, TILE_PX, TILE_PX);
         } else {
-          ctx.drawImage(img, col * 16, row * 16, 16, 16, px, py - 6, TILE_PX, TILE_PX);
+          ctx.drawImage(img, col * 16, row * 16, 16, 16, px, drawY, TILE_PX, TILE_PX);
         }
       } else {
         ctx.fillStyle = '#d97706';
-        ctx.fillRect(px + 10, py + 6, 28, 36);
+        ctx.fillRect(px + 10, drawY + 12, 28, 36);
       }
 
       // Signature pixel accessories synced 1-to-1 with bespoke DetectivePortrait sheets!
       if (npcSeed) {
         ctx.save();
         const cx = Math.round(px + TILE_PX / 2);
-        const topY = Math.round(py - 4);
+        const topY = Math.round(py - 4 + bobOffset);
         if (npcSeed === '__player__') {
           // Detective hat (warm oak brim + gold band)
           ctx.fillStyle = '#78350f';
@@ -866,8 +955,33 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
           for (let y = 0; y < mapCfg.height; y++) {
             for (let x = 0; x < mapCfg.width; x++) {
-              drawTileSprite(ctx, mapCfg.groundGrid[y][x], x * TILE_PX, y * TILE_PX);
+              const tile = mapCfg.groundGrid[y][x];
+              drawTileSprite(ctx, tile, x * TILE_PX, y * TILE_PX);
+              // Subtle deterministic floor tile micro-variation (breaks flat uniform tiling)
+              if (y >= 2 && y < mapCfg.height - 1 && x >= 1 && x < mapCfg.width - 1) {
+                const h = (x * 37 + y * 17) % 11;
+                if (h === 0) {
+                  ctx.fillStyle = 'rgba(255, 251, 235, 0.05)';
+                  ctx.fillRect(x * TILE_PX + 2, y * TILE_PX + 2, TILE_PX - 4, TILE_PX - 4);
+                } else if (h === 5) {
+                  ctx.fillStyle = 'rgba(44, 24, 16, 0.04)';
+                  ctx.fillRect(x * TILE_PX + 3, y * TILE_PX + 3, TILE_PX - 6, TILE_PX - 6);
+                }
+              }
             }
+          }
+
+          // Cozy doorway welcome rugs beneath portals
+          for (const portal of mapCfg.portals) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(180, 83, 9, 0.34)';
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(portal.x * TILE_PX + 6, portal.y * TILE_PX + 8, TILE_PX - 12, TILE_PX - 16, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
           }
 
           // Wall Ambient Occlusion (AO) depth shadows along top/side/bottom interior edges
@@ -1076,11 +1190,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
           for (const m of zoneMissions) {
             const st = getMissionStatus(m, records, teacherConfig);
-            const npcRow = getNpcBaseRow(m.npcSeed);
-            const hueShift = getNpcHueShift(m.id, m.npcSeed);
-            const idleFrame = Math.floor(now / 700 + m.orderIndex) % 2 === 0 ? 0 : 1;
+            const npcRow = getNpcTemplateRow(m.npcSeed);
+            const idleBob = Math.sin(now / 620 + m.orderIndex * 1.9) * 1.4;
 
-            // Living NPC: turn toward player when player approaches within 2.9 tiles!
+            // Living NPC: face player within 2.9 tiles; otherwise periodically glance left/right!
             let npcDir: Direction = 'down';
             const distToPlayer = Math.hypot(p.x - m.mapX, p.y - m.mapY);
             if (distToPlayer <= 2.9) {
@@ -1090,6 +1203,13 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 npcDir = ndx < 0 ? 'left' : 'right';
               } else {
                 npcDir = ndy < 0 ? 'up' : 'down';
+              }
+            } else {
+              const glancePhase = ((now / 1000) + m.orderIndex * 2.37) % 7.5;
+              if (glancePhase < 1.35) {
+                npcDir = m.orderIndex % 2 === 0 ? 'left' : 'right';
+              } else if (glancePhase > 4.2 && glancePhase < 5.3) {
+                npcDir = m.orderIndex % 2 === 0 ? 'right' : 'left';
               }
             }
 
@@ -1110,16 +1230,17 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                   m.mapY,
                   npcRow,
                   npcDir,
-                  idleFrame === 0 ? 0 : 1,
+                  0,
                   aura,
-                  hueShift,
-                  m.npcSeed
+                  m.npcSeed,
+                  idleBob
                 );
               },
             });
           }
 
           const playerFrame = p.moving ? (Math.floor(p.animTimer) % 2 === 0 ? 1 : 2) : 0;
+          const playerBob = p.moving ? -Math.abs(Math.sin(p.animTimer * 1.4)) * 1.6 : Math.sin(now / 580) * 1.0;
           renderables.push({
             sortY: p.y,
             draw: () => {
@@ -1127,12 +1248,12 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 ctx,
                 p.x,
                 p.y,
-                6,
+                0,
                 p.dir,
                 playerFrame,
                 'rgba(245, 158, 11, 0.38)',
-                0,
-                '__player__'
+                '__player__',
+                playerBob
               );
             },
           });
@@ -1142,25 +1263,36 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             item.draw();
           }
 
-          // Zone-Specific Hand-Crafted Architectural Landmarks, Atmospheric Lighting & 60fps Particles
+          // Zone-Specific Hand-Crafted Architectural Landmarks, Volumetric God Rays & Additive Glows
           ctx.save();
+          const rayColor =
+            timeOfDay.id === 'starlit'
+              ? 'rgba(147, 197, 253, 0.14)'
+              : timeOfDay.id === 'dusk'
+              ? 'rgba(253, 186, 116, 0.22)'
+              : 'rgba(255, 246, 204, 0.24)';
+
           if (zoneId === 'library_counseling') {
-            // Diagonal warm golden window light shafts
+            // Diagonal volumetric window light shafts (God Rays)
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
             for (const wx of [2, 6, 10, 14, 18, 22]) {
               const bx = wx * TILE_PX + 10;
               const by = 2 * TILE_PX;
-              const grad = ctx.createLinearGradient(bx, by, bx + 70, by + 165);
-              grad.addColorStop(0, 'rgba(255, 244, 200, 0.22)');
+              const sway = Math.sin(now / 2200 + wx) * 4;
+              const grad = ctx.createLinearGradient(bx, by, bx + 78, by + 195);
+              grad.addColorStop(0, rayColor);
               grad.addColorStop(1, 'rgba(255, 244, 200, 0)');
               ctx.fillStyle = grad;
               ctx.beginPath();
               ctx.moveTo(bx, by);
-              ctx.lineTo(bx + 32, by);
-              ctx.lineTo(bx + 96, by + 165);
-              ctx.lineTo(bx + 42, by + 165);
+              ctx.lineTo(bx + 34, by);
+              ctx.lineTo(bx + 108 + sway, by + 195);
+              ctx.lineTo(bx + 46 + sway, by + 195);
               ctx.closePath();
               ctx.fill();
             }
+            ctx.restore();
             // Decorative library festival pennant bunting along north gallery
             const buntingColors = ['#d97706', '#16a34a', '#2563eb', '#dc2626', '#eab308'];
             for (let i = 0; i < 18; i++) {
@@ -1177,20 +1309,38 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             }
             ctx.globalAlpha = 1;
           } else if (zoneId === 'boardgame_arena') {
-            // Warm tabletop spotlight pools over poker tables
+            // Additive warm tabletop spotlight pools + diagonal hall sunbeams
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const wx of [3, 9, 15, 20]) {
+              const bx = wx * TILE_PX + 6;
+              const by = 2 * TILE_PX;
+              const grad = ctx.createLinearGradient(bx, by, bx + 72, by + 170);
+              grad.addColorStop(0, rayColor);
+              grad.addColorStop(1, 'rgba(255, 244, 200, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx + 30, by);
+              ctx.lineTo(bx + 96, by + 170);
+              ctx.lineTo(bx + 42, by + 170);
+              ctx.closePath();
+              ctx.fill();
+            }
             for (const spot of [
-              { x: 10.5 * TILE_PX, y: 4.5 * TILE_PX, r: 105 },
-              { x: 16.5 * TILE_PX, y: 4.5 * TILE_PX, r: 95 },
-              { x: 11.5 * TILE_PX, y: 11 * TILE_PX, r: 100 },
+              { x: 10.5 * TILE_PX, y: 4.5 * TILE_PX, r: 112 },
+              { x: 16.5 * TILE_PX, y: 4.5 * TILE_PX, r: 102 },
+              { x: 11.5 * TILE_PX, y: 11 * TILE_PX, r: 108 },
             ]) {
               const sg = ctx.createRadialGradient(spot.x, spot.y, 10, spot.x, spot.y, spot.r);
-              sg.addColorStop(0, 'rgba(254, 243, 199, 0.2)');
+              sg.addColorStop(0, 'rgba(254, 243, 199, 0.22)');
               sg.addColorStop(1, 'rgba(254, 243, 199, 0)');
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(spot.x, spot.y, spot.r, 0, Math.PI * 2);
               ctx.fill();
             }
+            ctx.restore();
             // Overhead warm club string lights along top beam
             ctx.strokeStyle = 'rgba(78, 44, 22, 0.55)';
             ctx.lineWidth = 2;
@@ -1203,9 +1353,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               const bx = TILE_PX * 1.5 + t * (CANVAS_W - TILE_PX * 3);
               const by = TILE_PX * 1.9 + Math.sin(t * Math.PI) * 24;
               const bulbGlow = 0.6 + 0.3 * Math.sin(now / 320 + i * 0.9);
-              ctx.fillStyle = `rgba(253, 224, 71, ${bulbGlow * 0.35})`;
+              ctx.fillStyle = `rgba(253, 224, 71, ${bulbGlow * 0.38})`;
               ctx.beginPath();
-              ctx.arc(bx, by + 3, 10, 0, Math.PI * 2);
+              ctx.arc(bx, by + 3, 11, 0, Math.PI * 2);
               ctx.fill();
               ctx.fillStyle = `rgba(254, 249, 195, ${bulbGlow})`;
               ctx.beginPath();
@@ -1230,34 +1380,88 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 ctx.fillRect(rx + 11, ry + 4 + row * 6, 12, 2.5);
               }
             }
-            // Gentle sunlight wash over bottom-right Eco-Garden
+            // Volumetric diagonal God Rays + additive server LED floor bounce + Eco-Garden sunlight
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const wx of [3, 7, 11]) {
+              const bx = wx * TILE_PX + 8;
+              const by = 2 * TILE_PX;
+              const sway = Math.sin(now / 2400 + wx) * 4;
+              const grad = ctx.createLinearGradient(bx, by, bx + 78, by + 185);
+              grad.addColorStop(0, rayColor);
+              grad.addColorStop(1, 'rgba(255, 244, 200, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.lineTo(bx + 32, by);
+              ctx.lineTo(bx + 104 + sway, by + 185);
+              ctx.lineTo(bx + 44 + sway, by + 185);
+              ctx.closePath();
+              ctx.fill();
+            }
+            // Cool cyan-green additive glow spilling from north server racks onto lab floor
+            const srvGlow = ctx.createRadialGradient(
+              18.8 * TILE_PX,
+              2.3 * TILE_PX,
+              14,
+              18.8 * TILE_PX,
+              2.8 * TILE_PX,
+              165
+            );
+            srvGlow.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+            srvGlow.addColorStop(0.6, 'rgba(74, 222, 128, 0.07)');
+            srvGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = srvGlow;
+            ctx.fillRect(14 * TILE_PX, 2 * TILE_PX, 10 * TILE_PX, 5 * TILE_PX);
+
+            // Warm sun-dappled bloom over bottom-right Eco-Garden
             const eg = ctx.createRadialGradient(
               19.5 * TILE_PX,
               11 * TILE_PX,
               20,
               19.5 * TILE_PX,
               11 * TILE_PX,
-              190
+              205
             );
-            eg.addColorStop(0, 'rgba(254, 249, 195, 0.2)');
+            eg.addColorStop(0, 'rgba(254, 249, 195, 0.24)');
             eg.addColorStop(1, 'rgba(254, 249, 195, 0)');
             ctx.fillStyle = eg;
             ctx.fillRect(15 * TILE_PX, 8 * TILE_PX, 9 * TILE_PX, 7 * TILE_PX);
+            ctx.restore();
           } else if (zoneId === 'principal_tower') {
-            // Rotating Arcane Truth-Core Floor Seal in center of chamber
+            // Rotating Arcane Truth-Core Floor Seal + Additive Crystal Light Bloom
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const towerBloom = ctx.createRadialGradient(
+              (mapCfg.width / 2) * TILE_PX,
+              6.5 * TILE_PX,
+              18,
+              (mapCfg.width / 2) * TILE_PX,
+              6.5 * TILE_PX,
+              210
+            );
+            towerBloom.addColorStop(0, 'rgba(103, 232, 249, 0.22)');
+            towerBloom.addColorStop(0.5, 'rgba(192, 132, 252, 0.12)');
+            towerBloom.addColorStop(1, 'rgba(103, 232, 249, 0)');
+            ctx.fillStyle = towerBloom;
+            ctx.beginPath();
+            ctx.arc((mapCfg.width / 2) * TILE_PX, 6.5 * TILE_PX, 210, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
             const cx = (mapCfg.width / 2) * TILE_PX;
             const cy = 6.5 * TILE_PX;
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(now / 4200);
-            ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
             ctx.lineWidth = 2.4;
             ctx.setLineDash([12, 8]);
             ctx.beginPath();
             ctx.arc(0, 0, 92, 0, Math.PI * 2);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.34)';
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.38)';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.arc(0, 0, 64, 0, Math.PI * 2);
@@ -1751,7 +1955,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         </div>
       </div>
 
-      {/* Main Scaled 24x15 RPG Viewport — 100% Unobstructed Corners! */}
+      {/* Main Scaled 24x15 RPG Viewport — 100% Unobstructed Corners + JRPG Camera Focus Pull on Dialogue! */}
       <div className="relative flex-1 min-h-0 max-w-full aspect-[24/15] rounded-xl overflow-hidden border-4 border-[#5c381e] ring-4 ring-[#c89256] shadow-2xl bg-[#d8c39e]">
         <canvas
           ref={canvasRef}
@@ -1775,7 +1979,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           onMouseLeave={() => {
             hoverTileRef.current = null;
           }}
-          className="absolute max-w-none cursor-pointer touch-none"
+          className={`absolute max-w-none cursor-pointer touch-none transition-[transform,filter] duration-500 ease-out ${
+            isModalOpen ? 'scale-[1.08] blur-[1.5px] brightness-[0.88]' : 'scale-100 blur-0 brightness-100'
+          }`}
         />
 
         {!sheetsLoaded && (

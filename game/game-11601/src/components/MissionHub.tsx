@@ -660,9 +660,9 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                         soundEngine.playSfx('confirm');
                         onSelectMission(m);
                       }}
-                      className={`cyber-panel p-4 flex flex-col justify-between relative overflow-hidden transition ${
+                      className={`cyber-panel holo-card-sheen p-4 flex flex-col justify-between relative overflow-hidden transition ${
                         status.unlocked
-                          ? 'hover:-translate-y-1 hover:border-blue-400 cursor-pointer'
+                          ? 'hover:-translate-y-1 hover:border-blue-400 hover:shadow-lg cursor-pointer'
                           : 'opacity-60 grayscale-[25%]'
                       } ${isCurrentTarget ? 'ring-2 ring-amber-400' : ''}`}
                     >
@@ -715,8 +715,8 @@ export const MissionHub: React.FC<MissionHubProps> = ({
 
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white font-mono text-xs font-black">
-                            {m.id}
+                          <span className="agency-case-tag px-2.5 py-0.5 rounded-l-lg bg-gradient-to-r from-blue-700 to-blue-600 text-white font-mono text-xs font-black shadow-xs">
+                            CASE // {m.id}
                           </span>
                           <span className="text-[11px] text-slate-500 font-bold flex items-center gap-1">
                             {m.panelMode === 'SCRATCH_LAB' ? (

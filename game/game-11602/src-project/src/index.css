@@ -262,19 +262,40 @@
   animation: chalkDrawStroke 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
 
-/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel with Fiber Grain */
+/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel with Brass Corner Rivets */
 .rpg-panel {
+  position: relative;
   background-color: #f8ecd4;
   background-image:
-    radial-gradient(rgba(139, 90, 43, 0.06) 1px, transparent 1px),
+    radial-gradient(circle at 12px 12px, #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at 12px calc(100% - 12px), #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(rgba(139, 90, 43, 0.055) 1px, transparent 1px),
     linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
-  background-size: 16px 16px, 100% 100%;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 16px 16px, 100% 100%;
   color: #2a170c;
   border: 4px solid #5c381e;
   box-shadow:
     inset 0 0 0 3px #d9a066,
     inset 0 0 0 5px #8b5a2b,
-    0 16px 38px rgba(59, 35, 20, 0.38);
+    0 20px 44px rgba(44, 24, 16, 0.42);
+}
+
+/* Handcrafted Journal / Modal Page-Unfold Entrance */
+@keyframes journalOpenAnim {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.955);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.journal-open-anim {
+  animation: journalOpenAnim 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Carved Oak Wooden Header Plaque with Subtle Grain */
@@ -356,11 +377,16 @@
   animation: bossCrystalFloat 3.2s ease-in-out infinite;
 }
 
-/* Parchment Sub-Card inside Puzzles & Noticeboard */
+/* Handcrafted Detective Field-Journal Parchment Sub-Card with Margin Accent */
 .parchment-card {
   background-color: #fffcf5;
+  background-image:
+    linear-gradient(90deg, transparent 10px, rgba(180, 83, 9, 0.14) 10px, rgba(180, 83, 9, 0.14) 11.5px, transparent 11.5px),
+    repeating-linear-gradient(180deg, transparent 0px, transparent 27px, rgba(180, 130, 70, 0.07) 27px, rgba(180, 130, 70, 0.07) 28px);
   border: 2px solid #cfa977;
-  box-shadow: 0 2px 0 rgba(139, 90, 43, 0.16);
+  border-left-width: 4px;
+  border-left-color: #a87544;
+  box-shadow: 0 3px 0 rgba(139, 90, 43, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   color: #2a170c;
 }
 

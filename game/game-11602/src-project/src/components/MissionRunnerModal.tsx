@@ -358,7 +358,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   return (
     <div style={visible ? undefined : { display: 'none' }} className="fixed inset-0 z-50 bg-[#241409]/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       <BlockKitProvider key={mission.id} storageKey={draftStorageKey}>
-      <div className="w-full max-w-6xl rounded-2xl rpg-panel overflow-hidden flex flex-col max-h-[96dvh]">
+      <div className="w-full max-w-6xl rounded-2xl rpg-panel journal-open-anim overflow-hidden flex flex-col max-h-[96dvh]">
         {/* Wooden Plaque Header */}
         <div className="px-4 py-3 rpg-wood-bar flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

@@ -405,12 +405,52 @@ const CourtVerdictSubEngine: React.FC<{
           className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
         />
         <div
-          className={`pointer-events-none absolute inset-0 ${
+          className={`pointer-events-none absolute inset-0 transition-all duration-500 ${
             isBossSuspect
-              ? 'bg-gradient-to-r from-slate-950/75 via-indigo-950/55 to-slate-950/75'
+              ? 'bg-gradient-to-r from-slate-950/78 via-indigo-950/52 to-slate-950/78'
+              : stamped || expression === 'shocked'
+              ? 'bg-gradient-to-r from-slate-950/58 via-indigo-950/32 to-slate-950/58'
               : 'bg-gradient-to-r from-white/75 via-sky-50/58 to-amber-50/68'
           }`}
         />
+
+        {/* Dramatic Focused Witness Spotlight Cone (Activates on Verdict Break / Shocked / Boss!) */}
+        {(stamped || expression === 'shocked' || expression === 'nervous' || isBossSuspect) && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+            style={{
+              background: isBossSuspect
+                ? 'radial-gradient(ellipse 42% 85% at 22% 42%, rgba(244, 63, 94, 0.30) 0%, rgba(56, 189, 248, 0.14) 45%, transparent 74%)'
+                : 'radial-gradient(ellipse 46% 90% at 50% 34%, rgba(254, 249, 195, 0.44) 0%, rgba(251, 191, 36, 0.12) 48%, transparent 74%)',
+            }}
+          />
+        )}
+
+        {/* Subtle Floating Foreground Bokeh Orbs for Anime Depth-of-Field */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span
+            className="stage-bokeh w-10 h-10 top-6 left-8"
+            style={{
+              background: isBossSuspect ? 'rgba(244,63,94,0.28)' : 'rgba(253,224,71,0.34)',
+              animationDelay: '0s',
+            }}
+          />
+          <span
+            className="stage-bokeh w-6 h-6 bottom-12 right-12"
+            style={{
+              background: isBossSuspect ? 'rgba(56,189,248,0.3)' : 'rgba(147,197,253,0.4)',
+              animationDelay: '1.8s',
+            }}
+          />
+          <span
+            className="stage-bokeh w-5 h-5 top-16 right-28"
+            style={{
+              background: 'rgba(255,255,255,0.42)',
+              animationDelay: '3.2s',
+            }}
+          />
+        </div>
 
         {stamped && (
           <>

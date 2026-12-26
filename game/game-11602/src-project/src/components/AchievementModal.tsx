@@ -109,7 +109,7 @@ export const AchievementModal: React.FC<AchievementModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[90vh] rounded-2xl rpg-panel overflow-hidden flex flex-col text-[#2a170c]"
+        className="w-full max-w-4xl max-h-[90vh] rounded-2xl rpg-panel journal-open-anim overflow-hidden flex flex-col text-[#2a170c]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Wooden Header */}

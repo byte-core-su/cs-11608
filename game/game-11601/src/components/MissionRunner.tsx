@@ -148,6 +148,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const [shaking, setShaking] = useState(false);
   const [cutIn, setCutIn] = useState<CutInPayload | null>(null);
   const [slowMoFlash, setSlowMoFlash] = useState(false);
+  const [wipeKey, setWipeKey] = useState<number | null>(null);
   const [medalCeremony, setMedalCeremony] = useState<AcademyMedalPayload | null>(null);
 
   const timerRef = useRef<number | null>(null);
@@ -263,7 +264,15 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const triggerShake = useCallback(() => {
     setShaking(false);
     window.setTimeout(() => setShaking(true), 10);
-    window.setTimeout(() => setShaking(false), 420);
+    window.setTimeout(() => setShaking(false), 480);
+  }, []);
+
+  const triggerSceneWipe = useCallback(() => {
+    const id = Date.now();
+    setWipeKey(id);
+    window.setTimeout(() => {
+      setWipeKey((cur) => (cur === id ? null : cur));
+    }, 520);
   }, []);
 
   const triggerCutIn = useCallback(
@@ -403,6 +412,8 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           portraitSrc: COMMANDER_ACTION_PORTRAIT,
           tone: 'crimson',
         });
+      } else {
+        triggerSceneWipe();
       }
       setStepIdx((i) => i + 1);
     } else {
@@ -420,9 +431,10 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     if (dialogIdx + 1 < mission.briefing.length) {
       setDialogIdx(dialogIdx + 1);
     } else {
+      triggerSceneWipe();
       setPhase('CHALLENGE');
     }
-  }, [currentDialog, typedChars, dialogIdx, mission.briefing.length]);
+  }, [currentDialog, typedChars, dialogIdx, mission.briefing.length, triggerSceneWipe]);
 
   const handlePrevDialog = () => {
     if (dialogIdx === 0) return;
@@ -761,6 +773,31 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
             />
           )}
 
+          {/* Soft Foreground Bokeh Light Particles for Cinematic Anime Depth */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <span
+              className="stage-bokeh w-12 h-12 top-12 left-10"
+              style={{
+                background: isBoss ? 'rgba(244,63,94,0.28)' : 'rgba(253,224,71,0.34)',
+                animationDelay: '0s',
+              }}
+            />
+            <span
+              className="stage-bokeh w-8 h-8 top-24 right-16"
+              style={{
+                background: isBoss ? 'rgba(56,189,248,0.3)' : 'rgba(147,197,253,0.38)',
+                animationDelay: '1.6s',
+              }}
+            />
+            <span
+              className="stage-bokeh w-6 h-6 bottom-28 left-1/3"
+              style={{
+                background: 'rgba(255,255,255,0.42)',
+                animationDelay: '3s',
+              }}
+            />
+          </div>
+
           {/* Top Visual Novel HUD Strip */}
           <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="px-3.5 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/25 text-xs font-black tracking-wider text-amber-300 flex items-center gap-1.5 shadow">
@@ -801,6 +838,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               type="button"
               onClick={() => {
                 soundEngine.playSfx('switch');
+                triggerSceneWipe();
                 setPhase('CHALLENGE');
               }}
               className="px-3.5 py-1.5 rounded-full bg-white/90 hover:bg-amber-300 text-slate-800 border border-white/70 text-xs font-black shadow cursor-pointer transition"
@@ -1184,6 +1222,25 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           </div>
         </div>
       )}
+      {/* Tactile Crimson Screen-Edge Damage Vignette on Mistake */}
+      {shaking && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[72] pointer-events-none damage-vignette"
+        />
+      )}
+
+      {/* Sleek Diagonal Anime Scene Wipe Transition */}
+      {wipeKey && (
+        <div
+          key={wipeKey}
+          aria-hidden="true"
+          className="fixed inset-0 z-[76] pointer-events-none overflow-hidden"
+        >
+          <div className="anime-wipe-bar absolute -inset-y-10 -inset-x-24 bg-gradient-to-r from-blue-800 via-sky-500 to-amber-300 border-x-8 border-white shadow-2xl" />
+        </div>
+      )}
+
       {/* Slow-Motion Golden-Blue Victory Impact Flash */}
       {slowMoFlash && (
         <div className="fixed inset-0 z-[80] pointer-events-none bg-gradient-to-tr from-sky-200/80 via-white/90 to-amber-200/85 victory-slowmo-flash" />

@@ -412,6 +412,30 @@ function getDesign(seed: string): CharacterDesign {
   };
 }
 
+export interface CharacterSpritePalette {
+  hair: string;
+  hairHi: string;
+  outfitMain: string;
+  outfitTrim: string;
+  isLongHair: boolean;
+}
+
+/** Exports exact hair/outfit palette synced 1-to-1 with 2D Campus RPG pixel sprites (skin locked natural!) */
+export function getCharacterSpritePalette(seed: string): CharacterSpritePalette {
+  const d = getDesign(seed);
+  return {
+    hair: d.hair,
+    hairHi: d.hairHi,
+    outfitMain: d.outfitMain,
+    outfitTrim: d.outfitTrim,
+    isLongHair:
+      d.hairStyle === 'ponytail' ||
+      d.hairStyle === 'bob' ||
+      d.hairStyle === 'wavy' ||
+      d.hairStyle === 'bun',
+  };
+}
+
 interface DetectivePortraitProps {
   seed: string;
   alt?: string;

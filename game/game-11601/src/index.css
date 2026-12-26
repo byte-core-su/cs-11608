@@ -364,6 +364,85 @@ body {
   animation: medalSheenSweep 2.5s ease-in-out infinite;
 }
 
+/* Holographic Diagonal Sheen Sweep on Mission Hub Cards */
+.holo-card-sheen {
+  position: relative;
+}
+
+.holo-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.52) 48%,
+    rgba(147, 197, 253, 0.25) 54%,
+    transparent 74%
+  );
+  transform: translateX(-135%);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.holo-card-sheen:hover::after {
+  transform: translateX(135%);
+}
+
+/* Persona / Blue Archive Style Slanted Classified Case Tag */
+.agency-case-tag {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+  padding-right: 16px;
+}
+
+/* Floating Foreground Atmospheric Bokeh Light Particles */
+@keyframes stageBokehDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(10px, -16px, 0) scale(1.22);
+    opacity: 0.68;
+  }
+}
+
+.stage-bokeh {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(2px);
+  animation: stageBokehDrift 6.5s ease-in-out infinite;
+}
+
+/* Tactile Crimson Screen-Edge Damage Vignette on Mistake */
+@keyframes damageVignettePulse {
+  0% { opacity: 0; }
+  22% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.damage-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 56%,
+    rgba(225, 29, 72, 0.38) 88%,
+    rgba(190, 18, 60, 0.62) 100%
+  );
+  animation: damageVignettePulse 0.48s ease-out forwards;
+}
+
+/* Sleek Diagonal Anime Scene Wipe Transition */
+@keyframes animeWipeSweep {
+  0% { transform: translateX(-125%) skewX(-16deg); opacity: 0.96; }
+  45% { transform: translateX(0%) skewX(-16deg); opacity: 0.98; }
+  100% { transform: translateX(125%) skewX(-16deg); opacity: 0; }
+}
+
+.anime-wipe-bar {
+  animation: animeWipeSweep 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Diagonal Anime Speedlines Overlay */
 .cutin-speedlines {
   background-image: repeating-linear-gradient(

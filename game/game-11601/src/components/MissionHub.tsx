@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Award,
   Star,
@@ -92,7 +92,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(() => getPendingQueue().length);
-  const [checkpoints] = useState(() => loadCheckpoints(profile));
+  const checkpoints = useMemo(() => loadCheckpoints(profile), [profile, records]);
   const [flushing, setFlushing] = useState(false);
 
   useEffect(() => {
@@ -487,7 +487,51 @@ export const MissionHub: React.FC<MissionHubProps> = ({
       </header>
 
       {/* 2. Illustrated Sunny Academy Spotlight Banner */}
-      {nextRecommendedMission && (
+      {completedMain.length >= 20 && completedSide.length >= 6 ? (
+        <section className="vn-stage-frame p-5 flex flex-col md:flex-row items-center justify-between gap-5 border-amber-400">
+          <img
+            src="./assets/bg/bg_academy_title.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-amber-50/94 via-white/90 to-emerald-50/88" />
+
+          <div className="relative z-10 flex items-center gap-4">
+            <div className="hidden sm:block">
+              <CharacterPortrait
+                characterId="commander_lin"
+                expression="happy"
+                size="md"
+              />
+            </div>
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-black shadow-xs">
+                <Trophy className="w-3.5 h-3.5" />
+                🏆 全 26 關制霸達成！
+              </div>
+              <h2 className="text-xl md:text-2xl font-black text-slate-800">
+                恭喜完成《資安特勤局》全部主線 20 關＋支線 6 關！
+              </h2>
+              <p className="text-xs md:text-sm text-slate-700 font-bold max-w-2xl">
+                主線平均 {mainAvg} 分・累計 ★ {totalStars} / 78 星，隨時可開啟戰報下載結業證書或重練刷新滿分！
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playSfx('confirm');
+              onOpenReport();
+            }}
+            className="relative z-10 game-btn-secondary px-7 py-3.5 font-black text-sm md:text-base tracking-wider flex items-center gap-2 shrink-0 cursor-pointer"
+          >
+            <Award className="w-4 h-4" />
+            開啟戰報與證書
+          </button>
+        </section>
+      ) : nextRecommendedMission && (
         <section className="vn-stage-frame p-5 flex flex-col md:flex-row items-center justify-between gap-5">
           <img
             src="./assets/bg/bg_academy_title.jpg"

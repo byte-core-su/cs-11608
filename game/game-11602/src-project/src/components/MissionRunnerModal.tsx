@@ -107,6 +107,33 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     bodyScrollRef.current?.scrollTo({ top: 0 });
   }, [mission, phase]);
 
+  // 較高的積木題驗證通過後，自動將新出現的「完成／領取」按鈕捲入視線，避免藏在積木盒後方
+  useEffect(() => {
+    if (!visible || phase !== 'PUZZLE') return;
+    const container = bodyScrollRef.current;
+    if (!container) return;
+    let scrolledBtn: Element | null = null;
+    const checkAndScroll = () => {
+      const candidates = container.querySelectorAll<HTMLButtonElement>('.puzzle-readable button');
+      for (const btn of candidates) {
+        const txt = (btn.textContent || '').trim();
+        if (
+          /^(✅|⭐|🏆|完成 |通過麗娜|主機開機檢測通過|儲藏櫃完全解碼)/.test(txt) &&
+          btn !== scrolledBtn
+        ) {
+          scrolledBtn = btn;
+          window.setTimeout(() => {
+            btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 80);
+          break;
+        }
+      }
+    };
+    const obs = new MutationObserver(checkAndScroll);
+    obs.observe(container, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, [visible, phase, mission?.id]);
+
   const prevMissionIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!mission) {

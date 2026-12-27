@@ -97,7 +97,7 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   projectorMode,
   onToggleProjectorMode,
 }) => {
-  const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL'>('L01');
+  const [chapterFilter, setChapterFilter] = useState<ChapterId | 'ALL' | 'WEAK'>('L01');
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(() => getPendingQueue().length);
   const checkpoints = useMemo(() => loadCheckpoints(profile), [profile, records]);
@@ -194,7 +194,33 @@ export const MissionHub: React.FC<MissionHubProps> = ({
     mainMissions[mainMissions.length - 1];
 
   const visibleChapters: ChapterId[] =
-    chapterFilter === 'ALL' ? ['L01', 'L02', 'L03', 'FINAL'] : [chapterFilter];
+    chapterFilter === 'ALL'
+      ? ['L01', 'L02', 'L03', 'FINAL']
+      : chapterFilter === 'WEAK'
+      ? []
+      : [chapterFilter];
+
+  const weakMissions = useMemo(() => {
+    return missions
+      .filter((m) => {
+        const rec = records[m.id];
+        if (!rec) return false;
+        return rec.stars < 3 || (rec.wrongTags && rec.wrongTags.length > 0);
+      })
+      .sort((a, b) => {
+        const ra = records[a.id];
+        const rb = records[b.id];
+        return (ra?.score ?? 100) - (rb?.score ?? 100);
+      });
+  }, [missions, records]);
+
+  const allWrongTags = useMemo(() => {
+    const set = new Set<string>();
+    weakMissions.forEach((m) => {
+      records[m.id]?.wrongTags?.forEach((t) => set.add(t));
+    });
+    return Array.from(set);
+  }, [weakMissions, records]);
 
   const chapterMeta: Record<
     ChapterId,
@@ -700,10 +726,153 @@ export const MissionHub: React.FC<MissionHubProps> = ({
             </button>
           );
         })}
+
+        {/* Dedicated Exam-Prep Weak / Mistake Review Tab */}
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.playSfx('switch');
+            setChapterFilter('WEAK');
+          }}
+          className={`px-4 py-2 rounded-2xl text-xs md:text-sm font-black border-2 transition cursor-pointer flex items-center gap-2 ${
+            chapterFilter === 'WEAK'
+              ? 'bg-rose-600 text-white border-rose-700 shadow-md shadow-rose-500/20'
+              : weakMissions.length > 0
+              ? 'bg-rose-50 text-rose-700 border-rose-300 hover:border-rose-500'
+              : 'bg-white text-slate-600 border-slate-200 hover:border-rose-400'
+          }`}
+        >
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+              chapterFilter === 'WEAK'
+                ? 'bg-amber-300 text-slate-900'
+                : weakMissions.length > 0
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-100 text-slate-500'
+            }`}
+          >
+            🎯 {weakMissions.length}
+          </span>
+          <span>待加強／錯題本</span>
+        </button>
       </nav>
 
       {/* 4. Stage Cards */}
       <div className="space-y-8 pb-8">
+        {chapterFilter === 'WEAK' && (
+          <section className="space-y-4">
+            <div className="cyber-panel p-5 border-rose-200 bg-gradient-to-r from-rose-50/75 via-white to-amber-50/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black">
+                  🎯 段考急救包 // 個人弱點特訓區
+                </div>
+                <h2 className="text-lg md:text-xl font-black text-slate-800">
+                  {weakMissions.length > 0
+                    ? `共收錄 ${weakMissions.length} 個未滿三星或曾答錯的關卡，重練拿滿分即可自動清零！`
+                    : '目前沒有待補強的錯題關卡，表現超讚！'}
+                </h2>
+                {allWrongTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {allWrongTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-0.5 rounded-full bg-white border border-rose-300 text-rose-700 text-[11px] font-extrabold"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {weakMissions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playObjectionSting();
+                    onSelectMission(weakMissions[0]);
+                  }}
+                  className="game-btn-primary px-6 py-3 font-black text-sm shrink-0 cursor-pointer"
+                >
+                  🚀 立即特訓 {weakMissions[0].id} ➔
+                </button>
+              )}
+            </div>
+
+            {weakMissions.length === 0 ? (
+              <div className="cyber-panel p-8 text-center space-y-2">
+                <div className="text-3xl">🎉</div>
+                <div className="text-base font-black text-slate-800">
+                  所有已挑戰關卡皆已完美過關、零紅字錯題！
+                </div>
+                <p className="text-xs sm:text-sm text-slate-500 font-medium">
+                  之後在任何關卡只要答錯或未滿三星，系統都會自動幫你整理到這裡，方便段考前快速衝刺複習。
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {weakMissions.map((m) => {
+                  const rec = records[m.id];
+                  return (
+                    <div
+                      key={m.id}
+                      onPointerMove={handleFoilPointerMove}
+                      onPointerLeave={handleFoilPointerLeave}
+                      onClick={() => {
+                        soundEngine.playSfx('confirm');
+                        onSelectMission(m);
+                      }}
+                      className="cyber-panel holo-card-sheen foil-tilt-card p-4 flex flex-col justify-between border-rose-200 hover:border-rose-400 cursor-pointer space-y-3"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white font-mono text-xs font-black">
+                            {m.id}
+                          </span>
+                          <span className="text-xs font-black text-amber-600">
+                            {'★'.repeat(rec.stars)}
+                            {'☆'.repeat(3 - rec.stars)} ｜ {rec.score} 分
+                          </span>
+                        </div>
+                        <h3 className="text-base font-black text-slate-800">{m.title}</h3>
+                        <p className="text-xs text-slate-500">{m.bookPages}</p>
+
+                        {rec.wrongTags && rec.wrongTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {rec.wrongTags.map((t) => (
+                              <span
+                                key={t}
+                                className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold"
+                              >
+                                #{t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-100 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            soundEngine.playSfx('confirm');
+                            onSelectMission(m);
+                          }}
+                          className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer"
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          重練衝滿分
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
         {visibleChapters.map((chId) => {
           const chMains = mainMissions.filter((m) => m.chapter === chId);
           const chSides = sideMissions.filter((m) => m.chapter === chId);

@@ -602,6 +602,22 @@ html.projector-mode .court-card {
   font-size: 1.04rem;
   line-height: 1.65;
 }
+html.projector-mode [data-lab-word],
+html.projector-mode [data-lab-slot],
+html.projector-mode [data-sort-card] {
+  font-size: 1.05rem;
+  padding: 0.45rem 0.9rem;
+}
+
+/* 觸控平板（iPad / Chromebook 觸控螢幕）放大點擊熱區，避免誤觸 */
+@media (pointer: coarse) {
+  [data-lab-slot],
+  [data-lab-word],
+  [data-sort-card],
+  .court-card {
+    min-height: 44px;
+  }
+}
 
 /* ============================================================================
  * STEAM GAME JUICE PACK: 3D Foil Tilt Cards, Hit-Stop Burst & Collectible Frames

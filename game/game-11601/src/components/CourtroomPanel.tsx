@@ -26,9 +26,36 @@ import {
   SequenceOrderStep,
 } from '../types/game';
 import { CharacterPortrait } from './CharacterPortrait';
+import { GlossaryText } from './GlossaryText';
 import { soundEngine } from '../utils/sound';
 import { startPointerDrag } from '../utils/pointerDrag';
 import { handleFoilPointerLeave, handleFoilPointerMove } from '../utils/cardTilt';
+
+/**
+ * 反盲猜 1.5 秒溫和冷靜計時：僅在實際答錯時啟動，引導國中生先看紅框診斷再重試
+ */
+function useMistakeCooldown(resetKey: unknown) {
+  const [cooling, setCooling] = useState(false);
+  const cdTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setCooling(false);
+    return () => {
+      if (cdTimerRef.current !== null) window.clearTimeout(cdTimerRef.current);
+    };
+  }, [resetKey]);
+
+  const triggerCooldown = () => {
+    if (cdTimerRef.current !== null) window.clearTimeout(cdTimerRef.current);
+    setCooling(true);
+    cdTimerRef.current = window.setTimeout(() => {
+      setCooling(false);
+      cdTimerRef.current = null;
+    }, 1500);
+  };
+
+  return { cooling, triggerCooldown };
+}
 
 function shuffleItems<T>(items: T[]): T[] {
   const arr = [...items];
@@ -90,16 +117,18 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Step Header — Legal Case Dossier Tab Style */}
-      <div className="dossier-folder p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div className="space-y-3">
+      {/* Step Header — Legal Case Dossier Tab Style (Compact for 1366x768) */}
+      <div className="dossier-folder p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[11px] font-black tracking-wider mb-1 shadow-2xs">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[11px] font-black tracking-wider mb-0.5 shadow-2xs">
             <Gavel className="w-3.5 h-3.5 text-amber-300" />
             CASE DOSSIER // 學園推理搜查庭
           </div>
-          <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
-          <p className="text-xs md:text-sm text-slate-600 mt-0.5">{step.instruction}</p>
+          <h3 className="text-base md:text-lg font-black text-slate-800">{step.title}</h3>
+          <p className="text-xs md:text-sm text-slate-600 mt-0.5">
+            <GlossaryText text={step.instruction} />
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -248,6 +277,7 @@ const CourtVerdictSubEngine: React.FC<{
   const [flashActive, setFlashActive] = useState(false);
 
   const currentCase = step.cases[caseIdx];
+  const { cooling, triggerCooldown } = useMistakeCooldown(currentCase?.id);
 
   useEffect(() => {
     setCaseIdx(0);
@@ -270,7 +300,7 @@ const CourtVerdictSubEngine: React.FC<{
     statementId: string | null = pickedStatementId,
     evidenceId: string | null = pickedEvidenceId
   ) => {
-    if (stamped) return;
+    if (stamped || cooling) return;
     if (currentCase.requireStatementPick && !statementId) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '請先在上方對話框點選「有問題或違規的那句證言」！' });
@@ -299,6 +329,7 @@ const CourtVerdictSubEngine: React.FC<{
 
     if (!statementOk || !evidenceOk || !secondaryOk) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       const nextMistakes = caseMistakes + 1;
       setCaseMistakes(nextMistakes);
       setExpression('confident');
@@ -366,6 +397,41 @@ const CourtVerdictSubEngine: React.FC<{
       onStepComplete();
     }
   };
+
+  // Keyboard shortcuts: 1-4 pick evidence card, Enter submit verdict / advance case
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyHandlerRef.current = (e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [role="dialog"]')) return;
+    if (document.querySelector('[role="dialog"]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+
+    if (!stamped && /^[1-4]$/.test(e.key)) {
+      const ev = currentCase.evidenceOptions[Number(e.key) - 1];
+      if (ev) {
+        e.preventDefault();
+        soundEngine.playSfx('select');
+        setPickedEvidenceId(ev.id);
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (stamped) {
+        e.preventDefault();
+        handleNextCase();
+      } else if (pickedEvidenceId && !cooling) {
+        e.preventDefault();
+        handleVerdict();
+      }
+    }
+  };
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const courtBackdrop =
     currentCase.suspectId === 'hacker_zero'
@@ -495,7 +561,7 @@ const CourtVerdictSubEngine: React.FC<{
 
           <div className="flex-1 w-full space-y-3">
             <div className="inline-block max-w-[76%] px-3.5 py-1 rounded-xl bg-white/92 backdrop-blur-sm border-2 border-blue-200 text-xs text-blue-900 font-extrabold shadow-xs">
-              📂 案情摘要：{currentCase.sceneSummary}
+              📂 案情摘要：<GlossaryText text={currentCase.sceneSummary} />
             </div>
 
             <div className="vn-dialogue-glass rounded-2xl p-4 space-y-2">
@@ -540,11 +606,11 @@ const CourtVerdictSubEngine: React.FC<{
           {currentCase.promptQuestion}
         </div>
         <div className="text-xs font-bold text-slate-500">
-          把卡片拖到{currentCase.requireStatementPick ? '有問題的那句證言' : '左邊的證人'}上直接舉證，或點選卡片再按「舉證判決」。
+          把卡片拖到{currentCase.requireStatementPick ? '有問題的那句證言' : '左邊的證人'}上直接舉證，或點選卡片（<span className="hidden md:inline">快捷鍵 1–4 選卡、Enter 送出</span><span className="md:hidden">點卡後按判決</span>）。
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {currentCase.evidenceOptions.map((ev) => {
+          {currentCase.evidenceOptions.map((ev, evIdx) => {
             const active = pickedEvidenceId === ev.id;
             return (
               <button
@@ -578,8 +644,13 @@ const CourtVerdictSubEngine: React.FC<{
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-mono text-xs font-black">
-                    {ev.code}
+                  <span className="inline-flex items-center gap-1.5">
+                    <kbd className="hidden md:inline-flex items-center justify-center w-5 h-5 rounded-md bg-slate-800 text-amber-300 font-mono text-[10px] font-black shadow-2xs">
+                      {evIdx + 1}
+                    </kbd>
+                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-mono text-xs font-black">
+                      {ev.code}
+                    </span>
                   </span>
                   {ev.badge && (
                     <span className="text-[11px] text-blue-600 font-extrabold">{ev.badge}</span>
@@ -640,11 +711,12 @@ const CourtVerdictSubEngine: React.FC<{
           {!stamped ? (
             <button
               type="button"
+              disabled={cooling}
               onClick={() => handleVerdict()}
-              className="game-btn-secondary flex items-center justify-center gap-2 px-6 py-3 font-black text-sm md:text-base cursor-pointer"
+              className="game-btn-secondary flex items-center justify-center gap-2 px-6 py-3 font-black text-sm md:text-base disabled:opacity-60 cursor-pointer"
             >
               <Gavel className="w-5 h-5" />
-              ⚡ 舉證判決！
+              {cooling ? '🛡️ 先看紅框診斷...' : '⚡ 舉證判決！'}
             </button>
           ) : (
             <button
@@ -678,6 +750,7 @@ const ChatInspectorSubEngine: React.FC<{
   const [selectedFixes, setSelectedFixes] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const { cooling, triggerCooldown } = useMistakeCooldown(step);
 
   useEffect(() => {
     setFlaggedIds({});
@@ -695,13 +768,14 @@ const ChatInspectorSubEngine: React.FC<{
   };
 
   const handleVerifyChat = () => {
-    if (submitting) return;
+    if (submitting || cooling) return;
     const violations = step.messages.filter((m) => m.isViolation);
     const nonViolationsFlagged = step.messages.filter((m) => !m.isViolation && flaggedIds[m.id]);
     const missedViolations = violations.filter((m) => !flaggedIds[m.id]);
 
     if (nonViolationsFlagged.length > 0 || missedViolations.length > 0) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       onMistake(step.wrongTag);
       setFeedback({
         type: 'error',
@@ -713,6 +787,7 @@ const ChatInspectorSubEngine: React.FC<{
     for (const v of violations) {
       if (v.fixOptions && v.correctFixId && selectedFixes[v.id] !== v.correctFixId) {
         soundEngine.playSfx('error');
+        triggerCooldown();
         onMistake(step.wrongTag);
         setFeedback({
           type: 'error',
@@ -829,11 +904,15 @@ const ChatInspectorSubEngine: React.FC<{
       <div className="flex justify-end pt-2">
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || cooling}
           onClick={handleVerifyChat}
           className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          {submitting ? '調解成立，推進中...' : '送出群組調解報告 ➔'}
+          {submitting
+            ? '調解成立，推進中...'
+            : cooling
+            ? '🛡️ 先檢視紅框診斷...'
+            : '送出群組調解報告 ➔'}
         </button>
       </div>
       </div>
@@ -854,6 +933,7 @@ const EmailComposerSubEngine: React.FC<{
   const [checkedBeforeSend, setCheckedBeforeSend] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const { cooling, triggerCooldown } = useMistakeCooldown(step);
 
   useEffect(() => {
     setSubjectId('');
@@ -867,7 +947,7 @@ const EmailComposerSubEngine: React.FC<{
   }, [step]);
 
   const handleSend = () => {
-    if (submitting) return;
+    if (submitting || cooling) return;
     const subOk = step.subjectOptions.find((o) => o.id === subjectId)?.isCorrect;
     const bodyOk = step.bodyOptions.find((o) => o.id === bodyId)?.isCorrect;
     const sigOk = step.signatureOptions.find((o) => o.id === sigId)?.isCorrect;
@@ -875,6 +955,7 @@ const EmailComposerSubEngine: React.FC<{
 
     if (!subOk || !bodyOk || !sigOk || !checkOk) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       onMistake(step.wrongTag);
       const missing: string[] = [];
       if (!subOk) missing.push('明確的郵件主旨');
@@ -1028,12 +1109,16 @@ const EmailComposerSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || cooling}
           onClick={handleSend}
           className="game-btn-primary flex items-center gap-2 px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
           <Send className="w-4 h-4" />
-          {submitting ? '信件傳送中...' : '正式傳送信件'}
+          {submitting
+            ? '信件傳送中...'
+            : cooling
+            ? '🛡️ 先檢視紅框診斷...'
+            : '正式傳送信件'}
         </button>
       </div>
       </div>
@@ -1055,6 +1140,7 @@ const MatrixSortSubEngine: React.FC<{
   const [sortMistakes, setSortMistakes] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const { cooling, triggerCooldown } = useMistakeCooldown(step);
 
   useEffect(() => {
     const nextCards = shuffleItems(step.cards);
@@ -1104,7 +1190,7 @@ const MatrixSortSubEngine: React.FC<{
   };
 
   const handleVerify = () => {
-    if (submitting) return;
+    if (submitting || cooling) return;
     if (Object.keys(assignments).length < shuffledCards.length) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '還有未分類的卡片！請先將所有卡片放入下方對應分類框。' });
@@ -1122,6 +1208,7 @@ const MatrixSortSubEngine: React.FC<{
 
     if (wrongCount > 0) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       const nextMistakes = sortMistakes + 1;
       setSortMistakes(nextMistakes);
       setWrongCardIds(wrongs);
@@ -1241,11 +1328,15 @@ const MatrixSortSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || cooling}
           onClick={handleVerify}
           className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          {submitting ? '歸類完成，推進中...' : '⚡ 確認分類結果'}
+          {submitting
+            ? '歸類完成，推進中...'
+            : cooling
+            ? '🛡️ 先檢視紅框卡片...'
+            : '⚡ 確認分類結果'}
         </button>
       </div>
     </div>
@@ -1264,6 +1355,7 @@ const SequenceOrderSubEngine: React.FC<{
   const [seqMistakes, setSeqMistakes] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const { cooling, triggerCooldown } = useMistakeCooldown(step);
 
   useEffect(() => {
     setOrdered([...step.items]);
@@ -1299,12 +1391,13 @@ const SequenceOrderSubEngine: React.FC<{
   };
 
   const handleVerify = () => {
-    if (submitting) return;
+    if (submitting || cooling) return;
     const orderOk = ordered.every((item, idx) => item.correctOrder === idx + 1);
     const quizOk = !step.followUpQuiz || quizPick === step.followUpQuiz.correctId;
 
     if (!orderOk || !quizOk) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       const nextMistakes = seqMistakes + 1;
       setSeqMistakes(nextMistakes);
       onMistake(step.wrongTag);
@@ -1414,11 +1507,15 @@ const SequenceOrderSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || cooling}
           onClick={handleVerify}
           className="game-btn-primary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          {submitting ? '排序正確，推進中...' : '確認排序 ➔'}
+          {submitting
+            ? '排序正確，推進中...'
+            : cooling
+            ? '🛡️ 先檢視紅框診斷...'
+            : '確認排序 ➔'}
         </button>
       </div>
     </div>
@@ -1436,6 +1533,7 @@ const LegalCalcSubEngine: React.FC<{
   const [calcMistakes, setCalcMistakes] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const { cooling, triggerCooldown } = useMistakeCooldown(step);
 
   useEffect(() => {
     setPicks({});
@@ -1447,7 +1545,7 @@ const LegalCalcSubEngine: React.FC<{
   }, [step]);
 
   const handleVerify = () => {
-    if (submitting) return;
+    if (submitting || cooling) return;
     if (Object.keys(picks).length < step.problems.length) {
       soundEngine.playSfx('error');
       setFeedback({ type: 'error', text: '請完成所有法學精算題的選擇後再送出審核！' });
@@ -1457,6 +1555,7 @@ const LegalCalcSubEngine: React.FC<{
     const wrongProb = step.problems.find((p) => picks[p.id] !== p.correctOptionId);
     if (wrongProb) {
       soundEngine.playSfx('error');
+      triggerCooldown();
       const nextMistakes = calcMistakes + 1;
       setCalcMistakes(nextMistakes);
       onMistake(step.wrongTag);
@@ -1487,7 +1586,9 @@ const LegalCalcSubEngine: React.FC<{
             </span>
             <span className="text-xs font-mono font-bold text-blue-600">{prob.formulaHint}</span>
           </div>
-          <p className="text-sm text-slate-800 font-bold">{prob.scenario}</p>
+          <p className="text-sm text-slate-800 font-bold">
+            <GlossaryText text={prob.scenario} />
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {prob.options.map((opt) => {
               const active = picks[prob.id] === opt.id;
@@ -1517,11 +1618,15 @@ const LegalCalcSubEngine: React.FC<{
       <div className="flex justify-end">
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || cooling}
           onClick={handleVerify}
           className="game-btn-secondary px-6 py-3 font-black text-sm disabled:opacity-60 cursor-pointer"
         >
-          {submitting ? '審核完成，推進中...' : '⚖️ 送出法學精算判決'}
+          {submitting
+            ? '審核完成，推進中...'
+            : cooling
+            ? '🛡️ 先檢視紅框診斷...'
+            : '⚖️ 送出法學精算判決'}
         </button>
       </div>
     </div>

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ScratchCategory, ScratchLabStep } from '../types/game';
 import { LabStageWidgets } from './LabStageWidgets';
+import { GlossaryText } from './GlossaryText';
 import { soundEngine } from '../utils/sound';
 import { LabRunResult, runLab } from '../utils/labSim';
 import { startPointerDrag } from '../utils/pointerDrag';
@@ -360,6 +361,15 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
     } else if ((key === 'backspace' || key === 'delete') && activeSlotId) {
       e.preventDefault();
       removeFromSlot(activeSlotId);
+    } else if (key === 'enter' && !e.repeat) {
+      if (blocksVerified && interactiveGoalMet) {
+        e.preventDefault();
+        soundEngine.playSfx('confirm');
+        onStepComplete();
+      } else if (step.slots.every((s) => Boolean(slotValues[s.slotId]))) {
+        e.preventDefault();
+        handleRunTest();
+      }
     } else if (key === 'r' && !e.repeat) {
       handleRunTest();
     }
@@ -415,8 +425,8 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="vn-stage-frame p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div className="space-y-3">
+      <div className="vn-stage-frame p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
         <img
           src="./assets/bg/bg_coding_lab.jpg"
           alt=""
@@ -430,8 +440,10 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             <Cpu className="w-4 h-4 text-amber-500" />
             學園程式除錯實驗室（真的執行你的積木 ＆ 模擬舞台）
           </div>
-          <h3 className="text-base md:text-lg font-black text-slate-800 mt-0.5">{step.title}</h3>
-          <p className="text-xs md:text-sm text-slate-700 font-medium mt-0.5">{step.instruction}</p>
+          <h3 className="text-base md:text-lg font-black text-slate-800">{step.title}</h3>
+          <p className="text-xs md:text-sm text-slate-700 font-medium mt-0.5">
+            <GlossaryText text={step.instruction} />
+          </p>
         </div>
 
         <div className="relative z-10 flex items-center gap-2 shrink-0">
@@ -593,7 +605,7 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
         </div>
 
         {/* Right: Authentic Scratch 3.0 Step-by-Step Workspace */}
-        <div className="lg:col-span-7 cyber-panel p-4 space-y-4">
+        <div className="lg:col-span-7 cyber-panel p-3.5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2 flex-wrap gap-2">
             <span className="text-xs font-black text-blue-700">
               🧩 Scratch 3.0 積木工作區（支援逐行除錯追蹤）
@@ -697,19 +709,36 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
                             onMiss: () => removeFromSlot(seg.slotId),
                           })
                         }
-                        aria-label={val ? `已放入 ${val}，可更換` : `空格：${spec?.placeholder || ''}`}
+                        aria-label={
+                          val
+                            ? `已放入 ${val}，再點一下可清空退回`
+                            : `空格：${spec?.placeholder || ''}`
+                        }
+                        title={val ? '已選取時再點一下可直接清空退回' : `點選填入「${spec?.placeholder || ''}」`}
                         onClick={() => {
                           if (isStepping) return;
+                          if (val && isFocused) {
+                            removeFromSlot(seg.slotId);
+                            return;
+                          }
                           soundEngine.playSfx('select');
                           setActiveSlotId(seg.slotId);
                         }}
-                        className={`px-3 py-1 min-h-8 rounded-full text-sm font-black transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-3 py-1 min-h-9 rounded-full text-sm font-black transition cursor-pointer ${
                           val
                             ? 'drag-chip bg-white text-slate-900 shadow-inner ring-2 ring-slate-900/15'
                             : 'bg-black/35 text-amber-200 border border-dashed border-white/80'
                         } ${isFocused ? 'ring-4 ring-amber-300 scale-105' : ''}`}
                       >
-                        {val || `［${spec?.placeholder || '？'}］`}
+                        <span>{val || `［${spec?.placeholder || '？'}］`}</span>
+                        {val && isFocused && (
+                          <span
+                            aria-hidden="true"
+                            className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-100 text-rose-600 text-[11px] font-black leading-none"
+                          >
+                            ×
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -718,10 +747,10 @@ export const ScratchLabPanel: React.FC<ScratchLabPanelProps> = ({
             })}
           </div>
 
-          <div className="space-y-2 sticky bottom-0 z-10 -mx-4 px-4 py-2.5 bg-white/95 border-t-2 border-blue-200">
-            <div className="text-sm font-black text-slate-700">
-              🧰 積木盒（拖進空格，或先點空格再點積木
-              <span className="hidden md:inline">，也可以按數字鍵；拖出格子就會拿掉</span>）
+          <div className="space-y-2 sticky bottom-0 z-10 -mx-3.5 px-3.5 py-2 bg-white/95 border-t-2 border-blue-200">
+            <div className="text-xs sm:text-sm font-black text-slate-700">
+              🧰 積木盒（拖進空格，或先點空格再點積木；點已選取的空格可退回
+              <span className="hidden md:inline">，支援數字鍵 1–9 與 Enter 執行</span>）
             </div>
             <div className="flex flex-wrap gap-2 max-h-[24vh] overflow-y-auto">
               {shuffledBank.map((word, idx) => (

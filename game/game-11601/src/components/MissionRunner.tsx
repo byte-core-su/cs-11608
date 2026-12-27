@@ -593,7 +593,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
   return (
     <div
-      className={`min-h-screen p-4 md:p-6 max-w-6xl mx-auto space-y-4 ${
+      className={`min-h-screen ${
+        phase === 'CHALLENGE' ? 'p-2.5 md:p-4 space-y-2.5' : 'p-4 md:p-6 space-y-4'
+      } max-w-6xl mx-auto ${
         shaking ? 'animate-screen-shake' : ''
       }`}
     >
@@ -605,8 +607,12 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
 
       <AnimeCutInOverlay cutIn={cutIn} />
 
-      {/* Crisp White Academy Top Bar with Trust HP Bar */}
-      <header className="cyber-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      {/* Crisp White Academy Top Bar with Trust HP Bar (Compact during CHALLENGE for 1366x768) */}
+      <header
+        className={`cyber-panel ${
+          phase === 'CHALLENGE' ? 'px-3.5 py-2' : 'px-4 py-3'
+        } flex flex-wrap items-center justify-between gap-2.5`}
+      >
         <div className="flex items-center gap-3">
           <button
             type="button"

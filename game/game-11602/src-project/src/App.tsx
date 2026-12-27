@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AchievementModal } from './components/AchievementModal';
 import { CampusRpgCanvas } from './components/CampusRpgCanvas';
+import { CertificateModal } from './components/CertificateModal';
 import { DetectiveNotebookModal } from './components/DetectiveNotebookModal';
 import { LoginScreen } from './components/LoginScreen';
 import { MissionHandbook } from './components/MissionHandbook';
@@ -39,12 +40,15 @@ import {
   DEFAULT_PLAYER_STYLE,
   loadPlayerStyle,
   PET_FOLLOWERS,
+  PetFollowerDef,
   PlayerStyleConfig,
   savePlayerStyle,
 } from './utils/playerCustomization';
 import { soundFX } from './utils/soundManager';
 import {
+  Award,
   BookMarked,
+  Flame,
   LogOut,
   Menu,
   Music,
@@ -89,9 +93,15 @@ export const App: React.FC = () => {
   const [notebookOpen, setNotebookOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [certificateOpen, setCertificateOpen] = useState(false);
   const [systemMenuOpen, setSystemMenuOpen] = useState(false);
   const [playerStyle, setPlayerStyle] = useState<PlayerStyleConfig>(() => ({ ...DEFAULT_PLAYER_STYLE }));
+  const [streakState, setStreakState] = useState<{ current: number; best: number }>({
+    current: 0,
+    best: 0,
+  });
   const [unlockedToast, setUnlockedToast] = useState<{ title: string; desc: string } | null>(null);
+  const [unlockedPetToast, setUnlockedPetToast] = useState<PetFollowerDef | null>(null);
   const [pendingCount, setPendingCount] = useState(() => getPendingQueue().length);
   const [syncingPending, setSyncingPending] = useState(false);
   const [muted, setMuted] = useState(() => soundFX.isMuted());
@@ -119,6 +129,17 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!studentKey) return;
     setPlayerStyle(loadPlayerStyle(studentKey));
+    try {
+      const raw = localStorage.getItem(`ccd_11602_streak_v1_${studentKey}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { current?: number; best?: number };
+        setStreakState({ current: parsed.current || 0, best: parsed.best || 0 });
+      } else {
+        setStreakState({ current: 0, best: 0 });
+      }
+    } catch {
+      setStreakState({ current: 0, best: 0 });
+    }
   }, [studentKey]);
 
   const handleUpdatePlayerStyle = useCallback(
@@ -168,6 +189,8 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         if (activeMission) {
           closeMission();
+        } else if (certificateOpen) {
+          setCertificateOpen(false);
         } else if (wardrobeOpen) {
           setWardrobeOpen(false);
         } else if (systemMenuOpen) {
@@ -214,7 +237,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen, achievementsOpen, wardrobeOpen, systemMenuOpen]);
+  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen, achievementsOpen, wardrobeOpen, certificateOpen, systemMenuOpen]);
 
   const handleManualFlushPending = async () => {
     if (syncingPending) return;
@@ -355,6 +378,9 @@ export const App: React.FC = () => {
       return { syncedToCloud: false, message: '未登入狀態' };
     }
     const prevUnlocked = new Set(getUnlockedAchievementIds(records));
+    const prevUnlockedPets = new Set(
+      PET_FOLLOWERS.filter((p) => p.id !== 'none' && p.isUnlocked(records)).map((p) => p.id)
+    );
     const res = await submitMissionScore({
       session,
       missionId: mission.id,
@@ -374,6 +400,29 @@ export const App: React.FC = () => {
     }
     setPausedMission((prev) => (prev?.id === mission.id ? null : prev));
     setResumeToPuzzle(false);
+
+    // Update high-score consecutive win streak (🔥)
+    setStreakState((prev) => {
+      const nextCurrent = score >= 90 ? prev.current + 1 : 0;
+      const nextBest = Math.max(prev.best, nextCurrent);
+      const nextState = { current: nextCurrent, best: nextBest };
+      if (studentKey) {
+        try {
+          localStorage.setItem(`ccd_11602_streak_v1_${studentKey}`, JSON.stringify(nextState));
+        } catch {
+          // ignore
+        }
+      }
+      return nextState;
+    });
+
+    // Detect newly unlocked Pet Follower for instant 1-click equip toast!
+    const newlyUnlockedPet = PET_FOLLOWERS.find(
+      (p) => p.id !== 'none' && p.isUnlocked(res.updatedRecords) && !prevUnlockedPets.has(p.id)
+    );
+    if (newlyUnlockedPet) {
+      setUnlockedPetToast(newlyUnlockedPet);
+    }
 
     // Detect newly unlocked Steam-style achievements & fire celebration banner!
     const nextUnlocked = getUnlockedAchievementIds(res.updatedRecords);
@@ -497,6 +546,15 @@ export const App: React.FC = () => {
                 </span>
                 <span className="text-[#86efac] font-black">{stats.mainDoneCount}/20</span>
               </span>
+              {streakState.current >= 2 && (
+                <span
+                  className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#dc2626] to-[#f59e0b] border border-[#fef08a] text-white text-[11px] font-black shadow-xs shrink-0"
+                  title={`連續獲得三星破關 ${streakState.current} 次（最高紀錄 ${streakState.best} 連勝）`}
+                >
+                  <Flame className="w-3 h-3 fill-current text-[#fef08a]" />
+                  <span>{streakState.current} 連勝</span>
+                </span>
+              )}
             </div>
             <div className="text-xs text-[#fff3dc] truncate flex items-center gap-1.5">
               <span>
@@ -685,6 +743,19 @@ export const App: React.FC = () => {
                     onClick={() => {
                       soundFX.play('click');
                       setSystemMenuOpen(false);
+                      setCertificateOpen(true);
+                    }}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#dcfce7] text-[#14532d] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
+                  >
+                    <Award className="w-4 h-4 text-[#15803d]" />
+                    <span>下載專屬偵探證書 PNG</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('click');
+                      setSystemMenuOpen(false);
                       setSettingsOpen(true);
                     }}
                     className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
@@ -727,7 +798,14 @@ export const App: React.FC = () => {
             playerTeleportTarget={teleportTarget}
             records={records}
             teacherConfig={teacherConfig}
-            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen || achievementsOpen || wardrobeOpen}
+            isModalOpen={
+              Boolean(activeMission) ||
+              settingsOpen ||
+              notebookOpen ||
+              achievementsOpen ||
+              wardrobeOpen ||
+              certificateOpen
+            }
             pausedMissionId={pausedMission?.id ?? null}
             studentName={session.studentName}
             playerStyle={playerStyle}
@@ -771,6 +849,7 @@ export const App: React.FC = () => {
         visible={Boolean(activeMission)}
         studentKey={studentKey}
         completedMissionIds={Object.keys(records)}
+        winStreak={streakState.current}
         resumeToPuzzle={resumeToPuzzle}
         projectorMode={projectorMode}
         onToggleProjectorMode={() => {
@@ -789,6 +868,7 @@ export const App: React.FC = () => {
         studentLabel={`${session.classId} 班 ${session.seatNo} 號・${session.studentName}`}
         records={records}
         teacherConfig={teacherConfig}
+        onOpenCertificate={() => setCertificateOpen(true)}
         onClose={() => setNotebookOpen(false)}
         onJumpToMission={(m) => handleTeleportToMission(m, false)}
       />
@@ -799,6 +879,7 @@ export const App: React.FC = () => {
         studentName={session.studentName}
         records={records}
         playerStyle={playerStyle}
+        onOpenCertificate={() => setCertificateOpen(true)}
         onClose={() => setAchievementsOpen(false)}
       />
 
@@ -812,6 +893,54 @@ export const App: React.FC = () => {
         onChangeStyle={handleUpdatePlayerStyle}
         onClose={() => setWardrobeOpen(false)}
       />
+
+      {/* Personalized Detective Certificate PNG & CSV Export Modal */}
+      <CertificateModal
+        isOpen={certificateOpen}
+        classId={session.classId}
+        seatNo={session.seatNo}
+        studentName={session.studentName}
+        records={records}
+        playerStyle={playerStyle}
+        bestStreak={streakState.best}
+        onClose={() => setCertificateOpen(false)}
+      />
+
+      {/* Newly Unlocked Pet Follower 1-Click Equip Interactive Toast */}
+      {unlockedPetToast && !activeMission && (
+        <div className="fixed bottom-5 left-5 z-[80] max-w-sm">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#563219] via-[#7c2d12] to-[#563219] border-2 border-[#fde047] shadow-2xl flex items-center gap-3 text-[#fffbeb]">
+            <div className="w-11 h-11 rounded-xl bg-[#fef3c7] border-2 border-[#f59e0b] flex items-center justify-center text-2xl shrink-0">
+              {unlockedPetToast.emoji}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[11px] font-black text-[#fde047]">🐾 解鎖全新校園跟班！</div>
+              <div className="text-sm font-black truncate">{unlockedPetToast.name}</div>
+              <div className="flex items-center gap-1.5 mt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playBadgeUnlock();
+                    handleUpdatePlayerStyle({ ...playerStyle, petId: unlockedPetToast.id });
+                    showToast(`🐾 已換上全新跟班【${unlockedPetToast.name}】，快在校園跑跑看！`);
+                    setUnlockedPetToast(null);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-[#277c52] hover:brightness-110 border border-[#86efac] text-white text-xs font-black cursor-pointer transition"
+                >
+                  立即帶著走 ➔
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnlockedPetToast(null)}
+                  className="px-2 py-1 rounded-lg bg-black/30 hover:bg-black/45 text-[#fde68a] text-xs font-bold cursor-pointer"
+                >
+                  稍後
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Steam-Style Golden Achievement Unlocked Banner (Bottom-Right so it never covers Top HUD or Zone Header!) */}
       {unlockedToast && (

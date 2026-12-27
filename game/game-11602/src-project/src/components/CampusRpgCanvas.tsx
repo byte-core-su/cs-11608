@@ -291,6 +291,24 @@ interface DustPuff {
   color: string;
 }
 
+interface FloatingBubble {
+  x: number;
+  y: number;
+  text: string;
+  until: number;
+  bg: string;
+  border: string;
+}
+
+const PET_CHAT_LINES: Record<PetFollowerId, string[]> = {
+  none: [],
+  pixel_cat: ['♥ 喵！一起破解謎題吧！', '🐱 呼嚕呼嚕～按 Shift 可以一起衝刺！', '🐾 發現可疑線索了嗎？'],
+  code_bot: ['🤖 副程式模組 100% 穩定運行！', '⚡ 嗶嗶！偵測到演算法高能反應！', '🔧 隨時準備協助除錯！'],
+  media_owl: ['🦉 停、看、聽、查證來源！', '📚 咕咕～假訊息逃不過我的法眼！', '💚 友善校園 1953 守護中！'],
+  algo_fox: ['🦊 折半搜尋，每次砍一半最快！', '🃏 雙清單排序交給我就對了！', '✨ 咻咻！跟上我的節奏！'],
+  truth_sprite: ['💎 真相核心能量 100% 滿載！', '✨ 首席神探走到哪都閃閃發光！', '🌟 校園數位秩序由我們守護！'],
+};
+
 export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   zoneId,
   playerTeleportTarget,
@@ -366,11 +384,13 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const dustPuffsRef = useRef<DustPuff[]>([]);
   const dustCooldownRef = useRef<number>(0);
   const irisProgressRef = useRef<number>(0);
-  const petPosRef = useRef<{ x: number; y: number; facing: number }>({
+  const petPosRef = useRef<{ x: number; y: number; facing: number; hopUntil: number }>({
     x: mapCfg.defaultSpawn.x - 0.85,
     y: mapCfg.defaultSpawn.y,
     facing: 1,
+    hopUntil: 0,
   });
+  const bubbleRef = useRef<FloatingBubble | null>(null);
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
@@ -466,7 +486,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     playerRef.current.path = [];
     playerRef.current.pendingMission = null;
     playerRef.current.portalCooldown = 0.85;
-    petPosRef.current = { x: Math.max(1, safe.x - 0.85), y: safe.y, facing: 1 };
+    petPosRef.current = { x: Math.max(1, safe.x - 0.85), y: safe.y, facing: 1, hopUntil: 0 };
+    bubbleRef.current = null;
     setNearbyMission(null);
     setNearbyPortal(null);
   }, [zoneId, playerTeleportTarget, mapCfg, blockedSet]);
@@ -528,6 +549,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       const k = e.key.toLowerCase();
+      if (k === 'shift') {
+        keysRef.current.add('shift');
+        return;
+      }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         e.preventDefault();
         keysRef.current.add(k);
@@ -1016,7 +1041,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           }
         }
 
-        const speed = 5.5;
+        const sprinting = keys.has('shift');
+        const speed = sprinting ? 8.4 : 5.5;
 
         if (vx !== 0 || vy !== 0) {
           const len = Math.hypot(vx, vy);
@@ -1041,20 +1067,20 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           }
           p.moving = moved;
           if (moved) {
-            p.animTimer += dt * 9;
+            p.animTimer += dt * (sprinting ? 13.5 : 9);
             const gy = Math.max(0, Math.min(mapCfg.height - 1, Math.round(p.y)));
             const gx = Math.max(0, Math.min(mapCfg.width - 1, Math.round(p.x)));
             const mat = getTileStepMaterial(mapCfg.groundGrid[gy]?.[gx]);
             soundFX.playStep(mat);
             dustCooldownRef.current -= dt;
             if (dustCooldownRef.current <= 0) {
-              dustCooldownRef.current = 0.14;
+              dustCooldownRef.current = sprinting ? 0.08 : 0.14;
               dustPuffsRef.current.push({
                 x: p.x * TILE_PX + TILE_PX / 2 + (Math.random() - 0.5) * 10,
                 y: p.y * TILE_PX + TILE_PX * 0.82,
-                life: 0.34,
-                maxLife: 0.34,
-                color: mat === 'grass' ? '#bbf7d0' : '#fef3c7',
+                life: sprinting ? 0.42 : 0.34,
+                maxLife: sprinting ? 0.42 : 0.34,
+                color: sprinting ? '#fde68a' : mat === 'grass' ? '#bbf7d0' : '#fef3c7',
               });
             }
           }
@@ -1469,9 +1495,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           const pdx = p.x - pet.x;
           const pdy = p.y - pet.y;
           const pdist = Math.hypot(pdx, pdy);
-          let petMoving = false;
+          let petMoving = now < pet.hopUntil;
           if (pdist > 0.92) {
-            const followSpeed = Math.min(pdist - 0.84, Math.max(4.6, pdist * 3.4) * dt);
+            const followSpeed = Math.min(pdist - 0.84, Math.max(5.2, pdist * 4.2) * dt);
             pet.x += (pdx / pdist) * followSpeed;
             pet.y += (pdy / pdist) * followSpeed;
             if (Math.abs(pdx) > 0.05) pet.facing = pdx > 0 ? 1 : -1;
@@ -1922,6 +1948,34 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           ctx.fillText(pLabel, pcx, pTagTop + 10.5);
           ctx.restore();
 
+          // Interactive Pet Chat / Campus Landmark Easter-Egg Floating Speech Bubble
+          const activeBubble = bubbleRef.current;
+          if (activeBubble && now < activeBubble.until) {
+            const remain = activeBubble.until - now;
+            const alpha = remain < 350 ? remain / 350 : 1;
+            const floatLift = Math.sin(now / 260) * 2;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.font = '700 13px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const bw = Math.ceil(ctx.measureText(activeBubble.text).width) + 22;
+            const bx = Math.max(bw / 2 + 12, Math.min(CANVAS_W - bw / 2 - 12, activeBubble.x));
+            const by = Math.max(36, activeBubble.y - 26 + floatLift);
+            ctx.fillStyle = activeBubble.bg;
+            ctx.strokeStyle = activeBubble.border;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(bx - bw / 2, by - 14, bw, 28, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#241309';
+            ctx.fillText(activeBubble.text, bx, by + 0.5);
+            ctx.restore();
+          } else if (activeBubble && now >= activeBubble.until) {
+            bubbleRef.current = null;
+          }
+
           // Dynamic Time-of-Day Campus Tint & Subtle Eastward-Style Corner Vignette
           if (timeOfDay.tint) {
             ctx.fillStyle = timeOfDay.tint;
@@ -2119,8 +2173,80 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     const rect = canvas.getBoundingClientRect();
     const scaleX = CANVAS_W / rect.width;
     const scaleY = CANVAS_H / rect.height;
-    const clickX = Math.floor(((e.clientX - rect.left) * scaleX) / TILE_PX);
-    const clickY = Math.floor(((e.clientY - rect.top) * scaleY) / TILE_PX);
+    const rawTileX = ((e.clientX - rect.left) * scaleX) / TILE_PX;
+    const rawTileY = ((e.clientY - rect.top) * scaleY) / TILE_PX;
+    const clickX = Math.floor(rawTileX);
+    const clickY = Math.floor(rawTileY);
+
+    // 1. Clicking Pet Follower triggers joyful bounce & cute voice reaction!
+    if (playerStyle.petId !== 'none') {
+      const pet = petPosRef.current;
+      if (Math.hypot(rawTileX - (pet.x + 0.5), rawTileY - (pet.y + 0.5)) <= 0.78) {
+        soundFX.playStarChime(1);
+        const lines = PET_CHAT_LINES[playerStyle.petId];
+        const pick = lines[Math.floor(Math.random() * lines.length)] || '✨ 一起加油！';
+        pet.hopUntil = performance.now() + 900;
+        bubbleRef.current = {
+          x: pet.x * TILE_PX + TILE_PX / 2,
+          y: pet.y * TILE_PX,
+          text: pick,
+          until: performance.now() + 2600,
+          bg: 'rgba(255, 251, 235, 0.96)',
+          border: '#d97706',
+        };
+        return;
+      }
+    }
+
+    // 2. Clicking Campus Landmarks / Props reveals fun micro-easter-egg speech bubbles!
+    const triggerLandmarkBubble = (text: string) => {
+      soundFX.play('click', 0.35);
+      bubbleRef.current = {
+        x: clickX * TILE_PX + TILE_PX / 2,
+        y: clickY * TILE_PX,
+        text,
+        until: performance.now() + 2800,
+        bg: 'rgba(254, 249, 238, 0.96)',
+        border: '#8b5a2b',
+      };
+    };
+    if (zoneId === 'admin_lab' && clickY <= 2 && clickX >= 15 && clickX <= 22) {
+      triggerLandmarkBubble(
+        zoneMastery.l04
+          ? '💚 伺服器陣列全綠燈！L04 模組防線運轉完美！'
+          : '💻 資訊室主機群：溫度 34°C，等待模組化優化中...'
+      );
+      return;
+    }
+    if (zoneId === 'admin_lab' && clickX >= 17 && clickX <= 20 && clickY >= 9 && clickY <= 11) {
+      triggerLandmarkBubble(
+        zoneMastery.l04
+          ? '🌸 淨化後的生態園百花齊放，池裡小魚游得超開心！'
+          : '🌿 校園生態池：水質清澈，隱約看得到池裡的小魚！'
+      );
+      return;
+    }
+    if (zoneId === 'admin_lab' && clickX >= 11 && clickX <= 15 && clickY >= 3 && clickY <= 4) {
+      triggerLandmarkBubble('📐 研發室白板筆記：畫正多邊形(邊數, 邊長) 每次轉 360 ÷ 邊數！');
+      return;
+    }
+    if (zoneId === 'library_counseling' && clickY <= 3 && clickX >= 2 && clickX <= 21 && blockedSet.has(`${clickX},${clickY}`)) {
+      triggerLandmarkBubble('📚 館藏典籍：《媒體識讀入門》與《反霸凌 1953 守護手冊》整齊排列中！');
+      return;
+    }
+    if (zoneId === 'boardgame_arena' && clickX >= 9 && clickX <= 17 && clickY >= 4 && clickY <= 6 && blockedSet.has(`${clickX},${clickY}`)) {
+      triggerLandmarkBubble('🃏 桌遊社牌桌：留著麗娜大師的雙清單撲克排序秘笈！');
+      return;
+    }
+    if (zoneId === 'principal_tower' && clickX >= 10 && clickX <= 13 && clickY >= 5 && clickY <= 7) {
+      triggerLandmarkBubble(
+        zoneMastery.m20
+          ? '💎 真相核心已全面淨化！金藍星輝守護全校！'
+          : '⚡ 真相核心水晶正抵擋混沌病毒，快找林校長啟動防線！'
+      );
+      return;
+    }
+
     walkToTile(clickX, clickY);
   };
 
@@ -2190,7 +2316,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             )}
           </div>
           <p className="text-[11px] text-[#fff3dc] truncate mt-0.5 hidden sm:block">
-            {zoneInfo.description}（<span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或點地板移動）
+            {zoneInfo.description}（<span className="text-[#fde68a] font-mono">WASD</span> 移動・按住 <span className="text-[#fde68a] font-mono">Shift</span> 衝刺・點跟班／設備有彩蛋）
           </p>
         </div>
 

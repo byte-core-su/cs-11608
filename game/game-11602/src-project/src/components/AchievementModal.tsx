@@ -21,6 +21,7 @@ interface AchievementModalProps {
   records: RecordsMap;
   playerStyle?: PlayerStyleConfig;
   initialTab?: 'achievements' | 'codex';
+  onOpenCertificate?: () => void;
   onClose: () => void;
 }
 
@@ -90,6 +91,7 @@ export const AchievementModal: React.FC<AchievementModalProps> = ({
   records,
   playerStyle,
   initialTab = 'achievements',
+  onOpenCertificate,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<'achievements' | 'codex'>(initialTab);
@@ -128,17 +130,34 @@ export const AchievementModal: React.FC<AchievementModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.play('click');
-              onClose();
-            }}
-            className="p-1.5 rounded-lg bg-[#3c210f] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer shrink-0"
-            title="關閉勳章室 (Esc)"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenCertificate && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.play('click');
+                  onClose();
+                  onOpenCertificate();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#277c52] hover:brightness-110 text-[#fffbeb] border border-[#86efac]/70 text-xs font-black flex items-center gap-1 cursor-pointer transition"
+                title="開啟專屬偵探結業證書 PNG 下載"
+              >
+                <Award className="w-3.5 h-3.5 text-[#fde047]" />
+                <span className="hidden sm:inline">下載證書 PNG</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.play('click');
+                onClose();
+              }}
+              className="p-1.5 rounded-lg bg-[#3c210f] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer shrink-0"
+              title="關閉勳章室 (Esc)"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Carved Wood Dual-Tab Strip */}

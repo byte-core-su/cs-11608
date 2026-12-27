@@ -21,6 +21,7 @@ interface DetectiveNotebookModalProps {
   studentLabel?: string;
   records: RecordsMap;
   teacherConfig: TeacherConfig;
+  onOpenCertificate?: () => void;
   onClose: () => void;
   onJumpToMission: (mission: MissionMeta) => void;
 }
@@ -30,6 +31,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
   studentLabel,
   records,
   teacherConfig,
+  onOpenCertificate,
   onClose,
   onJumpToMission,
 }) => {
@@ -113,6 +115,20 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 no-print">
+            {onOpenCertificate && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.play('click');
+                  onClose();
+                  onOpenCertificate();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#277c52] hover:brightness-110 text-[#fffbeb] border border-[#86efac]/70 text-xs font-extrabold cursor-pointer transition"
+                title="下載專屬偵探結業證書 PNG 與成績 CSV"
+              >
+                <span>🎓 證書 PNG</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

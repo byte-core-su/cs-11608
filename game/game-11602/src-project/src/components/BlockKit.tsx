@@ -362,19 +362,84 @@ export const BlockTray: React.FC = () => {
   const ctx = useContext(BlockKitContext);
   const [, setTick] = useState(0);
   const trayRef = useRef<HTMLDivElement | null>(null);
+  const [compactFocus, setCompactFocus] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ccd_11602_tray_compact') === '1';
+    } catch {
+      return false;
+    }
+  });
 
-  // 快捷鍵：數字鍵放積木、Ctrl+Z 復原、Ctrl+Y 重做
+  const toggleCompactFocus = () => {
+    soundFX.play('click', 0.3);
+    setCompactFocus((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('ccd_11602_tray_compact', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // 全鍵盤流快捷鍵：1-9 放積木、Tab 切格、Backspace/Delete 清目前格、Enter 送出驗證、Ctrl+Z/Y 復原重做
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tray = trayRef.current;
       if (!ctx || !tray || tray.offsetParent === null) return;
       if ((e.target as HTMLElement | null)?.closest('input, textarea, select')) return;
       const key = e.key.toLowerCase();
+
       if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
         e.preventDefault();
         if (key === 'y' || e.shiftKey) ctx.redo();
         else ctx.undo();
-      } else if (/^[1-9]$/.test(key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        return;
+      }
+
+      if (key === 'tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const list = sortByPage(Array.from(ctx.slots.values()));
+        if (list.length === 0) return;
+        e.preventDefault();
+        const curIdx = ctx.activeId ? list.findIndex((s) => s.id === ctx.activeId) : -1;
+        const step = e.shiftKey ? -1 : 1;
+        const nextIdx = curIdx === -1 ? 0 : (curIdx + step + list.length) % list.length;
+        const nextSlot = list[nextIdx];
+        ctx.setActiveId(nextSlot.id);
+        soundFX.play('click', 0.22);
+        document
+          .querySelector<HTMLElement>(`[data-slot-id="${nextSlot.id}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+
+      if ((key === 'backspace' || key === 'delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!ctx.activeId) return;
+        const cur = ctx.slots.get(ctx.activeId);
+        if (cur && cur.value !== '') {
+          e.preventDefault();
+          soundFX.play('cardSlide', 0.35);
+          ctx.apply([{ id: cur.id, value: '' }]);
+        }
+        return;
+      }
+
+      if (key === 'enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        if (countEmptySlots() > 0) return;
+        // Find the primary green verify/submit button inside the active puzzle
+        const modal = tray.closest('.rpg-panel');
+        const btn = modal?.querySelector<HTMLButtonElement>(
+          '.puzzle-readable button.bg-\\[\\#16a34a\\]:not(:disabled), .puzzle-readable button.bg-emerald-600:not(:disabled), .puzzle-readable button.from-\\[\\#16a34a\\]:not(:disabled)'
+        );
+        if (btn) {
+          e.preventDefault();
+          btn.click();
+        }
+        return;
+      }
+
+      if (/^[1-9]$/.test(key) && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
         tray.querySelectorAll<HTMLButtonElement>('[data-token]')[Number(key) - 1]?.click();
       }
     };
@@ -392,12 +457,13 @@ export const BlockTray: React.FC = () => {
     else groups.push({ signature: en.signature, options: stableShuffle(en.options, en.signature), ids: [en.id] });
   });
 
-  // 手機放不下整盒積木：自動選第一個空格，一次只顯示它要用的那一組
+  // 手機或開啟「只看這格」精簡模式時：自動聚焦第一個空格，大幅節省 1366x768 垂直空間
   const narrow = window.matchMedia('(max-width: 640px)').matches;
   const isEmpty = (en?: SlotEntry) => Boolean(en && !en.options.some((o) => o.value === en.value));
+  const emptyCount = entries.filter((en) => isEmpty(en)).length;
   const active =
     (ctx.activeId ? ctx.slots.get(ctx.activeId) : undefined) ??
-    (narrow ? entries.find((en) => isEmpty(en)) : undefined);
+    (narrow || compactFocus ? entries.find((en) => isEmpty(en)) ?? entries[0] : undefined);
 
   const place = (slotId: string, value: string) => {
     const target = ctx.slots.get(slotId);
@@ -437,7 +503,19 @@ export const BlockTray: React.FC = () => {
     <div ref={trayRef} className="block-tray shrink-0" data-testid="block-tray">
       <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
         <span className="text-sm font-black text-[#fef3c7] flex items-center gap-2 flex-wrap">
-          <span>🧰 積木盒{active ? '：選一塊放進發亮的空格' : '：拖到空格，或先點空格再點積木'}</span>
+          <span>
+            🧰 積木盒
+            {emptyCount === 0
+              ? '：全部填滿！按 Enter 即可直接驗證'
+              : active
+              ? '：按 1～9 放進發亮空格（Tab 切格・Backspace 清格）'
+              : '：拖曳或按 Tab 選格後按 1～9 秒填'}
+          </span>
+          {emptyCount === 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-[#277c52] border border-[#86efac] text-[#fffbeb] text-xs font-black animate-pulse">
+              ✓ 按 Enter 送出
+            </span>
+          )}
           {ctx.restoredNotice && (
             <span className="px-2 py-0.5 rounded-full bg-[#15803d] text-[#dcfce7] text-xs font-extrabold">
               💾 已自動還原上次進度
@@ -445,7 +523,18 @@ export const BlockTray: React.FC = () => {
           )}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {active && !narrow && groups.length > 1 && (
+          {!narrow && groups.length > 1 && (
+            <button
+              type="button"
+              aria-pressed={compactFocus}
+              onClick={toggleCompactFocus}
+              className="puzzle-tool"
+              title="小螢幕省空間模式：一次只顯示目前發亮空格對應的積木"
+            >
+              {compactFocus ? '展開全部積木' : '精簡只看這格'}
+            </button>
+          )}
+          {active && !narrow && !compactFocus && groups.length > 1 && (
             <button type="button" onClick={() => ctx.setActiveId(null)} className="puzzle-tool">
               顯示全部積木
             </button>

@@ -40,6 +40,7 @@ interface MissionRunnerModalProps {
   visible: boolean;
   studentKey?: string;
   completedMissionIds?: string[];
+  winStreak?: number;
   resumeToPuzzle?: boolean;
   projectorMode?: boolean;
   onToggleProjectorMode?: () => void;
@@ -61,6 +62,7 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   visible,
   studentKey,
   completedMissionIds = [],
+  winStreak = 0,
   resumeToPuzzle = false,
   projectorMode = false,
   onToggleProjectorMode,
@@ -86,6 +88,9 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
   const [prefs, setPrefs] = useState(loadDialoguePrefs);
   const [logOpen, setLogOpen] = useState(false);
   const [draftOpen, setDraftOpen] = useState(false);
+  const [mistakeCount, setMistakeCount] = useState(0);
+  const [hintOpen, setHintOpen] = useState(false);
+  const lastErrSigRef = useRef<string>('');
   const lastRepeatRef = useRef(0);
   const skipTypeOnceRef = useRef(false);
   const startTimeRef = useRef<number>(Date.now());
@@ -139,8 +144,29 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
         }
       }
     };
-    const obs = new MutationObserver(checkAndScroll);
-    obs.observe(container, { childList: true, subtree: true });
+    // 監測作答錯誤次數：同一關連錯 2 次自動點亮「💡 偵探提示燈」防卡關
+    const checkErrors = () => {
+      const errNodes = container.querySelectorAll<HTMLElement>(
+        '.puzzle-readable div.text-\\[\\#7f1d1d\\], .puzzle-readable div.text-rose-900, .puzzle-readable div.text-rose-800, .puzzle-readable div.bg-rose-100'
+      );
+      if (errNodes.length === 0) {
+        lastErrSigRef.current = '';
+        return;
+      }
+      const combined = Array.from(errNodes)
+        .map((n) => (n.textContent || '').trim())
+        .filter(Boolean)
+        .join('|');
+      if (combined && combined !== lastErrSigRef.current) {
+        lastErrSigRef.current = combined;
+        setMistakeCount((c) => c + 1);
+      }
+    };
+    const obs = new MutationObserver(() => {
+      checkAndScroll();
+      checkErrors();
+    });
+    obs.observe(container, { childList: true, subtree: true, characterData: true });
     return () => obs.disconnect();
   }, [visible, phase, mission?.id]);
 
@@ -161,6 +187,9 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
     setPhase(resumeToPuzzle ? 'PUZZLE' : 'DIALOGUE');
     setLogOpen(false);
     setDraftOpen(false);
+    setMistakeCount(0);
+    setHintOpen(false);
+    lastErrSigRef.current = '';
     setShowBossIntro(false);
     setSlowMoFlash(false);
     setMedalCeremony(null);
@@ -419,6 +448,21 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
               <span className="hidden sm:inline">回顧</span>劇情
             </button>
           )}
+          {phase === 'PUZZLE' && mistakeCount >= 2 && (
+            <button
+              type="button"
+              aria-pressed={hintOpen}
+              onClick={() => {
+                soundFX.play('click');
+                setHintOpen((o) => !o);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#f59e0b] hover:bg-[#d97706] text-[#241309] border border-[#fef08a] text-xs font-black shadow cursor-pointer shrink-0 animate-pulse"
+              title="卡關了嗎？點此查看課本解題方向提示（不會直接劇透答案）"
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+              <span>偵探提示</span>
+            </button>
+          )}
           {phase === 'PUZZLE' && (
             <button
               type="button"
@@ -614,6 +658,33 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
               }
             >
               <div className="puzzle-readable">
+              {hintOpen && (
+                <div className="mb-4 p-3.5 rounded-2xl bg-[#fef3c7] border-2 border-[#d97706] text-[#451a03] shadow-sm space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-black flex items-center gap-1.5 text-[#92400e]">
+                      <Lightbulb className="w-4 h-4 text-[#d97706]" />
+                      <span>偵探社思考方向提示（參考 {mission.textbookPages}）</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHintOpen(false)}
+                      className="text-xs font-black text-[#92400e] hover:underline cursor-pointer"
+                    >
+                      收起
+                    </button>
+                  </div>
+                  {mission.keyFormulaOrRule && (
+                    <div className="text-xs sm:text-sm font-black text-[#78350f]">
+                      🔑 關鍵心法：{mission.keyFormulaOrRule}
+                    </div>
+                  )}
+                  {mission.reviewPoints[0] && (
+                    <div className="text-xs font-bold text-[#5c381e] leading-relaxed">
+                      📌 {mission.reviewPoints[0]}
+                    </div>
+                  )}
+                </div>
+              )}
               {mission.category === 'L04_CODE' && (
                 <L04PuzzleRouter missionId={mission.id} onComplete={handlePuzzleComplete} />
               )}
@@ -651,8 +722,13 @@ export const MissionRunnerModal: React.FC<MissionRunnerModalProps> = ({
                         ))}
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-[#593a1f] mt-0.5">
-                      調查耗時：{finalResult.durationSec} 秒
+                    <div className="text-xs font-bold text-[#593a1f] mt-0.5 flex flex-wrap items-center gap-2">
+                      <span>調查耗時：{finalResult.durationSec} 秒</span>
+                      {winStreak >= 2 && (
+                        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#dc2626] to-[#f59e0b] text-white text-[11px] font-black shadow-xs">
+                          🔥 神探 {winStreak} 連勝！
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

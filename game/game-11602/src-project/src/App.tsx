@@ -65,6 +65,11 @@ import {
   ZoomIn,
 } from 'lucide-react';
 
+/** 暫時對學生隱藏「教師設定」入口；教師本機或線上需要時可在網址加上 ?teacher=1 開啟 */
+const SHOW_TEACHER_SETTINGS_UI =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('teacher') === '1';
+
 export const App: React.FC = () => {
   const [session, setSession] = useState<StudentSession | null>(null);
   const [teacherConfig, setTeacherConfig] = useState<TeacherConfig>(() => getLocalDemoConfig());
@@ -489,7 +494,7 @@ export const App: React.FC = () => {
       <>
         <LoginScreen
           onLogin={handleLogin}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={SHOW_TEACHER_SETTINGS_UI ? () => setSettingsOpen(true) : undefined}
           loading={loginLoading}
           errorMsg={loginError}
         />
@@ -666,7 +671,7 @@ export const App: React.FC = () => {
                   ? 'bg-[#d97706] text-white border-[#fef08a]'
                   : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
               }`}
-              title="系統選單（音樂／音效／大字模式／教師設定／登出）"
+              title="系統選單（音樂／音效／大字模式／證書／登出）"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -751,18 +756,20 @@ export const App: React.FC = () => {
                     <span>下載專屬偵探證書 PNG</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.play('click');
-                      setSystemMenuOpen(false);
-                      setSettingsOpen(true);
-                    }}
-                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
-                  >
-                    <Settings className="w-4 h-4 text-[#5c381e]" />
-                    <span>教師連線與進度設定</span>
-                  </button>
+                  {SHOW_TEACHER_SETTINGS_UI && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.play('click');
+                        setSystemMenuOpen(false);
+                        setSettingsOpen(true);
+                      }}
+                      className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
+                    >
+                      <Settings className="w-4 h-4 text-[#5c381e]" />
+                      <span>教師連線與進度設定</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"

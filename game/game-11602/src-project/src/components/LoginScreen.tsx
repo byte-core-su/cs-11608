@@ -17,7 +17,7 @@ interface LoginScreenProps {
     passcode: string;
     forceDemo?: boolean;
   }) => Promise<void>;
-  onOpenSettings: () => void;
+  onOpenSettings?: () => void;
   loading: boolean;
   errorMsg: string | null;
 }
@@ -65,16 +65,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-y-auto"
+      className="h-full w-full overflow-y-auto relative"
       style={{
         backgroundColor: '#e5cfa9',
         backgroundImage:
           'radial-gradient(circle at 20% 20%, rgba(255, 248, 231, 0.75) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(217, 160, 102, 0.35) 0%, transparent 50%)',
       }}
     >
-      <div className="relative z-10 w-full max-w-4xl grid md:grid-cols-12 rounded-2xl overflow-hidden rpg-panel">
+      <div className="min-h-full w-full flex items-center justify-center p-3 sm:p-5">
+      <div className="relative z-10 w-full max-w-4xl grid md:grid-cols-12 rounded-2xl overflow-hidden rpg-panel my-auto">
         {/* Left Wooden Signboard Hero Column — Pixel RPG Title Cover */}
-        <div className="md:col-span-6 p-6 md:p-8 bg-gradient-to-b from-[#6e4223] via-[#5a351b] to-[#472914] text-[#fef6e4] border-b-4 md:border-b-0 md:border-r-4 border-[#3c210f] flex flex-col justify-between relative overflow-hidden">
+        <div className="md:col-span-6 p-5 md:p-6 bg-gradient-to-b from-[#6e4223] via-[#5a351b] to-[#472914] text-[#fef6e4] border-b-4 md:border-b-0 md:border-r-4 border-[#3c210f] flex flex-col justify-between relative overflow-hidden">
           {/* Subtle Pixel Campus Skyline Silhouette & Floating Fireflies */}
           <svg
             viewBox="0 0 420 120"
@@ -112,9 +113,28 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               校園數位偵探社：
               <span className="block text-[#fcd34d]">演算法迷宮</span>
             </h1>
-            <p className="text-xs text-[#e7cba4] font-mono mb-3">
+            <p className="text-xs text-[#e7cba4] font-mono mb-2.5">
               Campus Cyber Detectives: Algorithm Maze
             </p>
+
+            {/* Quick Enter Strip on Narrow/Split-Pane Viewports (< 768px) */}
+            <div className="md:hidden flex items-center gap-2 mb-3">
+              <button
+                type="button"
+                onClick={handleQuickDemo}
+                disabled={loading}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-b from-[#277c52] to-[#1b5d3c] border border-[#86efac]/70 border-b-4 border-b-[#0e3321] text-[#fffbeb] font-black text-sm flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>立即試玩進入校園！</span>
+              </button>
+              <a
+                href="#student-login-form"
+                className="px-3 py-2.5 rounded-xl bg-[#3c210f] border border-[#d9a066] text-[#fde68a] font-extrabold text-xs shrink-0"
+              >
+                填資料報到 ↓
+              </a>
+            </div>
 
             {/* Live Animated Pixel-Handcrafted Campus Key Art Cover */}
             <CampusKeyArtBanner />
@@ -160,7 +180,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* Connection Status Footer */}
-          <div className="relative z-10 mt-6 pt-4 border-t border-[#8b5a2b]/60 flex items-center justify-between gap-2">
+          <div className="relative z-10 mt-4 pt-3 border-t border-[#8b5a2b]/60 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs">
               {isCloudConfigured ? (
                 <>
@@ -174,19 +194,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </>
               )}
             </div>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#3c210f] hover:bg-[#2a1609] text-[#fef3c7] border border-[#d9a066]/70 font-bold transition cursor-pointer"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>教師設定</span>
-            </button>
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#3c210f] hover:bg-[#2a1609] text-[#fef3c7] border border-[#d9a066]/70 font-bold transition cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>教師設定</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Right Parchment Registration Form */}
-        <div className="md:col-span-6 p-6 md:p-8 bg-[#fdf6e7] text-[#3b2314] flex flex-col justify-center">
+        <div
+          id="student-login-form"
+          className="md:col-span-6 p-5 md:p-6 bg-[#fdf6e7] text-[#2a170c] flex flex-col justify-center"
+        >
           <div className="flex items-center justify-between gap-2 mb-1">
             <h2 className="text-lg font-black text-[#241309]">🕵️ 領取偵探證・報到入場</h2>
             {savedProfile && (
@@ -291,6 +316,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <span>⚡ 免填資料・一鍵進入自由探索模式</span>
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

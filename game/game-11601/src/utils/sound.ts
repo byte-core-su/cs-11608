@@ -632,6 +632,85 @@ class SoundEngine {
   }
 
   /**
+   * Balatro / Peggle style pitch-escalating combo chime
+   */
+  public playComboHit(combo: number): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+    const baseIdx = Math.min(pentatonic.length - 1, Math.max(0, combo - 1));
+    const baseFreq = pentatonic[baseIdx];
+    const chord = combo >= 3 ? [baseFreq, baseFreq * 1.25, baseFreq * 1.5] : combo >= 2 ? [baseFreq, baseFreq * 1.5] : [baseFreq];
+
+    chord.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.032);
+      gain.gain.setValueAtTime(0.001, now + i * 0.032);
+      gain.gain.linearRampToValueAtTime(0.14 - i * 0.025, now + i * 0.032 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.032 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.032);
+      osc.stop(now + i * 0.032 + 0.3);
+    });
+  }
+
+  /**
+   * Subtle descending tone when a streak/combo breaks
+   */
+  public playComboBreak(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(310, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.24);
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  /**
+   * Heroic Agent Rank-Up Fanfare (D -> C -> B -> A -> S)
+   */
+  public playRankUpFanfare(): void {
+    if (this.muted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [
+      { f: 440.0, t: 0, d: 0.14 },
+      { f: 554.37, t: 0.09, d: 0.14 },
+      { f: 659.25, t: 0.18, d: 0.16 },
+      { f: 880.0, t: 0.28, d: 0.22 },
+      { f: 1108.73, t: 0.4, d: 0.48 },
+    ];
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      gain.gain.setValueAtTime(0.001, now + n.t);
+      gain.gain.linearRampToValueAtTime(0.15, now + n.t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.03);
+    });
+  }
+
+  /**
    * Tank cannon / explosion / bug spark synth SFX
    */
   public playCannonShot(isHit = false): void {

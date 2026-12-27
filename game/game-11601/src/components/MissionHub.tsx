@@ -33,6 +33,8 @@ import { loadCheckpoints } from '../utils/checkpoint';
 import { flushPendingQueue, getPendingQueue } from '../services/gasApi';
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
+import { AVATAR_FRAMES, AvatarFrameId, getAvatarFrameDef } from '../data/cosmetics';
+import { handleFoilPointerLeave, handleFoilPointerMove } from '../utils/cardTilt';
 
 interface MissionHubProps {
   profile: StudentProfile;
@@ -46,6 +48,9 @@ interface MissionHubProps {
   onOpenReport: () => void;
   onToggleFreePlay: () => void;
   onChangeAvatar: (avatarId: PlayerAvatarId) => void;
+  avatarFrameId: AvatarFrameId;
+  unlockedFrameIds: AvatarFrameId[];
+  onChangeAvatarFrame: (frameId: AvatarFrameId) => void;
   onOpenTrophyCodex: (tab?: 'achievements' | 'codex') => void;
   unlockedAchievementCount: number;
   totalAchievementCount: number;
@@ -78,6 +83,9 @@ export const MissionHub: React.FC<MissionHubProps> = ({
   onOpenReport,
   onToggleFreePlay,
   onChangeAvatar,
+  avatarFrameId,
+  unlockedFrameIds,
+  onChangeAvatarFrame,
   onOpenTrophyCodex,
   unlockedAchievementCount,
   totalAchievementCount,
@@ -149,6 +157,8 @@ export const MissionHub: React.FC<MissionHubProps> = ({
       : '🔰 見習學園探員';
 
   const currentAvatar = getPlayerAvatarOption(profile.avatarId);
+  const currentFrame = getAvatarFrameDef(avatarFrameId);
+  const unlockedFrameSet = new Set(unlockedFrameIds);
 
   const isMissionUnlocked = (m: MissionDefinition): { unlocked: boolean; reason?: string } => {
     if (config.freePlayDemo) return { unlocked: true };
@@ -231,16 +241,18 @@ export const MissionHub: React.FC<MissionHubProps> = ({
               soundEngine.playSfx('select');
               setAvatarPickerOpen((v) => !v);
             }}
-            title="點擊更換探員頭像"
-            className="group relative w-14 h-14 rounded-2xl border-2 border-blue-500 hover:border-amber-400 bg-sky-50 overflow-hidden shrink-0 shadow-sm transition cursor-pointer"
+            title={`點擊更換探員頭像與邊框（目前：${currentFrame.name}）`}
+            className={`group relative w-14 h-14 rounded-2xl bg-sky-50 overflow-hidden shrink-0 transition cursor-pointer ${currentFrame.frameClass}`}
           >
             <img
               src={currentAvatar.src}
               alt={profile.studentName}
               className="w-full h-full object-cover object-top group-hover:scale-105 transition"
             />
-            <span className="absolute bottom-0 inset-x-0 bg-blue-600 group-hover:bg-amber-500 text-white group-hover:text-slate-900 text-[10px] font-black text-center transition">
-              LV.{playerLevel} 換頭像
+            <span
+              className={`absolute bottom-0 inset-x-0 group-hover:bg-amber-400 group-hover:text-slate-900 text-[10px] font-black text-center transition ${currentFrame.stripClass}`}
+            >
+              LV.{playerLevel} 換造型
             </span>
           </button>
 
@@ -250,55 +262,128 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                 onClick={() => setAvatarPickerOpen(false)}
                 className="fixed inset-0 z-20"
               />
-              <div className="absolute top-20 left-4 z-30 p-3.5 rounded-2xl bg-white border-2 border-blue-400 shadow-2xl w-80 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-blue-800">✨ 點選切換探員頭像</span>
-                <button
-                  type="button"
-                  onClick={() => setAvatarPickerOpen(false)}
-                  className="text-xs font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
-                >
-                  關閉
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {PLAYER_AVATAR_OPTIONS.map((opt) => {
-                  const active = opt.id === currentAvatar.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        soundEngine.playSfx('confirm');
-                        onChangeAvatar(opt.id);
-                        setAvatarPickerOpen(false);
-                      }}
-                      className={`relative flex flex-col items-center p-1.5 rounded-xl border-2 transition cursor-pointer ${
-                        active
-                          ? 'bg-blue-50 border-blue-600 ring-2 ring-amber-300'
-                          : 'bg-slate-50 border-slate-200 hover:border-blue-400 hover:bg-white'
-                      }`}
-                    >
-                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-sky-50">
-                        <img
-                          src={opt.src}
-                          alt={opt.name}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <span className="mt-1 text-[11px] font-extrabold text-slate-800">
-                        {opt.name}
-                      </span>
-                      <span className="text-[10px] text-slate-500">{opt.roleTag}</span>
-                      {active && (
-                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow">
-                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+              <div className="absolute top-20 left-4 z-30 p-3.5 rounded-2xl bg-white border-2 border-blue-400 shadow-2xl w-[360px] max-w-[92vw] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-blue-800">✨ 切換探員頭像 ＆ 限定榮譽邊框</span>
+                  <button
+                    type="button"
+                    onClick={() => setAvatarPickerOpen(false)}
+                    className="text-xs font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
+                  >
+                    關閉
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {PLAYER_AVATAR_OPTIONS.map((opt) => {
+                    const active = opt.id === currentAvatar.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playSfx('confirm');
+                          onChangeAvatar(opt.id);
+                        }}
+                        className={`relative flex flex-col items-center p-1.5 rounded-xl border-2 transition cursor-pointer ${
+                          active
+                            ? 'bg-blue-50 border-blue-600 ring-2 ring-amber-300'
+                            : 'bg-slate-50 border-slate-200 hover:border-blue-400 hover:bg-white'
+                        }`}
+                      >
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-sky-50">
+                          <img
+                            src={opt.src}
+                            alt={opt.name}
+                            className="w-full h-full object-cover object-top"
+                          />
+                        </div>
+                        <span className="mt-1 text-[11px] font-extrabold text-slate-800">
+                          {opt.name}
                         </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                        <span className="text-[10px] text-slate-500">{opt.roleTag}</span>
+                        {active && (
+                          <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Collectible Avatar Frames */}
+                <div className="pt-2.5 border-t border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black text-amber-700">
+                      🏅 限定頭像邊框（{unlockedFrameIds.length} / {AVATAR_FRAMES.length} 已解鎖）
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">可同步印上證書</span>
+                  </div>
+
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+                    {AVATAR_FRAMES.map((fr) => {
+                      const unlocked = unlockedFrameSet.has(fr.id);
+                      const equipped = fr.id === avatarFrameId;
+                      return (
+                        <button
+                          key={fr.id}
+                          type="button"
+                          disabled={!unlocked}
+                          onClick={() => {
+                            if (!unlocked) return;
+                            soundEngine.playComboHit(3);
+                            onChangeAvatarFrame(fr.id);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border-2 text-left transition ${
+                            equipped
+                              ? 'bg-amber-50 border-amber-400 ring-1 ring-amber-300'
+                              : unlocked
+                              ? 'bg-slate-50 border-slate-200 hover:border-blue-400 hover:bg-white cursor-pointer'
+                              : 'bg-slate-100/80 border-slate-200 opacity-65 cursor-not-allowed'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={`w-8 h-8 rounded-lg overflow-hidden bg-sky-50 shrink-0 ${fr.frameClass}`}
+                            >
+                              <img
+                                src={currentAvatar.src}
+                                alt=""
+                                className={`w-full h-full object-cover object-top ${
+                                  unlocked ? '' : 'grayscale'
+                                }`}
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                                <span>{fr.name}</span>
+                                <span className="px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 text-[9px] font-extrabold">
+                                  {fr.badge}
+                                </span>
+                              </div>
+                              <div className="text-[10px] text-slate-500 truncate">
+                                {unlocked ? '已解鎖・點擊裝配' : fr.unlockHint}
+                              </div>
+                            </div>
+                          </div>
+
+                          {equipped ? (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">
+                              使用中
+                            </span>
+                          ) : unlocked ? (
+                            <span className="text-[10px] font-extrabold text-blue-600 shrink-0">
+                              裝配
+                            </span>
+                          ) : (
+                            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </>
           )}
@@ -655,12 +740,16 @@ export const MissionHub: React.FC<MissionHubProps> = ({
                   return (
                     <div
                       key={m.id}
+                      onPointerMove={status.unlocked ? handleFoilPointerMove : undefined}
+                      onPointerLeave={status.unlocked ? handleFoilPointerLeave : undefined}
                       onClick={() => {
                         if (!status.unlocked) return;
                         soundEngine.playSfx('confirm');
                         onSelectMission(m);
                       }}
-                      className={`cyber-panel holo-card-sheen p-4 flex flex-col justify-between relative overflow-hidden transition ${
+                      className={`cyber-panel holo-card-sheen ${
+                        status.unlocked ? 'foil-tilt-card' : ''
+                      } p-4 flex flex-col justify-between relative overflow-hidden transition ${
                         status.unlocked
                           ? 'hover:-translate-y-1 hover:border-blue-400 hover:shadow-lg cursor-pointer'
                           : 'opacity-60 grayscale-[25%]'

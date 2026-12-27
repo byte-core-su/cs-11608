@@ -602,3 +602,138 @@ html.projector-mode .court-card {
   font-size: 1.04rem;
   line-height: 1.65;
 }
+
+/* ============================================================================
+ * STEAM GAME JUICE PACK: 3D Foil Tilt Cards, Hit-Stop Burst & Collectible Frames
+ * ============================================================================ */
+
+.foil-tilt-card {
+  position: relative;
+  overflow: hidden;
+  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.16s ease-out, border-color 0.18s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.foil-tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 150px at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(147, 197, 253, 0.22) 38%,
+    rgba(251, 191, 36, 0.12) 60%,
+    transparent 76%
+  );
+  transition: opacity 0.22s ease;
+}
+
+.foil-tilt-card:hover::before {
+  opacity: 1;
+}
+
+.foil-tilt-card:active {
+  transform: perspective(760px) scale(0.985);
+}
+
+/* 150ms Crisp Hit-Stop Comic Radial Impact Flash */
+@keyframes hitStopRadialBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  25% {
+    opacity: 0.78;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.hitstop-burst {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.85) 0%, rgba(253, 224, 71, 0.32) 32%, rgba(56, 189, 248, 0.14) 58%, transparent 80%);
+  animation: hitStopRadialBurst 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* S+ / S / A / B Debrief Rank Stamp Slam */
+@keyframes rankStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.6) rotate(-22deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.rank-stamp-slam {
+  animation: rankStampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+/* Unlockable Collectible Avatar Frames */
+@keyframes amberFramePulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.45), 0 0 0 2px rgba(253, 224, 71, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.82), 0 0 0 3px rgba(251, 191, 36, 0.85);
+  }
+}
+
+.frame-amber-pulse {
+  animation: amberFramePulse 2.4s ease-in-out infinite;
+}
+
+@keyframes goldFrameShimmer {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(234, 179, 8, 0.6), 0 0 26px rgba(251, 191, 36, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.95), 0 0 36px rgba(245, 158, 11, 0.55);
+  }
+}
+
+.frame-gold-shimmer {
+  animation: goldFrameShimmer 2.1s ease-in-out infinite;
+}
+
+@keyframes holoPrismGlow {
+  0% {
+    box-shadow: 0 0 0 3px #2563eb, 0 0 18px rgba(59, 130, 246, 0.72);
+  }
+  33% {
+    box-shadow: 0 0 0 3px #ec4899, 0 0 20px rgba(236, 72, 153, 0.72);
+  }
+  66% {
+    box-shadow: 0 0 0 3px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.78);
+  }
+  100% {
+    box-shadow: 0 0 0 3px #2563eb, 0 0 18px rgba(59, 130, 246, 0.72);
+  }
+}
+
+.frame-holo-prism {
+  animation: holoPrismGlow 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-tilt-card {
+    transform: none !important;
+  }
+  .frame-amber-pulse,
+  .frame-gold-shimmer,
+  .frame-holo-prism {
+    animation: none !important;
+  }
+}

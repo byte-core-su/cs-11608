@@ -35,6 +35,13 @@ import {
   evaluateAcademyMedalCeremony,
   MedalCeremonyOverlay,
 } from './CinematicOverlay';
+import {
+  ComboGaugePill,
+  FloatingScoreLayer,
+  FloatingScorePop,
+  HitStopFlash,
+  SpeedBonusBar,
+} from './JuiceEffects';
 import { submitMissionScore, SubmitScoreResult } from '../services/gasApi';
 import {
   autoAdvanceDelay,
@@ -150,9 +157,20 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   const [slowMoFlash, setSlowMoFlash] = useState(false);
   const [wipeKey, setWipeKey] = useState<number | null>(null);
   const [medalCeremony, setMedalCeremony] = useState<AcademyMedalPayload | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [stepElapsedSec, setStepElapsedSec] = useState(0);
+  const [speedHits, setSpeedHits] = useState(0);
+  const [scorePops, setScorePops] = useState<FloatingScorePop[]>([]);
+  const [hitStopActive, setHitStopActive] = useState(false);
 
   const timerRef = useRef<number | null>(null);
   const lastRepeatRef = useRef(0);
+  const comboRef = useRef(0);
+  comboRef.current = combo;
+  const stepElapsedRef = useRef(0);
+  stepElapsedRef.current = stepElapsedSec;
+  const hitCountedForStepRef = useRef(-1);
   const isBoss = mission.chapter === 'FINAL';
   const currentDialog = mission.briefing[dialogIdx];
   const currentStep = mission.steps[stepIdx];
@@ -211,6 +229,12 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     });
   };
 
+  // Reset per-step speed bonus clock when advancing steps
+  useEffect(() => {
+    setStepElapsedSec(0);
+    hitCountedForStepRef.current = -1;
+  }, [stepIdx, runKey]);
+
   // Elapsed mission clock (paused during Episode Title Card and Debrief)
   useEffect(() => {
     if (showEpisodeCard || phase === 'DEBRIEF') {
@@ -222,6 +246,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     }
     timerRef.current = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
+      if (phase === 'CHALLENGE') {
+        setStepElapsedSec((st) => st + 1);
+      }
     }, 1000);
     return () => {
       if (timerRef.current) {
@@ -287,7 +314,52 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     [triggerShake]
   );
 
+  const pushScorePop = useCallback(
+    (text: string, tone: FloatingScorePop['tone'], subtext?: string) => {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      setScorePops((prev) => [...prev.slice(-2), { id, text, subtext, tone }]);
+      window.setTimeout(() => {
+        setScorePops((prev) => prev.filter((p) => p.id !== id));
+      }, 1150);
+    },
+    []
+  );
+
+  const triggerHitStop = useCallback(() => {
+    setHitStopActive(false);
+    window.setTimeout(() => setHitStopActive(true), 8);
+    window.setTimeout(() => setHitStopActive(false), 250);
+  }, []);
+
+  const triggerComboHit = useCallback(
+    (label = '精準判斷') => {
+      const nextCombo = comboRef.current + 1;
+      comboRef.current = nextCombo;
+      setCombo(nextCombo);
+      setMaxCombo((m) => Math.max(m, nextCombo));
+      hitCountedForStepRef.current = stepIdx;
+      soundEngine.playComboHit(nextCombo);
+      triggerHitStop();
+
+      const bonusPts = 100 + (nextCombo - 1) * 50;
+      if (nextCombo >= 3) {
+        pushScorePop(`🔥 ${nextCombo}× FEVER!!`, 'rainbow', `+${bonusPts} ${label}`);
+      } else if (nextCombo === 2) {
+        pushScorePop(`⚡ 2× COMBO!`, 'gold', `+${bonusPts} ${label}`);
+      } else {
+        pushScorePop(`+${bonusPts} PERFECT!`, 'blue', label);
+      }
+    },
+    [stepIdx, pushScorePop, triggerHitStop]
+  );
+
   const handleRecordMistake = (tag: string) => {
+    if (comboRef.current >= 2) {
+      soundEngine.playComboBreak();
+      pushScorePop('COMBO BREAK', 'crimson', '連擊歸零・冷靜推理！');
+    }
+    comboRef.current = 0;
+    setCombo(0);
     setMistakeCount((c) => c + 1);
     setWrongTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
     triggerShake();
@@ -396,6 +468,11 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
     setDialogIdx(0);
     setStepIdx(0);
     setElapsedSec(0);
+    setStepElapsedSec(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setSpeedHits(0);
+    setScorePops([]);
     setHp(MAX_HP);
     setMistakeCount(0);
     setWrongTags([]);
@@ -404,6 +481,18 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   };
 
   const handleStepComplete = () => {
+    // Award speed bonus if step cleared within 45s window (zero penalty if slower)
+    if (stepElapsedRef.current <= 45) {
+      setSpeedHits((s) => s + 1);
+      if (hitCountedForStepRef.current === stepIdx) {
+        pushScorePop('⚡ 速攻加成！', 'emerald', `${stepElapsedRef.current} 秒完成`);
+      }
+    }
+    // Fire combo pop for engines that don't emit per-case combo hits (matrix-sort, email, sequence, legal-calc)
+    if (hitCountedForStepRef.current !== stepIdx) {
+      triggerComboHit(stepElapsedRef.current <= 45 ? '速攻過關' : '驗證通過');
+    }
+
     if (stepIdx + 1 < mission.steps.length) {
       if (isBoss) {
         triggerCutIn({
@@ -605,6 +694,8 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                   />
                 ))}
               </div>
+
+              <ComboGaugePill combo={combo} />
 
               <div className="flex items-center gap-1.5">
                 {mission.steps.map((_, idx) => (
@@ -1006,7 +1097,9 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
       )}
 
       {phase === 'CHALLENGE' && currentStep && (
-        <div key={runKey}>
+        <div key={runKey} className="space-y-3">
+          <SpeedBonusBar stepElapsedSec={stepElapsedSec} targetSec={45} />
+
           {currentStep.kind === 'scratch-lab' ? (
             <ScratchLabPanel
               step={currentStep}
@@ -1014,14 +1107,15 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}
               onOpenHandbook={onOpenHandbook}
-              onTriggerCutIn={() =>
+              onTriggerCutIn={() => {
+                triggerComboHit('程式過關');
                 triggerCutIn({
                   headline: 'CODE CLEAR!!',
                   subline: '程式邏輯逐行驗證完美通過',
                   portraitSrc: playerAvatarSrc,
                   tone: 'blue',
-                })
-              }
+                });
+              }}
             />
           ) : (
             <CourtroomPanel
@@ -1031,6 +1125,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
               onMistake={handleRecordMistake}
               onUseHint={handleUseHint}
               onOpenHandbook={onOpenHandbook}
+              onComboHit={triggerComboHit}
               onTriggerCutIn={(headline, subline, tone) =>
                 triggerCutIn({
                   headline,
@@ -1068,11 +1163,52 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-1">
                   耗時：{formatTime(elapsedSec)} ｜ 失誤：{mistakeCount} 次 ｜ 提示：{hintsUsed} 次
+                  {maxCombo > 0 && ` ｜ 最高連擊：${maxCombo}×`}
+                  {speedHits > 0 && ` ｜ 速攻：${speedHits}/${mission.steps.length}`}
                 </p>
               </div>
             </div>
 
-            <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
+            <div className="flex items-center gap-3">
+              {/* Animated Detective Grade Stamp (S+ / S / A / B) */}
+              {(() => {
+                const grade =
+                  finalScore === 100 && speedHits >= mission.steps.length
+                    ? {
+                        code: 'S+',
+                        label: '傳說速攻',
+                        cls: 'from-blue-600 via-fuchsia-500 to-amber-400 border-yellow-200 text-white',
+                      }
+                    : finalScore >= 95
+                    ? {
+                        code: 'S',
+                        label: '完美搜查',
+                        cls: 'from-amber-400 via-yellow-300 to-orange-400 border-amber-500 text-slate-950',
+                      }
+                    : finalScore >= 85
+                    ? {
+                        code: 'A',
+                        label: '優秀探員',
+                        cls: 'from-blue-600 to-sky-400 border-blue-200 text-white',
+                      }
+                    : {
+                        code: 'B',
+                        label: '合格過關',
+                        cls: 'from-emerald-500 to-teal-400 border-emerald-200 text-white',
+                      };
+                return (
+                  <div
+                    className={`rank-stamp-slam px-4 py-3 rounded-2xl border-4 bg-gradient-to-br ${grade.cls} shadow-lg text-center min-w-[82px]`}
+                  >
+                    <div className="text-3xl font-black italic leading-none">{grade.code}</div>
+                    <div className="text-[10px] font-black tracking-wider mt-1 opacity-95">
+                      {grade.label}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              <div className="text-center px-6 py-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
               <div className="flex justify-center gap-1 text-amber-400 mb-1">
                 {Array.from({ length: 3 }, (_, i) => (
                   <span
@@ -1089,6 +1225,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
                 ))}
               </div>
               <div className="text-3xl font-black text-slate-800">{finalScore} 分</div>
+              </div>
             </div>
           </div>
 
@@ -1222,6 +1359,10 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           </div>
         </div>
       )}
+      {/* Floating Score / Combo Popups & Hit-Stop Burst */}
+      <FloatingScoreLayer pops={scorePops} />
+      <HitStopFlash active={hitStopActive} />
+
       {/* Tactile Crimson Screen-Edge Damage Vignette on Mistake */}
       {shaking && (
         <div

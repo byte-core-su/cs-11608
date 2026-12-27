@@ -14,6 +14,7 @@ import {
 import { ChapterId, MissionDefinition, MissionRecord, StudentProfile } from '../types/game';
 import { getPlayerAvatarOption } from '../data/avatars';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { AvatarFrameId, getAvatarFrameDef } from '../data/cosmetics';
 import { soundEngine } from '../utils/sound';
 
 interface ReportExportModalProps {
@@ -23,6 +24,7 @@ interface ReportExportModalProps {
   missions: MissionDefinition[];
   records: Record<string, MissionRecord>;
   unlockedAchievementIds: string[];
+  avatarFrameId?: AvatarFrameId;
   onJumpToMission?: (mission: MissionDefinition) => void;
 }
 
@@ -69,6 +71,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   missions,
   records,
   unlockedAchievementIds,
+  avatarFrameId = 'classic',
   onJumpToMission,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -104,6 +107,7 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   const rankTitle = getRankTitle(completedMain.length);
   const playerLevel = Math.min(20, 1 + Math.floor(totalStars / 3));
   const currentAvatar = getPlayerAvatarOption(profile.avatarId);
+  const equippedFrame = getAvatarFrameDef(avatarFrameId);
 
   const chapterStats = (['L01', 'L02', 'L03', 'FINAL'] as ChapterId[]).map((ch) => {
     const chList = missions.filter((m) => m.chapter === ch);
@@ -308,8 +312,12 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
       ctx.restore();
 
       drawRoundedRect(ctx, 90, 212, 130, 130, 22);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#2563eb';
+      const frameGrad = ctx.createLinearGradient(90, 212, 220, 342);
+      frameGrad.addColorStop(0, equippedFrame.canvasGradient[0]);
+      frameGrad.addColorStop(0.5, equippedFrame.canvasGradient[1]);
+      frameGrad.addColorStop(1, equippedFrame.canvasGradient[2]);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = frameGrad;
       ctx.stroke();
 
       // Student Name & Rank
@@ -481,7 +489,9 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
           {/* Student Overview Card */}
           <div className="p-4 rounded-2xl bg-white border-2 border-blue-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-16 h-16 rounded-2xl border-2 border-blue-500 bg-sky-50 overflow-hidden shrink-0 shadow">
+              <div
+                className={`w-16 h-16 rounded-2xl bg-sky-50 overflow-hidden shrink-0 ${equippedFrame.frameClass}`}
+              >
                 <img
                   src={currentAvatar.src}
                   alt={profile.studentName}

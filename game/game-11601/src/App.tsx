@@ -32,7 +32,18 @@ import { LawHandbookDrawer } from './components/LawHandbookDrawer';
 import { TrophyCodexModal } from './components/TrophyCodexModal';
 import { ReportExportModal } from './components/ReportExportModal';
 import { AchievementToast } from './components/AchievementToast';
+import { RankUpModal, RankUpPayload } from './components/JuiceEffects';
+import {
+  AVATAR_FRAMES,
+  AvatarFrameId,
+  clearAvatarFrame,
+  getAgentRankInfo,
+  getSavedAvatarFrame,
+  getUnlockedFrameIds,
+  saveAvatarFrame,
+} from './data/cosmetics';
 import { soundEngine } from './utils/sound';
+import confetti from 'canvas-confetti';
 
 function studentAchKey(p: StudentProfile | null): string {
   return p ? `${p.classId}_${p.seatNo}` : 'guest';
@@ -69,9 +80,15 @@ export const App: React.FC = () => {
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(() =>
     getUnlockedAchievementIds(studentAchKey(getSavedProfile()))
   );
+  const [avatarFrameId, setAvatarFrameId] = useState<AvatarFrameId>(() =>
+    getSavedAvatarFrame(getSavedProfile())
+  );
+  const [rankUpPayload, setRankUpPayload] = useState<RankUpPayload | null>(null);
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
   const recordsRef = useRef<Record<string, MissionRecord>>(records);
   recordsRef.current = records;
+  const achRef = useRef<string[]>(unlockedAchievements);
+  achRef.current = unlockedAchievements;
 
   useEffect(() => {
     document.documentElement.classList.toggle('projector-mode', projectorMode);
@@ -152,6 +169,7 @@ export const App: React.FC = () => {
     setRecords(res.records);
     setConfig(res.config);
     setSyncMode(res.mode);
+    setAvatarFrameId(getSavedAvatarFrame(nextProfile));
     checkAndUnlockAchievements(nextProfile, res.records);
   };
 
@@ -171,8 +189,17 @@ export const App: React.FC = () => {
     checkAndUnlockAchievements(updated, records);
   };
 
+  const handleChangeAvatarFrame = (nextFrameId: AvatarFrameId) => {
+    setAvatarFrameId(nextFrameId);
+    saveAvatarFrame(profile, nextFrameId);
+  };
+
   const handleMissionFinished = (stats: MissionCompletionStats) => {
     const prev = recordsRef.current;
+    const prevAch = achRef.current;
+    const prevRank = getAgentRankInfo(prev);
+    const prevFrames = new Set(getUnlockedFrameIds(prev, prevAch));
+
     const existing = prev[stats.missionId];
     const bestScore = existing ? Math.max(existing.score, stats.score) : stats.score;
     const bestStars = existing ? Math.max(existing.stars, stats.stars) : stats.stars;
@@ -199,6 +226,37 @@ export const App: React.FC = () => {
       mistakes: stats.mistakes,
       hintsUsed: stats.hintsUsed,
     });
+
+    const nextAch = getUnlockedAchievementIds(studentAchKey(profile));
+    achRef.current = nextAch;
+    const nextRank = getAgentRankInfo(nextRecords);
+    const nextFrameIds = getUnlockedFrameIds(nextRecords, nextAch);
+    const newlyUnlockedFrames = nextFrameIds
+      .filter((id) => !prevFrames.has(id))
+      .map((id) => AVATAR_FRAMES.find((f) => f.id === id))
+      .filter((f): f is (typeof AVATAR_FRAMES)[number] => Boolean(f));
+
+    const rankedUp = nextRank.levelIndex > prevRank.levelIndex;
+    if (rankedUp || newlyUnlockedFrames.length > 0) {
+      window.setTimeout(() => {
+        soundEngine.playRankUpFanfare();
+        try {
+          confetti({
+            particleCount: 110,
+            spread: 88,
+            origin: { y: 0.5 },
+            colors: ['#2563eb', '#fbbf24', '#ec4899', '#10b981'],
+          });
+        } catch {
+          // ignore
+        }
+        setRankUpPayload({
+          prevRank: rankedUp ? prevRank : undefined,
+          newRank: rankedUp ? nextRank : undefined,
+          unlockedFrames: newlyUnlockedFrames,
+        });
+      }, 950);
+    }
   };
 
   const handleToggleFreePlay = () => {
@@ -237,9 +295,13 @@ export const App: React.FC = () => {
 
   const handleResetLocalProgress = () => {
     clearLocalStudentData(profile);
+    clearAvatarFrame(profile);
     recordsRef.current = {};
+    achRef.current = [];
     setRecords({});
     setUnlockedAchievements([]);
+    setAvatarFrameId('classic');
+    setRankUpPayload(null);
     setToastQueue([]);
   };
 
@@ -311,6 +373,9 @@ export const App: React.FC = () => {
           onOpenReport={() => setReportOpen(true)}
           onToggleFreePlay={handleToggleFreePlay}
           onChangeAvatar={handleChangeAvatar}
+          avatarFrameId={avatarFrameId}
+          unlockedFrameIds={getUnlockedFrameIds(records, unlockedAchievements)}
+          onChangeAvatarFrame={handleChangeAvatarFrame}
           onOpenTrophyCodex={handleOpenTrophyCodex}
           unlockedAchievementCount={unlockedAchievements.length}
           totalAchievementCount={ACHIEVEMENTS.length}
@@ -353,12 +418,21 @@ export const App: React.FC = () => {
           missions={ALL_MISSIONS}
           records={records}
           unlockedAchievementIds={unlockedAchievements}
+          avatarFrameId={avatarFrameId}
           onJumpToMission={(m) => {
             setReportOpen(false);
             setActiveMission(m);
           }}
         />
       )}
+
+      <RankUpModal
+        payload={rankUpPayload}
+        onDismiss={() => {
+          soundEngine.playSfx('click');
+          setRankUpPayload(null);
+        }}
+      />
 
       <AchievementToast
         achievement={toastQueue[0] || null}

@@ -28,6 +28,7 @@ import {
 import { CharacterPortrait } from './CharacterPortrait';
 import { soundEngine } from '../utils/sound';
 import { startPointerDrag } from '../utils/pointerDrag';
+import { handleFoilPointerLeave, handleFoilPointerMove } from '../utils/cardTilt';
 
 function shuffleItems<T>(items: T[]): T[] {
   const arr = [...items];
@@ -45,6 +46,7 @@ interface CourtroomPanelProps {
   onMistake: (wrongTag: string) => void;
   onUseHint: () => void;
   onOpenHandbook: (tab?: string) => void;
+  onComboHit?: (label?: string) => void;
   onTriggerCutIn?: (
     headline: string,
     subline: string,
@@ -59,6 +61,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
   onMistake,
   onUseHint,
   onOpenHandbook,
+  onComboHit,
   onTriggerCutIn,
 }) => {
   const [showHint, setShowHint] = useState(false);
@@ -147,6 +150,7 @@ export const CourtroomPanel: React.FC<CourtroomPanelProps> = ({
           onStepComplete={onStepComplete}
           onMistake={onMistake}
           setFeedback={setFeedback}
+          onComboHit={onComboHit}
           onTriggerCutIn={onTriggerCutIn}
         />
       )}
@@ -227,12 +231,13 @@ const CourtVerdictSubEngine: React.FC<{
   onStepComplete: () => void;
   onMistake: (tag: string) => void;
   setFeedback: (f: { type: 'error' | 'success'; text: string } | null) => void;
+  onComboHit?: (label?: string) => void;
   onTriggerCutIn?: (
     headline: string,
     subline: string,
     tone: 'blue' | 'crimson' | 'emerald' | 'gold'
   ) => void;
-}> = ({ step, sceneBg, onStepComplete, onMistake, setFeedback, onTriggerCutIn }) => {
+}> = ({ step, sceneBg, onStepComplete, onMistake, setFeedback, onComboHit, onTriggerCutIn }) => {
   const [caseIdx, setCaseIdx] = useState(0);
   const [pickedStatementId, setPickedStatementId] = useState<string | null>(null);
   const [pickedEvidenceId, setPickedEvidenceId] = useState<string | null>(null);
@@ -318,6 +323,7 @@ const CourtVerdictSubEngine: React.FC<{
     setTimeout(() => setFlashActive(false), 320);
     setExpression(currentCase.stampTone === 'emerald' ? 'happy' : 'shocked');
     setStamped(true);
+    onComboHit?.('舉證擊破');
     onTriggerCutIn?.(
       currentCase.stampTone === 'emerald'
         ? '裁決確立！CLEAR!!'
@@ -559,11 +565,13 @@ const CourtVerdictSubEngine: React.FC<{
                       ),
                   })
                 }
+                onPointerMove={handleFoilPointerMove}
+                onPointerLeave={handleFoilPointerLeave}
                 onClick={() => {
                   soundEngine.playSfx('select');
                   setPickedEvidenceId(ev.id);
                 }}
-                className={`court-card text-left p-3 rounded-2xl border-2 transition ${
+                className={`court-card foil-tilt-card text-left p-3 rounded-2xl border-2 transition ${
                   active
                     ? 'bg-blue-50 border-blue-600 text-slate-900 ring-2 ring-blue-300'
                     : 'bg-slate-50/80 border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-white'
@@ -1154,11 +1162,13 @@ const MatrixSortSubEngine: React.FC<{
                   type="button"
                   data-sort-card={card.id}
                   onPointerDown={(e) => dragCard(e, card.id, card.label)}
+                  onPointerMove={handleFoilPointerMove}
+                  onPointerLeave={handleFoilPointerLeave}
                   onClick={() => {
                     soundEngine.playSfx('select');
                     setSelectedCardId(card.id);
                   }}
-                  className={`drag-chip text-left px-3.5 py-2.5 rounded-xl border-2 text-xs md:text-sm transition cursor-pointer ${
+                  className={`drag-chip foil-tilt-card text-left px-3.5 py-2.5 rounded-xl border-2 text-xs md:text-sm transition cursor-pointer ${
                     active
                       ? 'bg-amber-100 border-amber-500 text-slate-900 ring-2 ring-amber-300 font-black'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-blue-400 font-medium'

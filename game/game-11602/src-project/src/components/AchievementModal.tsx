@@ -11,6 +11,7 @@ import {
   isCharacterUnlocked,
 } from '../data/characterCodex';
 import { DetectivePortrait, PortraitMood } from './DetectivePortrait';
+import { PlayerStyleConfig } from '../utils/playerCustomization';
 import { soundFX } from '../utils/soundManager';
 import { Award, BookOpen, CheckCircle2, Lock, Sparkles, Trophy, Users, X } from 'lucide-react';
 
@@ -18,6 +19,7 @@ interface AchievementModalProps {
   isOpen: boolean;
   studentName: string;
   records: RecordsMap;
+  playerStyle?: PlayerStyleConfig;
   initialTab?: 'achievements' | 'codex';
   onClose: () => void;
 }
@@ -86,6 +88,7 @@ export const AchievementModal: React.FC<AchievementModalProps> = ({
   isOpen,
   studentName,
   records,
+  playerStyle,
   initialTab = 'achievements',
   onClose,
 }) => {
@@ -315,6 +318,7 @@ export const AchievementModal: React.FC<AchievementModalProps> = ({
                               seed={c.seed}
                               alt={unlocked ? displayName : '未解鎖角色'}
                               mood={activeMood}
+                              customStyle={c.seed === 'detective-hero-11502' ? playerStyle : undefined}
                               className="w-18 h-18 rounded-xl border-2 border-[#6b3e26] shadow-xs"
                             />
                           </div>

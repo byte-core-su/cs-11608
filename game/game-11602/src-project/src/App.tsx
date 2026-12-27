@@ -6,6 +6,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MissionHandbook } from './components/MissionHandbook';
 import { MissionRunnerModal } from './components/MissionRunnerModal';
 import { TeacherSettingsModal } from './components/TeacherSettingsModal';
+import { WardrobeModal } from './components/WardrobeModal';
 import { MISSIONS } from './data/missions';
 import {
   flushPendingQueue,
@@ -34,15 +35,23 @@ import {
   savePausedMissionId,
 } from './utils/missionDraftStore';
 import { DetectivePortrait } from './components/DetectivePortrait';
+import {
+  DEFAULT_PLAYER_STYLE,
+  loadPlayerStyle,
+  PET_FOLLOWERS,
+  PlayerStyleConfig,
+  savePlayerStyle,
+} from './utils/playerCustomization';
 import { soundFX } from './utils/soundManager';
 import {
   BookMarked,
-  BookOpenCheck,
   LogOut,
   Menu,
   Music,
+  Palette,
   RefreshCw,
   Settings,
+  SlidersHorizontal,
   Trophy,
   Volume2,
   VolumeX,
@@ -79,6 +88,9 @@ export const App: React.FC = () => {
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [systemMenuOpen, setSystemMenuOpen] = useState(false);
+  const [playerStyle, setPlayerStyle] = useState<PlayerStyleConfig>(() => ({ ...DEFAULT_PLAYER_STYLE }));
   const [unlockedToast, setUnlockedToast] = useState<{ title: string; desc: string } | null>(null);
   const [pendingCount, setPendingCount] = useState(() => getPendingQueue().length);
   const [syncingPending, setSyncingPending] = useState(false);
@@ -103,6 +115,21 @@ export const App: React.FC = () => {
   }, [projectorMode]);
 
   const studentKey = session ? `${session.classId}_${session.seatNo}` : '';
+
+  useEffect(() => {
+    if (!studentKey) return;
+    setPlayerStyle(loadPlayerStyle(studentKey));
+  }, [studentKey]);
+
+  const handleUpdatePlayerStyle = useCallback(
+    (next: PlayerStyleConfig) => {
+      setPlayerStyle(next);
+      if (studentKey) {
+        savePlayerStyle(studentKey, next);
+      }
+    },
+    [studentKey]
+  );
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -141,6 +168,10 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         if (activeMission) {
           closeMission();
+        } else if (wardrobeOpen) {
+          setWardrobeOpen(false);
+        } else if (systemMenuOpen) {
+          setSystemMenuOpen(false);
         } else if (achievementsOpen) {
           setAchievementsOpen(false);
         } else if (notebookOpen) {
@@ -174,12 +205,16 @@ export const App: React.FC = () => {
         e.preventDefault();
         soundFX.play('click');
         setAchievementsOpen((o) => !o);
+      } else if (k === 'c') {
+        e.preventDefault();
+        soundFX.play('click');
+        setWardrobeOpen((o) => !o);
       }
     };
 
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen, achievementsOpen]);
+  }, [session, activeMission, settingsOpen, notebookOpen, handbookOpen, achievementsOpen, wardrobeOpen, systemMenuOpen]);
 
   const handleManualFlushPending = async () => {
     if (syncingPending) return;
@@ -419,146 +454,63 @@ export const App: React.FC = () => {
     );
   }
 
+  const activePet = PET_FOLLOWERS.find((p) => p.id === playerStyle.petId) || PET_FOLLOWERS[0];
+
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#ead7b7] text-[#3b2314] overflow-hidden">
-      {/* Top Stardew-Style Wooden Plaque HUD */}
-      <header className="no-print h-14 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30">
+    <div className="h-screen w-screen flex flex-col bg-[#ead7b7] text-[#2a170c] overflow-hidden">
+      {/* Streamlined Game-First Stardew Wooden HUD */}
+      <header className="no-print h-13 px-3 sm:px-4 rpg-wood-bar flex items-center justify-between gap-2 shrink-0 z-30 relative">
         <div className="flex items-center gap-2.5 min-w-0">
-          <DetectivePortrait
-            seed={`${session.classId}-${session.seatNo}-${session.studentName}`}
-            alt="玩家頭像"
-            mood="happy"
-            className="w-9 h-9 rounded-lg border-2 border-[#f3cfa0] shrink-0 shadow"
-          />
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.play('click');
+              setWardrobeOpen(true);
+            }}
+            className="relative group shrink-0 cursor-pointer rounded-lg focus:outline-none focus:ring-2 focus:ring-[#fde047]"
+            title="點擊開啟「偵探更衣室 ＆ 跟班小夥伴」(快捷鍵 C)"
+          >
+            <DetectivePortrait
+              seed={`${session.classId}-${session.seatNo}-${session.studentName}`}
+              alt="玩家頭像"
+              mood="happy"
+              customStyle={playerStyle}
+              className="w-9 h-9 rounded-lg border-2 border-[#f3cfa0] group-hover:border-[#fde047] transition shadow"
+            />
+            <span className="absolute -bottom-1 -right-1 text-[11px] leading-none bg-[#3c210f] border border-[#fde047] rounded-full px-0.5 py-0.5 shadow">
+              {activePet.emoji}
+            </span>
+          </button>
+
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-sm sm:text-base font-black text-[#fffbeb] truncate">
-                《校園數位偵探社：演算法迷宮》
+                《校園數位偵探社》
               </h1>
-              <span className="hidden md:inline-block shrink-0 whitespace-nowrap text-[11px] font-bold px-2 py-0.5 rounded bg-[#3c210f] text-[#fde68a] border border-[#d9a066]/80">
-                11602 下學期
+              <span className="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#3c210f]/90 border border-[#d9a066]/70 text-[11px] font-extrabold text-[#fef3c7] shrink-0">
+                <span>主線</span>
+                <span className="w-16 h-1.5 rounded-full bg-[#6b3e26] overflow-hidden inline-block">
+                  <span
+                    className="block h-full bg-gradient-to-r from-[#fbbf24] to-[#4ade80]"
+                    style={{ width: `${Math.round((stats.mainDoneCount / 20) * 100)}%` }}
+                  />
+                </span>
+                <span className="text-[#86efac] font-black">{stats.mainDoneCount}/20</span>
               </span>
             </div>
             <div className="text-xs text-[#fff3dc] truncate flex items-center gap-1.5">
               <span>
                 {session.classId} 班 {session.seatNo} 號・<strong className="text-white">{session.studentName}</strong>
               </span>
-              <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-[#3c210f]/85 border border-[#d9a066]/70 text-[11px] font-bold text-[#fde68a]">
+              <span className="hidden sm:inline-block px-1.5 py-0.2 rounded bg-[#3c210f]/85 border border-[#d9a066]/70 text-[11px] font-bold text-[#fde68a]">
                 Lv.{stats.rank.level} {stats.rank.title}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Carved Wood Progress Badges (2XL+ only so 1280/1366 classroom screens have generous title breathing room) */}
-        <div className="hidden 2xl:flex items-center gap-2.5 text-xs shrink-0">
-          <div className="px-3 py-1 rounded-lg bg-[#3c210f]/80 border border-[#b8824c] text-[#fef3c7] flex items-center gap-1.5">
-            <BookOpenCheck className="w-4 h-4 text-[#86efac]" />
-            <span>
-              主線委託：<strong className="text-[#86efac]">{stats.mainDoneCount} / 20</strong>
-            </span>
-          </div>
-          <div className="px-3 py-1 rounded-lg bg-[#3c210f]/80 border border-[#b8824c] text-[#fef3c7] flex items-center gap-1.5">
-            <Trophy className="w-4 h-4 text-[#fcd34d]" />
-            <span>
-              支線榮譽：<strong className="text-[#fcd34d]">{stats.sideDoneCount} / 6</strong>
-            </span>
-            {stats.mainDoneCount > 0 && (
-              <span className="text-[#e7cba4] ml-1">（平均 {stats.mainAvg} 分）</span>
-            )}
-          </div>
-        </div>
-
-        {/* Right Controls */}
+        {/* Clean 4-Action Gamer Controls + Consolidated System Menu */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div
-            className={`hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-              session.isOfflineDemo
-                ? 'bg-[#3c210f]/80 border-[#d9a066]/70 text-[#fde68a]'
-                : 'bg-[#14532d]/90 border-[#86efac]/60 text-[#bbf7d0]'
-            }`}
-          >
-            {session.isOfflineDemo ? (
-              <>
-                <WifiOff className="w-3.5 h-3.5" />
-                <span>本機手札模式</span>
-              </>
-            ) : (
-              <>
-                <Wifi className="w-3.5 h-3.5" />
-                <span>雲端連線</span>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            aria-pressed={projectorMode}
-            onClick={() => {
-              soundFX.play('click');
-              setProjectorMode((p) => !p);
-            }}
-            className={`px-2 py-1.5 rounded-lg border text-xs font-extrabold flex items-center gap-1 cursor-pointer transition ${
-              projectorMode
-                ? 'bg-[#2563eb] border-[#93c5fd] text-white'
-                : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
-            }`}
-            title="切換教室投影大字模式（放大題目與積木文字）"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">{projectorMode ? '大字開' : '大字'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setBgmOn(soundFX.toggleBgm())}
-            className={`px-2 py-1.5 rounded-lg border text-xs font-extrabold flex items-center gap-1 cursor-pointer transition ${
-              bgmOn && !muted
-                ? 'bg-[#15803d] border-[#86efac] text-white'
-                : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
-            }`}
-            title={bgmOn ? '關閉 8-bit 校園背景音樂' : '開啟 8-bit 校園背景音樂（適合配戴耳機）'}
-          >
-            <Music className="w-3.5 h-3.5" />
-            <span className="hidden md:inline text-[11px]">{bgmOn && !muted ? 'BGM 開' : 'BGM'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMuted(soundFX.toggleMute())}
-            className="p-2 rounded-lg bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
-            title={muted ? '開啟音效' : '靜音'}
-          >
-            {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4 text-[#fde68a]" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.play('click');
-              setAchievementsOpen((o) => !o);
-            }}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition cursor-pointer shadow-xs ${
-              achievementsOpen
-                ? 'bg-[#581c87] text-[#fef3c7] border-[#e9d5ff]'
-                : 'bg-[#7c2d12] hover:bg-[#9a3412] text-[#fef3c7] border-[#fcd34d]/80'
-            }`}
-            title="開啟偵探勳章與校園人物誌 (快捷鍵 A)"
-          >
-            <Trophy className="w-3.5 h-3.5 text-[#fcd34d]" />
-            <span className="hidden sm:inline">勳章圖鑑</span>
-            <span className="hidden sm:inline text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-lg bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
-            title="教師設定"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
           {pendingCount > 0 && (
             <button
               type="button"
@@ -576,6 +528,41 @@ export const App: React.FC = () => {
             type="button"
             onClick={() => {
               soundFX.play('click');
+              setWardrobeOpen(true);
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer shadow-xs ${
+              wardrobeOpen
+                ? 'bg-[#6b21a8] text-[#fffbeb] border-[#e9d5ff]'
+                : 'bg-[#472914] hover:bg-[#5c381e] text-[#fef3c7] border-[#d9a066]/85'
+            }`}
+            title="自訂偵探造型與選擇跟班小夥伴 (快捷鍵 C)"
+          >
+            <Palette className="w-3.5 h-3.5 text-[#fde047]" />
+            <span className="hidden sm:inline">換裝</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.play('click');
+              setAchievementsOpen((o) => !o);
+            }}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition cursor-pointer shadow-xs ${
+              achievementsOpen
+                ? 'bg-[#581c87] text-[#fef3c7] border-[#e9d5ff]'
+                : 'bg-[#7c2d12] hover:bg-[#9a3412] text-[#fef3c7] border-[#fcd34d]/80'
+            }`}
+            title="開啟偵探勳章與校園人物誌 (快捷鍵 A)"
+          >
+            <Trophy className="w-3.5 h-3.5 text-[#fcd34d]" />
+            <span className="hidden sm:inline">勳章圖鑑</span>
+            <span className="hidden md:inline text-[11px] opacity-90">({stats.unlockedAchievements}/10)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.play('click');
               setNotebookOpen((o) => !o);
             }}
             className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer shadow-xs ${
@@ -587,9 +574,6 @@ export const App: React.FC = () => {
           >
             <BookMarked className="w-4 h-4" />
             <span className="hidden sm:inline">筆記本</span>
-            <span className="hidden sm:inline text-[11px] opacity-90">
-              ({stats.mainDoneCount + stats.sideDoneCount}/{MISSIONS.length})
-            </span>
           </button>
 
           <button
@@ -601,7 +585,7 @@ export const App: React.FC = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 border transition cursor-pointer shadow-xs ${
               handbookOpen
                 ? 'bg-[#d97706] hover:bg-[#b45309] text-white border-[#fef08a]'
-                : 'bg-[#16a34a] hover:bg-[#15803d] text-white border-[#86efac]'
+                : 'bg-gradient-to-b from-[#277c52] to-[#1b5d3c] hover:brightness-105 text-[#fffbeb] border-[#86efac]/70'
             }`}
             title={handbookOpen ? '隱藏右側委託佈告欄 (快捷鍵 M)' : '展開快速傳送委託佈告欄 (快捷鍵 M)'}
           >
@@ -610,22 +594,128 @@ export const App: React.FC = () => {
             <span className="sm:hidden">委託</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.play('click');
-              setSession(null);
-              setActiveMission(null);
-              setPausedMission(null);
-              setNotebookOpen(false);
-              setHandbookOpen(false);
-              setAchievementsOpen(false);
-            }}
-            className="p-2 rounded-lg bg-[#472914] hover:bg-[#7f1d1d] text-[#fef3c7] border border-[#b8824c] cursor-pointer"
-            title="登出切換學生"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          {/* Consolidated System / Teacher Utility Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={systemMenuOpen}
+              onClick={() => {
+                soundFX.play('click');
+                setSystemMenuOpen((o) => !o);
+              }}
+              className={`p-2 rounded-lg border transition cursor-pointer ${
+                systemMenuOpen
+                  ? 'bg-[#d97706] text-white border-[#fef08a]'
+                  : 'bg-[#472914] hover:bg-[#351e0e] text-[#fef3c7] border-[#b8824c]'
+              }`}
+              title="系統選單（音樂／音效／大字模式／教師設定／登出）"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </button>
+
+            {systemMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setSystemMenuOpen(false)}
+                />
+                <div className="absolute right-0 top-full mt-2 w-64 z-50">
+                  <div className="rounded-2xl rpg-panel journal-open-anim p-2.5 space-y-1.5 text-[#2a170c] shadow-2xl">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#f3e3c3] border border-[#d9a066] flex items-center justify-between text-xs font-extrabold">
+                    <span className="flex items-center gap-1.5">
+                      {session.isOfflineDemo ? (
+                        <WifiOff className="w-3.5 h-3.5 text-[#b45309]" />
+                      ) : (
+                        <Wifi className="w-3.5 h-3.5 text-[#15803d]" />
+                      )}
+                      <span>{session.isOfflineDemo ? '本機手札模式' : '雲端試算表連線'}</span>
+                    </span>
+                    <span className="text-[11px] text-[#7a5638]">11602</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setBgmOn(soundFX.toggleBgm())}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center justify-between cursor-pointer transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Music className="w-4 h-4 text-[#b45309]" />
+                      <span>8-bit 校園背景音樂</span>
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-black ${bgmOn && !muted ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#e7d4b3] text-[#5c381e]'}`}>
+                      {bgmOn && !muted ? '開啟' : '關閉'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMuted(soundFX.toggleMute())}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center justify-between cursor-pointer transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      {muted ? <VolumeX className="w-4 h-4 text-rose-600" /> : <Volume2 className="w-4 h-4 text-[#b45309]" />}
+                      <span>遊戲互動音效</span>
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-black ${!muted ? 'bg-[#dcfce7] text-[#166534]' : 'bg-rose-100 text-rose-700'}`}>
+                      {muted ? '靜音' : '開啟'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('click');
+                      setProjectorMode((p) => !p);
+                    }}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center justify-between cursor-pointer transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      <ZoomIn className="w-4 h-4 text-[#1d4ed8]" />
+                      <span>教室投影大字模式</span>
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-black ${projectorMode ? 'bg-[#dbeafe] text-[#1d4ed8]' : 'bg-[#e7d4b3] text-[#5c381e]'}`}>
+                      {projectorMode ? '開啟' : '關閉'}
+                    </span>
+                  </button>
+
+                  <div className="border-t border-[#d6b892] my-1" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('click');
+                      setSystemMenuOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-[#f5e6c8] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
+                  >
+                    <Settings className="w-4 h-4 text-[#5c381e]" />
+                    <span>教師連線與進度設定</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.play('click');
+                      setSystemMenuOpen(false);
+                      setSession(null);
+                      setActiveMission(null);
+                      setPausedMission(null);
+                      setNotebookOpen(false);
+                      setHandbookOpen(false);
+                      setAchievementsOpen(false);
+                      setWardrobeOpen(false);
+                    }}
+                    className="w-full px-2.5 py-2 rounded-lg hover:bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center gap-2 cursor-pointer transition"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>登出切換學生</span>
+                  </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -637,9 +727,10 @@ export const App: React.FC = () => {
             playerTeleportTarget={teleportTarget}
             records={records}
             teacherConfig={teacherConfig}
-            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen || achievementsOpen}
+            isModalOpen={Boolean(activeMission) || settingsOpen || notebookOpen || achievementsOpen || wardrobeOpen}
             pausedMissionId={pausedMission?.id ?? null}
             studentName={session.studentName}
+            playerStyle={playerStyle}
             onChangeZone={(z, sx, sy) => handleSwitchZone(z, sx, sy)}
             onTriggerMission={openMission}
             onLockedNotice={(msg) => showToast(`🔒 ${msg}`)}
@@ -707,7 +798,19 @@ export const App: React.FC = () => {
         isOpen={achievementsOpen}
         studentName={session.studentName}
         records={records}
+        playerStyle={playerStyle}
         onClose={() => setAchievementsOpen(false)}
+      />
+
+      {/* Detective Wardrobe & Pet Follower Customization Modal */}
+      <WardrobeModal
+        isOpen={wardrobeOpen}
+        studentName={session.studentName}
+        studentSeed={`${session.classId}-${session.seatNo}-${session.studentName}`}
+        style={playerStyle}
+        records={records}
+        onChangeStyle={handleUpdatePlayerStyle}
+        onClose={() => setWardrobeOpen(false)}
       />
 
       {/* Steam-Style Golden Achievement Unlocked Banner (Bottom-Right so it never covers Top HUD or Zone Header!) */}

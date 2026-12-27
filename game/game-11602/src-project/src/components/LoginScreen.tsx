@@ -7,7 +7,7 @@ import {
 import { DetectivePortrait } from './DetectivePortrait';
 import { CampusKeyArtBanner } from './CampusKeyArtBanner';
 import { soundFX } from '../utils/soundManager';
-import { BookOpen, Play, Settings, ShieldCheck, Sparkles, Wifi, WifiOff } from 'lucide-react';
+import { Play, Settings, Sparkles, Wifi, WifiOff } from 'lucide-react';
 
 interface LoginScreenProps {
   onLogin: (info: {
@@ -140,18 +140,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               ))}
             </div>
 
-            <div className="space-y-2.5 text-[13px] text-[#fff6e5] leading-relaxed">
-              <div className="flex items-start gap-2">
-                <BookOpen className="w-4 h-4 text-[#fcd34d] shrink-0 mt-0.5" />
-                <span>
-                  涵蓋第 4 章<strong>模組化副程式與參數</strong>、第 5 章<strong>資訊失序與反霸凌 1953</strong>、第 6 章<strong>雙清單選擇／插入排序與二元搜尋</strong>。
-                </span>
+            <div className="grid grid-cols-3 gap-2 text-center mt-2">
+              <div className="p-2 rounded-xl bg-[#3c210f]/75 border border-[#d9a066]/65">
+                <div className="text-base leading-none mb-1">🗺️</div>
+                <div className="text-xs font-black text-[#fde68a]">4 大校區</div>
+                <div className="text-[11px] text-[#fff3dc]">自由跑圖解謎</div>
               </div>
-              <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#86efac] shrink-0 mt-0.5" />
-                <span>
-                  20 關必學主線委託（M01～M20）＋ 6 關選修支線委託（⭐ S01～S06，不影響主線推進），支援校園自由漫步與佈告欄瞬移！
-                </span>
+              <div className="p-2 rounded-xl bg-[#3c210f]/75 border border-[#d9a066]/65">
+                <div className="text-base leading-none mb-1">🐾</div>
+                <div className="text-xs font-black text-[#86efac]">換裝＆跟班</div>
+                <div className="text-[11px] text-[#fff3dc]">破關解鎖寵物</div>
+              </div>
+              <div className="p-2 rounded-xl bg-[#3c210f]/75 border border-[#d9a066]/65">
+                <div className="text-base leading-none mb-1">🏆</div>
+                <div className="text-xs font-black text-[#fcd34d]">26 關圖鑑</div>
+                <div className="text-[11px] text-[#fff3dc]">23 位全校角色</div>
               </div>
             </div>
           </div>
@@ -185,15 +188,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         {/* Right Parchment Registration Form */}
         <div className="md:col-span-6 p-6 md:p-8 bg-[#fdf6e7] text-[#3b2314] flex flex-col justify-center">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <h2 className="text-lg font-black text-[#3b2314]">📜 偵探社員報到簿</h2>
+            <h2 className="text-lg font-black text-[#241309]">🕵️ 領取偵探證・報到入場</h2>
             {savedProfile && (
-              <span className="px-2 py-0.5 rounded-full bg-[#e6f4ea] border border-[#4ade80] text-[10px] font-extrabold text-[#166534]">
-                📌 已帶入上次報到資料
+              <span className="px-2 py-0.5 rounded-full bg-[#e6f4ea] border border-[#4ade80] text-[11px] font-extrabold text-[#166534]">
+                📌 已帶入上次資料
               </span>
             )}
           </div>
-          <p className="text-[13px] text-[#4a2e16] mb-5 leading-relaxed">
-            請填寫班級、座號與姓名以記錄委託進度；課堂展示亦可直接點擊下方按鈕進入體驗。
+          <p className="text-[13px] text-[#4a2e16] mb-4 leading-relaxed">
+            輸入班級、座號與名字即可保存專屬換裝、跟班與破關紀錄！
           </p>
 
           {bootstrap.appliedGasUrl && (
@@ -263,17 +266,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#16a34a] hover:bg-[#15803d] border-b-4 border-[#14532d] text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-b from-[#277c52] to-[#1b5d3c] hover:brightness-105 border border-[#13442c] border-b-4 border-b-[#0e3321] text-[#fffbeb] font-black text-base tracking-wide shadow-lg flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{loading ? '翻開偵探手札中...' : '踏入校園開始探索'}</span>
+              <span>{loading ? '翻開偵探手札中...' : 'START・踏入校園開始冒險！'}</span>
             </button>
           </form>
 
-          <div className="relative my-4 flex items-center justify-center">
+          <div className="relative my-3.5 flex items-center justify-center">
             <div className="border-t border-[#dec39b] w-full" />
-            <span className="bg-[#fdf6e7] px-3 text-[11px] font-bold text-[#8c6b48] shrink-0">
-              或快速體驗
+            <span className="bg-[#fdf6e7] px-3 text-xs font-bold text-[#7a5638] shrink-0">
+              或直接試玩
             </span>
             <div className="border-t border-[#dec39b] w-full" />
           </div>
@@ -282,10 +285,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             type="button"
             onClick={handleQuickDemo}
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#f5e3c3] hover:bg-[#ebd1a7] text-[#7c2d12] border-2 border-[#b45309]/50 font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-xl bg-[#f5e3c3] hover:bg-[#ebd1a7] text-[#7c2d12] border-2 border-[#b45309]/55 font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-[#d97706]" />
-            <span>⚡ 一鍵進入本機展示模式（自由體驗全地圖與 26 關）</span>
+            <span>⚡ 免填資料・一鍵進入自由探索模式</span>
           </button>
         </div>
       </div>

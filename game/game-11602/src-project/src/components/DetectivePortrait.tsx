@@ -1,4 +1,5 @@
 import React from 'react';
+import { PlayerStyleConfig, resolvePlayerPalette } from '../utils/playerCustomization';
 
 export type PortraitMood = 'normal' | 'think' | 'urgent' | 'happy';
 
@@ -440,20 +441,36 @@ interface DetectivePortraitProps {
   seed: string;
   alt?: string;
   mood?: PortraitMood;
+  customStyle?: PlayerStyleConfig;
   className?: string;
 }
 
 /**
  * 專為《校園數位偵探社》手刻的《星露谷／OMORI》暖系像素插畫風角色肖像
- * 內建 22 位角色專屬外型、4 種對話動態表情與自然眨眼動畫
+ * 內建 23 位角色專屬外型、玩家自訂換裝、4 種對話動態表情與自然眨眼動畫
  */
 export const DetectivePortrait: React.FC<DetectivePortraitProps> = ({
   seed,
   alt,
   mood = 'normal',
+  customStyle,
   className = 'w-24 h-24 rounded-xl border-3 border-[#6b3e26]',
 }) => {
-  const d = getDesign(seed);
+  const baseDesign = getDesign(seed);
+  const d: CharacterDesign = customStyle
+    ? (() => {
+        const pal = resolvePlayerPalette(customStyle);
+        return {
+          ...baseDesign,
+          hair: pal.hair,
+          hairHi: pal.hairHi,
+          hairStyle: pal.hairStyle,
+          outfitMain: pal.outfitMain,
+          outfitTrim: pal.outfitTrim,
+          accessory: pal.accessory,
+        };
+      })()
+    : baseDesign;
   const gradId = `bg_${hashSeed(seed)}`;
   const bgMotif = /librarian|civic|editor|art-officer|teacher|lawyer/.test(seed)
     ? 'books'

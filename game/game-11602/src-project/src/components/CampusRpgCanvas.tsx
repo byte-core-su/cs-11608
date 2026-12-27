@@ -4,6 +4,12 @@ import { MISSIONS, ZONE_INFO } from '../data/missions';
 import { CampusZoneId, Direction, MissionMeta, PortalDef, RecordsMap, TeacherConfig } from '../types/game';
 import { getMissionStatus, getRecommendedNextMainId } from '../utils/missionUnlock';
 import { getCharacterSpritePalette } from './DetectivePortrait';
+import {
+  DEFAULT_PLAYER_STYLE,
+  PetFollowerId,
+  PlayerStyleConfig,
+  resolvePlayerPalette,
+} from '../utils/playerCustomization';
 import { soundFX, StepMaterial } from '../utils/soundManager';
 import { Compass, Gamepad2, Map as MapIcon, Sparkles, X } from 'lucide-react';
 
@@ -14,6 +20,7 @@ interface CampusRpgCanvasProps {
   teacherConfig: TeacherConfig;
   isModalOpen: boolean;
   studentName: string;
+  playerStyle?: PlayerStyleConfig;
   /** 解到一半先離開的關卡 */
   pausedMissionId: string | null;
   onChangeZone: (zone: CampusZoneId, spawnX: number, spawnY: number) => void;
@@ -291,6 +298,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   teacherConfig,
   isModalOpen,
   studentName,
+  playerStyle = DEFAULT_PLAYER_STYLE,
   pausedMissionId,
   onChangeZone,
   onTriggerMission,
@@ -358,6 +366,11 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
   const dustPuffsRef = useRef<DustPuff[]>([]);
   const dustCooldownRef = useRef<number>(0);
   const irisProgressRef = useRef<number>(0);
+  const petPosRef = useRef<{ x: number; y: number; facing: number }>({
+    x: mapCfg.defaultSpawn.x - 0.85,
+    y: mapCfg.defaultSpawn.y,
+    facing: 1,
+  });
   const [nearbyMission, setNearbyMission] = useState<MissionMeta | null>(null);
   const [nearbyPortal, setNearbyPortal] = useState<PortalDef | null>(null);
   const [sheetsLoaded, setSheetsLoaded] = useState(false);
@@ -365,9 +378,29 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     typeof window !== 'undefined' ? window.matchMedia('(pointer: coarse)').matches : false
   );
 
+  // Zone Mastery / Campus World Purification States
+  const zoneMastery = useMemo(() => {
+    const l04 = ['M01', 'M02', 'M03', 'M04', 'M05', 'M06'].every((id) => Boolean(records[id as keyof RecordsMap]));
+    const l05 = ['M07', 'M08', 'M09', 'M10', 'M11', 'M12'].every((id) => Boolean(records[id as keyof RecordsMap]));
+    const l06 = ['M13', 'M14', 'M15', 'M16', 'M17', 'M18', 'M19'].every((id) => Boolean(records[id as keyof RecordsMap]));
+    const m20 = Boolean(records.M20);
+    const currentPurified =
+      zoneId === 'admin_lab'
+        ? l04
+        : zoneId === 'library_counseling'
+        ? l05
+        : zoneId === 'boardgame_arena'
+        ? l06
+        : m20;
+    return { l04, l05, l06, m20, currentPurified };
+  }, [records, zoneId]);
+
   // Progression-based Campus Time-of-Day atmosphere
   const timeOfDay = useMemo(() => {
     const mainDone = MISSIONS.filter((m) => m.type === 'MAIN' && Boolean(records[m.id])).length;
+    if (zoneId === 'principal_tower' && zoneMastery.m20) {
+      return { id: 'sanctuary' as const, badge: '✨ 淨化星輝', tint: 'rgba(250, 204, 21, 0.04)' };
+    }
     if (zoneId === 'principal_tower' || mainDone >= 20) {
       return { id: 'starlit' as const, badge: '🌌 星夜決戰', tint: 'rgba(30, 27, 75, 0.14)' };
     }
@@ -378,7 +411,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       return { id: 'afternoon' as const, badge: '🌤️ 午後暖陽', tint: 'rgba(251, 191, 36, 0.05)' };
     }
     return { id: 'morning' as const, badge: '☀️ 清晨校園', tint: '' };
-  }, [records, zoneId]);
+  }, [records, zoneId, zoneMastery.m20]);
 
   useEffect(() => {
     particlesRef.current = createZoneParticles(zoneId);
@@ -433,6 +466,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     playerRef.current.path = [];
     playerRef.current.pendingMission = null;
     playerRef.current.portalCooldown = 0.85;
+    petPosRef.current = { x: Math.max(1, safe.x - 0.85), y: safe.y, facing: 1 };
     setNearbyMission(null);
     setNearbyPortal(null);
   }, [zoneId, playerTeleportTarget, mapCfg, blockedSet]);
@@ -576,7 +610,11 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       row: number,
       npcSeed: string
     ): HTMLCanvasElement | null => {
-      const cacheKey = `pal_${col}_${row}_${npcSeed}`;
+      const styleSig =
+        npcSeed === '__player__'
+          ? `${playerStyle.hairStyle}_${playerStyle.hairColorId}_${playerStyle.outfitColorId}`
+          : npcSeed;
+      const cacheKey = `pal_${col}_${row}_${styleSig}`;
       const cached = tintedSpriteCacheRef.current.get(cacheKey);
       if (cached) return cached;
 
@@ -588,9 +626,10 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
       octx.imageSmoothingEnabled = false;
       octx.drawImage(img, col * 16, row * 16, 16, 16, 0, 0, 16, 16);
 
-      const pal = getCharacterSpritePalette(
-        npcSeed === '__player__' ? 'detective-hero-11502' : npcSeed
-      );
+      const pal =
+        npcSeed === '__player__'
+          ? resolvePlayerPalette(playerStyle)
+          : getCharacterSpritePalette(npcSeed);
       const hairRgb = hexToRgb(pal.hair);
       const hairHiRgb = hexToRgb(pal.hairHi);
       const hairDarkRgb = scaleRgb(hairRgb, 0.66);
@@ -711,13 +750,34 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         const cx = Math.round(px + TILE_PX / 2);
         const topY = Math.round(py - 4 + bobOffset);
         if (npcSeed === '__player__') {
-          // Detective hat (warm oak brim + gold band)
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(cx - 12, topY + 6, 24, 4);
-          ctx.fillStyle = '#b45309';
-          ctx.fillRect(cx - 8, topY + 1, 16, 5);
-          ctx.fillStyle = '#fbbf24';
-          ctx.fillRect(cx - 8, topY + 4, 16, 2);
+          const acc = playerStyle.accessory;
+          if (acc === 'detective_hat') {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(cx - 12, topY + 6, 24, 4);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(cx - 8, topY + 1, 16, 5);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(cx - 8, topY + 4, 16, 2);
+          } else if (acc === 'goggles') {
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(cx - 9, topY + 7, 18, 4);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(cx - 7, topY + 7, 5, 4);
+            ctx.fillRect(cx + 2, topY + 7, 5, 4);
+          } else if (acc === 'star_pin') {
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(cx + 5, topY + 6, 5, 5);
+          } else if (acc === 'headset') {
+            ctx.fillStyle = '#0ea5e9';
+            ctx.fillRect(cx - 12, topY + 11, 4, 7);
+            ctx.fillRect(cx + 8, topY + 11, 4, 7);
+          } else if (acc === 'beret') {
+            ctx.fillStyle = '#9a3412';
+            ctx.fillRect(cx - 10, topY + 3, 20, 5);
+          } else if (acc === 'scarf') {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(cx - 8, topY + 23, 16, 4);
+          }
         } else if (/ah-xian|ai-maker/.test(npcSeed)) {
           // Glowing cyan forehead goggles
           ctx.fillStyle = '#334155';
@@ -764,6 +824,151 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
         }
         ctx.restore();
       }
+    };
+
+    const drawPetFollower = (
+      ctx: CanvasRenderingContext2D,
+      petId: PetFollowerId,
+      petX: number,
+      petY: number,
+      facing: number,
+      nowMs: number,
+      isMoving: boolean
+    ) => {
+      if (petId === 'none') return;
+      const cx = Math.round(petX * TILE_PX + TILE_PX / 2);
+      const baseY = Math.round(petY * TILE_PX + TILE_PX * 0.78);
+      const hop = isMoving
+        ? -Math.abs(Math.sin(nowMs / 135)) * 5.5
+        : Math.sin(nowMs / 480) * 1.8;
+
+      ctx.save();
+      // Ground shadow
+      ctx.fillStyle = 'rgba(44, 24, 16, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY + 2, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const py = Math.round(baseY - 12 + hop);
+      if (petId === 'pixel_cat') {
+        // Cute pixel orange tabby detective cat
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - 9, py - 2, 18, 12);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(cx - 8, py - 8, 16, 10);
+        // Pointy cat ears
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(cx - 8, py - 12, 4, 4);
+        ctx.fillRect(cx + 4, py - 12, 4, 4);
+        // White belly + cute face
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(cx - 4, py + 2, 8, 6);
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(cx - 5, py - 5, 2.5, 2.5);
+        ctx.fillRect(cx + 2.5, py - 5, 2.5, 2.5);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(cx - 1, py - 2, 2, 2);
+        // Swishing tail
+        const tailWag = Math.round(Math.sin(nowMs / 210) * 2.5);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - facing * 11, py - 5 + tailWag, 4, 8);
+      } else if (petId === 'code_bot') {
+        // Floating L04 cyan modular drone bot
+        const floatY = py - 5 + Math.sin(nowMs / 260) * 2.5;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY - 2, 8, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(cx - 9, floatY - 6, 18, 14);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(cx - 7, floatY - 4, 14, 9);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(cx - 4, floatY - 1, 3, 3);
+        ctx.fillRect(cx + 1, floatY - 1, 3, 3);
+        // Blinking antenna
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(cx - 1, floatY - 12, 2, 6);
+        ctx.fillStyle = Math.sin(nowMs / 200) > 0 ? '#4ade80' : '#fde047';
+        ctx.fillRect(cx - 2.5, floatY - 15, 5, 4);
+      } else if (petId === 'media_owl') {
+        // L05 Truth Owl
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 8, py - 9, 16, 18);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(cx - 5, py + 1, 10, 7);
+        // Big wise owl eyes
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - 6, py - 6, 5, 5);
+        ctx.fillRect(cx + 1, py - 6, 5, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx - 4, py - 4, 2, 2);
+        ctx.fillRect(cx + 2, py - 4, 2, 2);
+        // Golden beak
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(cx - 1.5, py - 1, 3, 3);
+        // Wing flutter
+        const flap = isMoving ? Math.round(Math.sin(nowMs / 100) * 2) : 0;
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(cx - 11, py - 2 - flap, 3, 8);
+        ctx.fillRect(cx + 8, py - 2 - flap, 3, 8);
+      } else if (petId === 'algo_fox') {
+        // L06 Algorithm Red Fox
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(cx - 9, py - 2, 18, 11);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - 7, py - 9, 14, 9);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(cx - 4, py - 3, 8, 4);
+        // Tall pointed ears
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(cx - 7, py - 14, 4, 5);
+        ctx.fillRect(cx + 3, py - 14, 4, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx - 4, py - 6, 2, 2);
+        ctx.fillRect(cx + 2, py - 6, 2, 2);
+        // Fluffy white-tipped tail
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - facing * 12, py - 2, 6, 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - facing * 13, py - 3, 4, 4);
+      } else if (petId === 'truth_sprite') {
+        // M20 Prestige Glowing Truth Core Crystal Sprite
+        const floatY = py - 8 + Math.sin(nowMs / 280) * 3.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(cx, floatY, 2, cx, floatY, 22);
+        g.addColorStop(0, 'rgba(103, 232, 249, 0.72)');
+        g.addColorStop(0.55, 'rgba(192, 132, 252, 0.35)');
+        g.addColorStop(1, 'rgba(192, 132, 252, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, floatY, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Faceted diamond crystal
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, floatY - 12);
+        ctx.lineTo(cx + 8, floatY);
+        ctx.lineTo(cx, floatY + 12);
+        ctx.lineTo(cx - 8, floatY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(cx, floatY - 8);
+        ctx.lineTo(cx + 4, floatY);
+        ctx.lineTo(cx, floatY + 5);
+        ctx.lineTo(cx - 4, floatY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     };
 
     const tick = (now: number) => {
@@ -1241,6 +1446,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
 
           const playerFrame = p.moving ? (Math.floor(p.animTimer) % 2 === 0 ? 1 : 2) : 0;
           const playerBob = p.moving ? -Math.abs(Math.sin(p.animTimer * 1.4)) * 1.6 : Math.sin(now / 580) * 1.0;
+          const playerTemplateRow = resolvePlayerPalette(playerStyle).isLongHair ? 3 : 0;
           renderables.push({
             sortY: p.y,
             draw: () => {
@@ -1248,7 +1454,7 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
                 ctx,
                 p.x,
                 p.y,
-                0,
+                playerTemplateRow,
                 p.dir,
                 playerFrame,
                 'rgba(245, 158, 11, 0.38)',
@@ -1257,6 +1463,28 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               );
             },
           });
+
+          // Smoothly trail chosen Pet Follower behind the player!
+          const pet = petPosRef.current;
+          const pdx = p.x - pet.x;
+          const pdy = p.y - pet.y;
+          const pdist = Math.hypot(pdx, pdy);
+          let petMoving = false;
+          if (pdist > 0.92) {
+            const followSpeed = Math.min(pdist - 0.84, Math.max(4.6, pdist * 3.4) * dt);
+            pet.x += (pdx / pdist) * followSpeed;
+            pet.y += (pdy / pdist) * followSpeed;
+            if (Math.abs(pdx) > 0.05) pet.facing = pdx > 0 ? 1 : -1;
+            petMoving = true;
+          }
+          if (playerStyle.petId !== 'none') {
+            renderables.push({
+              sortY: pet.y - 0.05,
+              draw: () => {
+                drawPetFollower(ctx, playerStyle.petId, pet.x, pet.y, pet.facing, now, petMoving);
+              },
+            });
+          }
 
           renderables.sort((a, b) => a.sortY - b.sortY);
           for (const item of renderables) {
@@ -1306,6 +1534,15 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               ctx.lineTo(fx + 8, fy + 13);
               ctx.closePath();
               ctx.fill();
+              // L05 Purified Campus Evolution: warm glowing golden celebration bulbs along bunting!
+              if (zoneMastery.l05) {
+                const glowA = 0.65 + 0.3 * Math.sin(now / 360 + i * 0.7);
+                ctx.globalAlpha = glowA;
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(fx + 8, fy + 15, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
             ctx.globalAlpha = 1;
           } else if (zoneId === 'boardgame_arena') {
@@ -1353,14 +1590,31 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               const bx = TILE_PX * 1.5 + t * (CANVAS_W - TILE_PX * 3);
               const by = TILE_PX * 1.9 + Math.sin(t * Math.PI) * 24;
               const bulbGlow = 0.6 + 0.3 * Math.sin(now / 320 + i * 0.9);
-              ctx.fillStyle = `rgba(253, 224, 71, ${bulbGlow * 0.38})`;
+              const champPalette = ['#fde047', '#f472b6', '#38bdf8', '#4ade80'];
+              ctx.fillStyle = zoneMastery.l06
+                ? `${champPalette[i % champPalette.length]}66`
+                : `rgba(253, 224, 71, ${bulbGlow * 0.38})`;
               ctx.beginPath();
-              ctx.arc(bx, by + 3, 11, 0, Math.PI * 2);
+              ctx.arc(bx, by + 3, zoneMastery.l06 ? 13 : 11, 0, Math.PI * 2);
               ctx.fill();
-              ctx.fillStyle = `rgba(254, 249, 195, ${bulbGlow})`;
+              ctx.fillStyle = zoneMastery.l06
+                ? champPalette[i % champPalette.length]
+                : `rgba(254, 249, 195, ${bulbGlow})`;
               ctx.beginPath();
-              ctx.arc(bx, by + 3, 3.2, 0, Math.PI * 2);
+              ctx.arc(bx, by + 3, 3.4, 0, Math.PI * 2);
               ctx.fill();
+            }
+            // L06 Purified Campus Evolution: floating champion golden suit glints above poker tables
+            if (zoneMastery.l06) {
+              const suits = ['♠', '♥', '♦', '♣'];
+              ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+              ctx.textAlign = 'center';
+              for (let s = 0; s < 4; s++) {
+                const sx = (9.5 + s * 2.8) * TILE_PX;
+                const sy = 3.2 * TILE_PX + Math.sin(now / 520 + s * 1.5) * 6;
+                ctx.fillStyle = s === 1 || s === 2 ? 'rgba(251, 113, 133, 0.78)' : 'rgba(253, 224, 71, 0.85)';
+                ctx.fillText(suits[s], sx, sy);
+              }
             }
           } else if (zoneId === 'admin_lab') {
             // Animated glowing Server Rack LED arrays along north computer lab wall
@@ -1374,10 +1628,46 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
               ctx.strokeRect(rx, ry, 28, 22);
               for (let row = 0; row < 3; row++) {
                 const blink = Math.sin(now / 260 + sx * 1.3 + row * 2.1) > 0;
-                ctx.fillStyle = blink ? '#38bdf8' : '#4ade80';
+                ctx.fillStyle = zoneMastery.l04
+                  ? blink
+                    ? '#4ade80'
+                    : '#38bdf8'
+                  : blink
+                  ? '#38bdf8'
+                  : '#4ade80';
                 ctx.fillRect(rx + 4, ry + 4 + row * 6, 4, 3);
-                ctx.fillStyle = blink ? '#fbbf24' : '#38bdf8';
+                ctx.fillStyle = zoneMastery.l04
+                  ? '#4ade80'
+                  : blink
+                  ? '#fbbf24'
+                  : '#38bdf8';
                 ctx.fillRect(rx + 11, ry + 4 + row * 6, 12, 2.5);
+              }
+            }
+            // L04 Purified Campus Evolution: Eco-Garden blooms with colorful animated pixel flowers!
+            if (zoneMastery.l04) {
+              const flowerSpots: Array<[number, number, string]> = [
+                [16.3, 9.5, '#f472b6'],
+                [17.4, 12.6, '#fde047'],
+                [18.8, 9.4, '#38bdf8'],
+                [21.6, 9.6, '#f472b6'],
+                [22.4, 11.4, '#fb923c'],
+                [21.8, 13.1, '#fde047'],
+                [16.5, 13.3, '#c084fc'],
+                [20.2, 13.4, '#f472b6'],
+              ];
+              for (let fi = 0; fi < flowerSpots.length; fi++) {
+                const [fxTile, fyTile, petal] = flowerSpots[fi];
+                const sway = Math.sin(now / 520 + fi * 1.1) * 1.4;
+                const fx = Math.round(fxTile * TILE_PX + sway);
+                const fy = Math.round(fyTile * TILE_PX);
+                ctx.fillStyle = '#15803d';
+                ctx.fillRect(fx - 1, fy + 2, 2, 5);
+                ctx.fillStyle = petal;
+                ctx.fillRect(fx - 4, fy - 1, 8, 3);
+                ctx.fillRect(fx - 1, fy - 4, 3, 8);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(fx - 1, fy - 1, 3, 3);
               }
             }
             // Volumetric diagonal God Rays + additive server LED floor bounce + Eco-Garden sunlight
@@ -1454,18 +1744,30 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(now / 4200);
-            ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
-            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = zoneMastery.m20
+              ? 'rgba(253, 224, 71, 0.72)'
+              : 'rgba(125, 211, 252, 0.42)';
+            ctx.lineWidth = zoneMastery.m20 ? 3 : 2.4;
             ctx.setLineDash([12, 8]);
             ctx.beginPath();
             ctx.arc(0, 0, 92, 0, Math.PI * 2);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.38)';
-            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = zoneMastery.m20
+              ? 'rgba(103, 232, 249, 0.68)'
+              : 'rgba(253, 224, 71, 0.38)';
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(0, 0, 64, 0, Math.PI * 2);
             ctx.stroke();
+            if (zoneMastery.m20) {
+              ctx.strokeStyle = 'rgba(254, 240, 138, 0.48)';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([6, 10]);
+              ctx.beginPath();
+              ctx.arc(0, 0, 124, 0, Math.PI * 2);
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
@@ -1740,6 +2042,9 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
     teacherConfig,
     isModalOpen,
     studentName,
+    playerStyle,
+    zoneMastery,
+    timeOfDay,
     onChangeZone,
     onTriggerMission,
     onLockedNotice,
@@ -1861,8 +2166,8 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
           'radial-gradient(circle at 50% 50%, rgba(255, 250, 240, 0.45) 0%, rgba(180, 138, 88, 0.25) 100%)',
       }}
     >
-      {/* Dedicated Top Bar OUTSIDE Playable Map: Left = Zone Title, Right = Always-Visible Campus Mini-Map! */}
-      <div className="w-full max-w-[1152px] flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl bg-[#563219] border-2 border-[#c89256] shadow-md shrink-0">
+      {/* Dedicated Compact Top Bar OUTSIDE Playable Map: Left = Zone Title, Right = Always-Visible Campus Mini-Map! */}
+      <div className="w-full max-w-[1152px] flex items-center justify-between gap-2.5 px-3 py-1 rounded-xl bg-[#563219] border-2 border-[#c89256] shadow-md shrink-0">
         {/* Left: Zone Title & Controls Hint */}
         <div className="hidden sm:flex flex-col justify-center min-w-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -1875,12 +2180,17 @@ export const CampusRpgCanvas: React.FC<CampusRpgCanvasProps> = ({
             <h2 className="text-xs sm:text-sm md:text-base font-black text-[#fffbeb] tracking-wide truncate">
               {zoneInfo.name}
             </h2>
-            <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[#3c210f]/75 border border-[#d9a066]/60 text-[10px] font-extrabold text-[#fef3c7] shrink-0">
+            <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-[#3c210f]/75 border border-[#d9a066]/60 text-[11px] font-extrabold text-[#fef3c7] shrink-0">
               {timeOfDay.badge}
             </span>
+            {zoneMastery.currentPurified && (
+              <span className="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full bg-[#15803d] border border-[#86efac] text-[11px] font-black text-[#fffbeb] shrink-0">
+                ✨ 區域已淨化
+              </span>
+            )}
           </div>
-          <p className="text-[11px] text-[#f5dec0] truncate mt-0.5 hidden sm:block">
-            {zoneInfo.description}（支援 <span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或點地板、按住地圖移動）
+          <p className="text-[11px] text-[#fff3dc] truncate mt-0.5 hidden sm:block">
+            {zoneInfo.description}（<span className="text-[#fde68a] font-mono">WASD / 方向鍵</span> 或點地板移動）
           </p>
         </div>
 

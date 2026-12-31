@@ -1,0 +1,21 @@
+# Dependencies (never commit node_modules)
+node_modules/
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Note: dist/ (~1.1 MB) is intentionally NOT ignored here so that when
+# game-11602 is placed inside byte-core-su/cs-11608/game/game-11602,
+# it works immediately under BOTH branch-based GitHub Pages (/game/game-11602/dist/)
+# and GitHub Actions automated builds (/game/game-11602/).
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local env overrides
+.env
+.env.local
+.env.*.local

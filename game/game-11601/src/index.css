@@ -1,0 +1,755 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  background-color: #eef5ff;
+  color: #1e293b;
+  background-image:
+    radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.14), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(251, 191, 36, 0.18), transparent 36%),
+    radial-gradient(rgba(37, 99, 235, 0.11) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+}
+
+/* Bright Japanese Academy Geometric Ribbon Backdrop for Title Screen */
+.academy-sky-deco {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 243, 255, 0.56) 52%, rgba(254, 243, 199, 0.44) 100%);
+}
+
+/* Anime Visual Novel Illustrated Scene Stage */
+.vn-stage-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 3px solid #bfdbfe;
+  box-shadow: 0 18px 42px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Japanese Manga Halftone Screen Dot Overlay */
+.vn-halftone {
+  background-image: radial-gradient(rgba(30, 58, 138, 0.32) 1.1px, transparent 1.1px);
+  background-size: 10px 10px;
+}
+
+.vn-dialogue-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(244, 249, 255, 0.98) 100%);
+  backdrop-filter: blur(12px);
+  border: 2px solid #93c5fd;
+  box-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 0 rgba(191, 219, 254, 0.65);
+}
+
+.vn-nameplate {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+
+.academy-sky-deco::before {
+  content: "";
+  position: absolute;
+  right: -12%;
+  top: -18%;
+  width: 56%;
+  height: 140%;
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.09) 0%, rgba(56, 189, 248, 0.06) 100%);
+  transform: rotate(-14deg);
+  border-left: 3px solid rgba(37, 99, 235, 0.14);
+}
+
+.academy-sky-deco::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  bottom: -24%;
+  width: 65%;
+  height: 48%;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.16) 0%, rgba(59, 130, 246, 0.08) 100%);
+  transform: rotate(-8deg);
+  border-top: 3px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Crisp Sticker-Style Anime Game Title */
+.game-title-pop {
+  color: #1d4ed8;
+  text-shadow:
+    0 3px 0 #ffffff,
+    0 6px 0 #bfdbfe,
+    0 12px 24px rgba(37, 99, 235, 0.2);
+}
+
+/* Primary Royal Blue 3D Pop Game Button */
+.game-btn-primary {
+  border-radius: 16px;
+  border: 2px solid #1d4ed8;
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow:
+    0 5px 0 #1e40af,
+    0 10px 20px rgba(37, 99, 235, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.game-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.game-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #1e40af, 0 4px 10px rgba(37, 99, 235, 0.22);
+}
+
+/* Secondary Sunshine Amber 3D Pop Game Button */
+.game-btn-secondary {
+  border-radius: 16px;
+  border: 2px solid #d97706;
+  background: linear-gradient(180deg, #fde047 0%, #fbbf24 100%);
+  color: #1e293b;
+  box-shadow:
+    0 5px 0 #d97706,
+    0 10px 18px rgba(245, 158, 11, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.game-btn-secondary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.game-btn-secondary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #d97706;
+}
+
+/* Crisp Cloud-White Pop Game Card */
+.cyber-panel {
+  border-radius: 22px;
+  border: 2px solid #cbd5e1;
+  border-bottom-width: 5px;
+  border-bottom-color: #93c5fd;
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.08);
+}
+
+/* Sunshine Amber Bonus Stage Card */
+.cyber-panel-gold {
+  border-radius: 22px;
+  border: 2px solid #fcd34d;
+  border-bottom-width: 5px;
+  border-bottom-color: #f59e0b;
+  background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%);
+  color: #1e293b;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.12);
+}
+
+/* Soft Sky-Blue Dialogue & Note Box */
+.parchment-card {
+  border-radius: 18px;
+  border: 2px solid #bfdbfe;
+  background: linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%);
+  color: #0f172a;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.06);
+}
+
+/* Warm Legal Case-File Dossier Panel for Courtroom & Ethics Steps */
+.dossier-folder {
+  position: relative;
+  border-radius: 22px;
+  border: 2px solid #d6c5a7;
+  border-bottom-width: 5px;
+  border-bottom-color: #b89f78;
+  background-color: #fffdf7;
+  background-image:
+    radial-gradient(rgba(180, 130, 70, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #fffef9 0%, #fbf6ea 100%);
+  background-size: 16px 16px, 100% 100%;
+  box-shadow: 0 10px 26px rgba(120, 80, 30, 0.09);
+}
+
+/* Engineering Blueprint Grid Canvas for Scratch Lab Workspace */
+.blueprint-canvas {
+  background-color: #eef5ff;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(37, 99, 235, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px, 18px 18px, 90px 90px, 90px 90px;
+}
+
+/* Authentic Ink-Stamped Judicial Seal Texture */
+.ink-stamp {
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  border-style: double;
+  border-width: 6px;
+  box-shadow: inset 0 0 0 2px currentColor, 0 8px 20px rgba(15, 23, 42, 0.22);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Scratch 3.0 Puzzle Block Styling */
+.scratch-block {
+  position: relative;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 4px rgba(15, 23, 42, 0.15);
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  user-select: none;
+}
+
+.scratch-block::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 14px;
+  width: 16px;
+  height: 4px;
+  background: inherit;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+}
+
+.scratch-hat {
+  border-top-left-radius: 20px 14px;
+  border-top-right-radius: 12px;
+  padding-top: 10px;
+}
+
+.scratch-hat::before {
+  display: none;
+}
+
+/* Clean Light Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+::-webkit-scrollbar-thumb {
+  background: #93c5fd;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3b82f6;
+}
+
+@keyframes stampSlam {
+  0% {
+    transform: scale(2.8) rotate(-18deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.92) rotate(-8deg);
+    opacity: 1;
+  }
+  82% {
+    transform: scale(1.05) rotate(-10deg);
+  }
+  100% {
+    transform: scale(1) rotate(-9deg);
+    opacity: 1;
+  }
+}
+
+.animate-stamp {
+  animation: stampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Live2D-inspired subtle breathing animation for anime portraits */
+@keyframes portraitBreathe {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.015);
+  }
+}
+
+.animate-breathe {
+  animation: portraitBreathe 3.6s ease-in-out infinite;
+}
+
+/* Tactile Screen Shake for Courtroom Impact / Mistake Recoil */
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-7px, 2px, 0); }
+  30% { transform: translate3d(7px, -2px, 0); }
+  45% { transform: translate3d(-5px, -1px, 0); }
+  60% { transform: translate3d(5px, 1px, 0); }
+  75% { transform: translate3d(-2px, 0, 0); }
+}
+
+.animate-screen-shake {
+  animation: screenShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Slow-Motion Victory Impact Flash & Academy Medal Unfurl */
+@keyframes victorySlowMoFlash {
+  0% { opacity: 0; }
+  18% { opacity: 0.72; }
+  45% { opacity: 0.34; }
+  100% { opacity: 0; }
+}
+
+.victory-slowmo-flash {
+  animation: victorySlowMoFlash 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes victorySettleIn {
+  0% { opacity: 0; transform: scale(1.04); filter: brightness(1.15); }
+  55% { opacity: 1; transform: scale(0.995); filter: brightness(1.02); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+
+.victory-settle-in {
+  animation: victorySettleIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes starPopStagger {
+  0% { opacity: 0; transform: scale(0.2) rotate(-32deg); }
+  62% { opacity: 1; transform: scale(1.32) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.star-pop-in {
+  display: inline-block;
+  animation: starPopStagger 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes medalUnfurl {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.45) rotateY(-60deg); }
+  60% { opacity: 1; transform: translateY(4px) scale(1.06) rotateY(8deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateY(0deg); }
+}
+
+.medal-unfurl {
+  animation: medalUnfurl 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes medalRaysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.medal-rays-spin {
+  animation: medalRaysSpin 24s linear infinite;
+}
+
+@keyframes medalSheenSweep {
+  0%, 35% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  50% { opacity: 0.72; }
+  85%, 100% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+}
+
+.medal-sheen-sweep {
+  animation: medalSheenSweep 2.5s ease-in-out infinite;
+}
+
+/* Holographic Diagonal Sheen Sweep on Mission Hub Cards */
+.holo-card-sheen {
+  position: relative;
+}
+
+.holo-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.52) 48%,
+    rgba(147, 197, 253, 0.25) 54%,
+    transparent 74%
+  );
+  transform: translateX(-135%);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.holo-card-sheen:hover::after {
+  transform: translateX(135%);
+}
+
+/* Persona / Blue Archive Style Slanted Classified Case Tag */
+.agency-case-tag {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+  padding-right: 16px;
+}
+
+/* Floating Foreground Atmospheric Bokeh Light Particles */
+@keyframes stageBokehDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(10px, -16px, 0) scale(1.22);
+    opacity: 0.68;
+  }
+}
+
+.stage-bokeh {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(2px);
+  animation: stageBokehDrift 6.5s ease-in-out infinite;
+}
+
+/* Tactile Crimson Screen-Edge Damage Vignette on Mistake */
+@keyframes damageVignettePulse {
+  0% { opacity: 0; }
+  22% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.damage-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 56%,
+    rgba(225, 29, 72, 0.38) 88%,
+    rgba(190, 18, 60, 0.62) 100%
+  );
+  animation: damageVignettePulse 0.48s ease-out forwards;
+}
+
+/* Sleek Diagonal Anime Scene Wipe Transition */
+@keyframes animeWipeSweep {
+  0% { transform: translateX(-125%) skewX(-16deg); opacity: 0.96; }
+  45% { transform: translateX(0%) skewX(-16deg); opacity: 0.98; }
+  100% { transform: translateX(125%) skewX(-16deg); opacity: 0; }
+}
+
+.anime-wipe-bar {
+  animation: animeWipeSweep 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Diagonal Anime Speedlines Overlay */
+.cutin-speedlines {
+  background-image: repeating-linear-gradient(
+    -15deg,
+    rgba(255, 255, 255, 0.45) 0px,
+    rgba(255, 255, 255, 0.45) 2px,
+    transparent 2px,
+    transparent 16px
+  );
+}
+
+/* Floating Academy Sky Light Particles */
+@keyframes floatSpark {
+  0% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-18px) scale(1.15);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.25;
+  }
+}
+
+.academy-spark {
+  animation: floatSpark 5s ease-in-out infinite;
+}
+
+/* Glossy Anime Button Sheen Sweep */
+.game-btn-primary,
+.game-btn-secondary {
+  position: relative;
+  overflow: hidden;
+}
+
+.game-btn-primary::after,
+.game-btn-secondary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 80%
+  );
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.game-btn-primary:hover::after,
+.game-btn-secondary:hover::after {
+  left: 140%;
+}
+
+/* 拖曳操作（滑鼠、觸控、觸控筆共用） */
+.drag-chip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drag-source {
+  opacity: 0.4;
+}
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  max-width: min(420px, 80vw);
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.drop-ok {
+  outline: 3px dashed #f59e0b;
+  outline-offset: 2px;
+}
+.drop-hover {
+  outline: 4px solid #16a34a !important;
+}
+.scratch-block {
+  font-size: 1rem;
+}
+@media (max-width: 767px) {
+  /* 手機上卡片佔滿寬度，保留上下滑動捲頁；改用點選操作 */
+  [data-sort-card],
+  [data-seq-item] {
+    touch-action: pan-y;
+  }
+}
+
+.court-card {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (min-width: 768px) {
+  .court-card {
+    touch-action: none;
+  }
+}
+.lab-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lab-tool:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+.lab-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+[data-lab-line] {
+  scroll-margin: 90px 0 220px;
+}
+
+/* 教室投影大字模式（給老師單槍投影講解或後排學生閱讀） */
+html.projector-mode {
+  font-size: 18px;
+}
+html.projector-mode .scratch-block {
+  font-size: 1.15rem;
+  padding: 10px 14px;
+}
+html.projector-mode .court-card {
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+html.projector-mode [data-lab-word],
+html.projector-mode [data-lab-slot],
+html.projector-mode [data-sort-card] {
+  font-size: 1.05rem;
+  padding: 0.45rem 0.9rem;
+}
+
+/* 觸控平板（iPad / Chromebook 觸控螢幕）放大點擊熱區，避免誤觸 */
+@media (pointer: coarse) {
+  [data-lab-slot],
+  [data-lab-word],
+  [data-sort-card],
+  .court-card {
+    min-height: 44px;
+  }
+}
+
+/* ============================================================================
+ * STEAM GAME JUICE PACK: 3D Foil Tilt Cards, Hit-Stop Burst & Collectible Frames
+ * ============================================================================ */
+
+.foil-tilt-card {
+  position: relative;
+  overflow: hidden;
+  transform: perspective(760px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.16s ease-out, border-color 0.18s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+.foil-tilt-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle 150px at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(147, 197, 253, 0.22) 38%,
+    rgba(251, 191, 36, 0.12) 60%,
+    transparent 76%
+  );
+  transition: opacity 0.22s ease;
+}
+
+.foil-tilt-card:hover::before {
+  opacity: 1;
+}
+
+.foil-tilt-card:active {
+  transform: perspective(760px) scale(0.985);
+}
+
+/* 150ms Crisp Hit-Stop Comic Radial Impact Flash */
+@keyframes hitStopRadialBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  25% {
+    opacity: 0.78;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+.hitstop-burst {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.85) 0%, rgba(253, 224, 71, 0.32) 32%, rgba(56, 189, 248, 0.14) 58%, transparent 80%);
+  animation: hitStopRadialBurst 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* S+ / S / A / B Debrief Rank Stamp Slam */
+@keyframes rankStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(2.6) rotate(-22deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.rank-stamp-slam {
+  animation: rankStampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+/* Unlockable Collectible Avatar Frames */
+@keyframes amberFramePulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.45), 0 0 0 2px rgba(253, 224, 71, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.82), 0 0 0 3px rgba(251, 191, 36, 0.85);
+  }
+}
+
+.frame-amber-pulse {
+  animation: amberFramePulse 2.4s ease-in-out infinite;
+}
+
+@keyframes goldFrameShimmer {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(234, 179, 8, 0.6), 0 0 26px rgba(251, 191, 36, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.95), 0 0 36px rgba(245, 158, 11, 0.55);
+  }
+}
+
+.frame-gold-shimmer {
+  animation: goldFrameShimmer 2.1s ease-in-out infinite;
+}
+
+@keyframes holoPrismGlow {
+  0% {
+    box-shadow: 0 0 0 3px #2563eb, 0 0 18px rgba(59, 130, 246, 0.72);
+  }
+  33% {
+    box-shadow: 0 0 0 3px #ec4899, 0 0 20px rgba(236, 72, 153, 0.72);
+  }
+  66% {
+    box-shadow: 0 0 0 3px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.78);
+  }
+  100% {
+    box-shadow: 0 0 0 3px #2563eb, 0 0 18px rgba(59, 130, 246, 0.72);
+  }
+}
+
+.frame-holo-prism {
+  animation: holoPrismGlow 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-tilt-card {
+    transform: none !important;
+  }
+  .frame-amber-pulse,
+  .frame-gold-shimmer,
+  .frame-holo-prism {
+    animation: none !important;
+  }
+}

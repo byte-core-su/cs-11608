@@ -1,0 +1,718 @@
+@import "tailwindcss";
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    text-rendering: optimizeLegibility;
+    background-color: #ead7b7;
+    color: #2a170c;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes rpgSparkleFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.25);
+    opacity: 0.9;
+  }
+}
+
+.rpg-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background-color: #fde68a;
+  box-shadow: 0 0 8px #fcd34d;
+  animation: rpgSparkleFloat 3.4s ease-in-out infinite;
+}
+
+/* ==================== Steam-Grade Game Feel Animations ==================== */
+@keyframes screenShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 2px, 0); }
+  40% { transform: translate3d(5px, -3px, 0); }
+  60% { transform: translate3d(-3px, -2px, 0); }
+  80% { transform: translate3d(3px, 2px, 0); }
+}
+
+.screen-shake {
+  animation: screenShake 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes slashBannerIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(1.35) scaleY(0.4) rotate(-3deg);
+  }
+  20% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1.06) rotate(-3deg);
+  }
+  85% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.95) scaleY(0.85) rotate(-3deg);
+  }
+}
+
+.slash-banner-in {
+  animation: slashBannerIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stampSlamIn {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-7deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+.stamp-slam-in {
+  animation: stampSlamIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes comboPop {
+  0% { transform: scale(0.65) rotate(-4deg); }
+  55% { transform: scale(1.18) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.combo-pop {
+  animation: comboPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes dialoguePortraitPop {
+  0% { transform: translateY(6px) scale(0.94); }
+  60% { transform: translateY(-3px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.portrait-pop {
+  animation: dialoguePortraitPop 0.28s ease-out;
+}
+
+@keyframes portraitBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.12); }
+}
+
+.portrait-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: portraitBlink 4.6s ease-in-out infinite;
+}
+
+@keyframes keyArtCloudDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(14px); }
+}
+
+.keyart-cloud-slow {
+  animation: keyArtCloudDrift 9s ease-in-out infinite;
+}
+
+@keyframes keyArtTreeSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.4deg); }
+}
+
+.keyart-tree-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: keyArtTreeSway 5.5s ease-in-out infinite;
+}
+
+@keyframes achievementSlideDown {
+  0% { opacity: 0; transform: translate(-50%, -24px) scale(0.92); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+  25% { transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.achievement-toast-in {
+  animation: achievementSlideDown 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Slow-Motion Victory Impact Flash & Ceremonial Medal Unfurl */
+@keyframes victorySlowMoFlash {
+  0% { opacity: 0; }
+  18% { opacity: 0.72; }
+  45% { opacity: 0.36; }
+  100% { opacity: 0; }
+}
+
+.victory-slowmo-flash {
+  animation: victorySlowMoFlash 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes victorySettleIn {
+  0% { opacity: 0; transform: scale(1.05); filter: brightness(1.18); }
+  55% { opacity: 1; transform: scale(0.995); filter: brightness(1.03); }
+  100% { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+
+.victory-settle-in {
+  animation: victorySettleIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes starPopStagger {
+  0% { opacity: 0; transform: scale(0.2) rotate(-32deg); }
+  62% { opacity: 1; transform: scale(1.32) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.star-pop-in {
+  display: inline-block;
+  animation: starPopStagger 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes medalUnfurl {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.45) rotateY(-65deg); }
+  60% { opacity: 1; transform: translateY(4px) scale(1.08) rotateY(10deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotateY(0deg); }
+}
+
+.medal-unfurl {
+  animation: medalUnfurl 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes medalRaysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.medal-rays-spin {
+  animation: medalRaysSpin 26s linear infinite;
+}
+
+@keyframes medalSheenSweep {
+  0%, 35% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  50% { opacity: 0.7; }
+  85%, 100% { transform: translateX(180%) skewX(-22deg); opacity: 0; }
+}
+
+.medal-sheen-sweep {
+  animation: medalSheenSweep 2.6s ease-in-out infinite;
+}
+
+/* 《Balatro》-Inspired Playing Card Tactile 3D Tilt & Gloss Sheen */
+.balatro-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+}
+
+.balatro-card:not(:disabled):hover {
+  transform: translateY(-7px) rotate(-2.5deg) scale(1.06);
+  box-shadow: 0 14px 22px rgba(59, 35, 20, 0.32);
+}
+
+.balatro-card:not(:disabled):active {
+  transform: translateY(-2px) scale(0.96);
+}
+
+.balatro-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(125deg, transparent 25%, rgba(255, 255, 255, 0.42) 48%, transparent 70%);
+  opacity: 0;
+  transform: translateX(-60%);
+  transition: opacity 0.2s ease, transform 0.42s ease;
+  pointer-events: none;
+}
+
+.balatro-card:not(:disabled):hover::after {
+  opacity: 1;
+  transform: translateX(60%);
+}
+
+/* Chalkboard Step-by-Step Animated Stroke Draw */
+@keyframes chalkDrawStroke {
+  from { stroke-dashoffset: 1800; }
+  to { stroke-dashoffset: 0; }
+}
+
+.chalk-draw-anim {
+  stroke-dasharray: 1800;
+  animation: chalkDrawStroke 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+/* Stardew Valley / Classic Pixel JRPG Double-Bevel Wood & Parchment Panel with Brass Corner Rivets */
+.rpg-panel {
+  position: relative;
+  background-color: #f8ecd4;
+  background-image:
+    radial-gradient(circle at 12px 12px, #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at 12px calc(100% - 12px), #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #fde68a 0 2.5px, #92400e 2.5px 4px, transparent 4.5px),
+    radial-gradient(rgba(139, 90, 43, 0.055) 1px, transparent 1px),
+    linear-gradient(180deg, #fdf6e7 0%, #f5e6c8 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 16px 16px, 100% 100%;
+  color: #2a170c;
+  border: 4px solid #5c381e;
+  box-shadow:
+    inset 0 0 0 3px #d9a066,
+    inset 0 0 0 5px #8b5a2b,
+    0 20px 44px rgba(44, 24, 16, 0.42);
+}
+
+/* Handcrafted Journal / Modal Page-Unfold Entrance */
+@keyframes journalOpenAnim {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.955);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.journal-open-anim {
+  animation: journalOpenAnim 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Carved Oak Wooden Header Plaque with Subtle Grain */
+.rpg-wood-bar {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 236, 179, 0.04) 0px,
+      rgba(255, 236, 179, 0.04) 18px,
+      rgba(44, 24, 16, 0.07) 18px,
+      rgba(44, 24, 16, 0.07) 36px
+    ),
+    linear-gradient(180deg, #7a4b2a 0%, #563219 100%);
+  border-bottom: 4px solid #3c210f;
+  box-shadow:
+    inset 0 2px 0 rgba(238, 195, 138, 0.42),
+    inset 0 -2px 0 rgba(36, 20, 9, 0.35);
+  color: #fffbeb;
+}
+
+/* Crisp High-Contrast Display Headings on Wooden Plaques & Panels */
+.rpg-wood-bar h1,
+.rpg-wood-bar h2,
+.rpg-wood-bar h3 {
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(24, 12, 5, 0.78);
+}
+
+.rpg-panel > div > h1,
+.rpg-panel > div > div > h1,
+.rpg-panel > div > div > h2 {
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* Classic JRPG Warm Parchment Dialogue Box with Pixel Oak Border & Corner Depth */
+.rpg-dialog-box {
+  background-image:
+    radial-gradient(rgba(139, 90, 43, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #fffbf2 0%, #f5e5c4 100%);
+  background-size: 14px 14px, 100% 100%;
+  color: #2c1810;
+  border: 4px solid #5c381e;
+  outline: 3px solid #d9a066;
+  box-shadow:
+    inset 0 0 0 3px #e6c896,
+    0 14px 30px rgba(44, 24, 16, 0.34);
+}
+
+@keyframes bossRingCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes bossRingCcw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes bossCrystalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.boss-ring-cw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bossRingCw 18s linear infinite;
+}
+
+.boss-ring-ccw {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bossRingCcw 14s linear infinite;
+}
+
+.boss-crystal-float {
+  animation: bossCrystalFloat 3.2s ease-in-out infinite;
+}
+
+/* Handcrafted Detective Field-Journal Parchment Sub-Card with Margin Accent */
+.parchment-card {
+  background-color: #fffcf5;
+  background-image:
+    linear-gradient(90deg, transparent 10px, rgba(180, 83, 9, 0.14) 10px, rgba(180, 83, 9, 0.14) 11.5px, transparent 11.5px),
+    repeating-linear-gradient(180deg, transparent 0px, transparent 27px, rgba(180, 130, 70, 0.07) 27px, rgba(180, 130, 70, 0.07) 28px);
+  border: 2px solid #cfa977;
+  border-left-width: 4px;
+  border-left-color: #a87544;
+  box-shadow: 0 3px 0 rgba(139, 90, 43, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #2a170c;
+}
+
+/* Classroom Green Chalkboard for Geometry / Algorithm Previews */
+.chalkboard-stage {
+  background: linear-gradient(180deg, #1f4732 0%, #173826 100%);
+  border: 4px solid #8b5a2b;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  color: #f8fafc;
+}
+
+/* Scratch 3.0 Authentic Block Colors */
+.scratch-event {
+  background-color: #FFBF00;
+  border-color: #CC9900;
+  color: #1e293b;
+}
+.scratch-control {
+  background-color: #FFAB19;
+  border-color: #CF8B17;
+  color: #ffffff;
+}
+.scratch-motion {
+  background-color: #4C97FF;
+  border-color: #3373CC;
+  color: #ffffff;
+}
+.scratch-looks {
+  background-color: #9966FF;
+  border-color: #774DCB;
+  color: #ffffff;
+}
+.scratch-pen {
+  background-color: #0FBD8C;
+  border-color: #0B8E69;
+  color: #ffffff;
+}
+.scratch-sensing {
+  background-color: #5CB1D6;
+  border-color: #2E8EB8;
+  color: #ffffff;
+}
+.scratch-operator {
+  background-color: #59C059;
+  border-color: #389438;
+  color: #ffffff;
+}
+.scratch-variable {
+  background-color: #FF8C1A;
+  border-color: #DB6E00;
+  color: #ffffff;
+}
+.scratch-list {
+  background-color: #FF661A;
+  border-color: #E64D00;
+  color: #ffffff;
+}
+.scratch-myblock {
+  background-color: #FF6680;
+  border-color: #FF3355;
+  color: #ffffff;
+}
+
+/* Warm Wooden Scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #efe0c2;
+}
+::-webkit-scrollbar-thumb {
+  background: #a87544;
+  border-radius: 5px;
+  border: 2px solid #efe0c2;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #7c4f27;
+}
+
+/* Clean Print / PDF Export for Detective Notebook */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-notebook-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .print-notebook-sheet {
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  .print-notebook-body {
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 12px 0 !important;
+  }
+}
+
+/* ===== 積木拼裝介面（拖曳、點選皆可） ===== */
+.block-slot {
+  min-height: 34px;
+  min-width: 56px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.block-slot-empty {
+  background: linear-gradient(180deg, rgba(46, 26, 12, 0.88) 0%, rgba(66, 38, 18, 0.86) 100%);
+  color: #fde68a;
+  border: 2px dashed #e6c896;
+  box-shadow: inset 0 2px 6px rgba(20, 10, 4, 0.62);
+}
+.block-slot-filled {
+  background: linear-gradient(180deg, #fffef9 0%, #f9efd9 100%);
+  color: #2c1810;
+  border: 2px solid #6b3e26;
+  box-shadow: 0 2px 0 #8b5a2b, inset 0 1px 0 #ffffff;
+}
+.block-slot-active {
+  box-shadow: 0 0 0 4px #fbbf24, inset 0 2px 5px rgba(20, 10, 4, 0.5);
+}
+
+/* Harmonize Bright Neon-Green Puzzle Action Buttons into Stardew Vintage Forest Emerald */
+.puzzle-readable button.bg-\[\#16a34a\],
+.puzzle-readable button.bg-emerald-600,
+.puzzle-readable button.from-\[\#16a34a\] {
+  background-image: linear-gradient(180deg, #277c52 0%, #1b5d3c 100%) !important;
+  border: 1.5px solid #13442c;
+  border-bottom: 3px solid #0e3321;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 10px rgba(27, 93, 60, 0.24);
+  color: #fffbeb;
+}
+.puzzle-readable button.bg-\[\#16a34a\]:hover,
+.puzzle-readable button.bg-emerald-600:hover,
+.puzzle-readable button.from-\[\#16a34a\]:hover {
+  filter: brightness(1.07);
+}
+.block-tray {
+  background: linear-gradient(180deg, #6b3e26 0%, #4e2c1a 100%);
+  border-top: 3px solid #d9a066;
+  padding: 10px 14px 12px;
+}
+.block-token {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border-width: 2px;
+  border-bottom-width: 5px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.block-token:hover {
+  filter: brightness(1.12);
+}
+.block-token:focus-visible,
+.block-slot:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+.drag-card,
+[data-drop-office],
+[data-drop-part],
+[data-drop-type] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drag-card {
+  touch-action: none;
+}
+.drag-source {
+  opacity: 0.4;
+}
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  max-width: min(420px, 80vw);
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: #1e293b;
+  border: 2px solid #fde68a;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.drop-ok {
+  outline: 3px dashed #f59e0b;
+  outline-offset: 2px;
+}
+.drop-hover {
+  outline: 4px solid #16a34a !important;
+  transform: scale(1.03);
+}
+.turtle-line {
+  opacity: 0;
+  animation: turtle-draw 0.18s linear forwards;
+}
+@keyframes turtle-draw {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 投影與電腦教室：謎題文字放大 */
+.puzzle-readable .text-xs {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.puzzle-readable .text-sm {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.puzzle-readable .text-\[11px\],
+.puzzle-readable .text-\[10px\] {
+  font-size: 13px;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .puzzle-readable .text-xs {
+    font-size: 14px;
+  }
+  .block-token {
+    font-size: 14px;
+    padding: 7px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turtle-line {
+    animation-duration: 0.01s;
+    animation-delay: 0s !important;
+  }
+}
+
+/* 作答回饋黏在謎題最上方，按鈕在頁尾時也看得到結果 */
+.puzzle-readable div.font-bold.border-2.text-\[\#14532d\],
+.puzzle-readable div.font-bold.border-2.text-\[\#7f1d1d\] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 6px 14px rgba(60, 33, 15, 0.22);
+}
+
+.puzzle-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: #3c210f;
+  border: 1px solid #d9a066;
+  color: #fde68a;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.puzzle-tool:hover:not(:disabled),
+.puzzle-tool[aria-pressed='true'] {
+  background: #7c4a21;
+}
+.puzzle-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.block-slot-filled {
+  touch-action: none;
+}
+
+/* 教室投影大字模式（給老師單槍投影講解或後排學生閱讀） */
+html.projector-mode .puzzle-readable {
+  font-size: 18px;
+}
+html.projector-mode .puzzle-readable .text-xs {
+  font-size: 16px;
+  line-height: 1.6;
+}
+html.projector-mode .puzzle-readable .text-sm {
+  font-size: 18px;
+  line-height: 1.65;
+}
+html.projector-mode .block-slot {
+  font-size: 18px;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+html.projector-mode .block-token {
+  font-size: 17px;
+  padding: 10px 16px;
+}

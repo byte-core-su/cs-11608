@@ -33,6 +33,24 @@
     { key: 'stair', t: '樓梯夜燈',     d: '有人經過才亮，一顆一顆跟著走' },
     { key: 'focus', t: '專注計時燈',   d: '旋鈕設定時間，燈條慢慢跑完就提醒' }
   ];
+  var SCENE_FIT = {
+    hall: { in: ['us'], out: ['strip'] }, desk: { in: ['us'], out: ['strip'] },
+    closet: { in: ['us'], out: ['strip'] }, park: { in: ['us'], out: ['strip'] },
+    water: { in: ['us'], out: ['strip'] }, stair: { in: ['us'], out: ['strip'] },
+    fan: { in: ['us', 'pot'], out: ['moto'] }, focus: { in: ['pot'], out: ['strip'] }
+  };
+  function sceneFit(p) {
+    if (!p || !p.input || !p.output) return '';
+    var s = null;
+    SCENES.forEach(function (x) { if (x.t === p.scene) s = x; });
+    var fit = s && SCENE_FIT[s.key];
+    if (!fit || (fit.in.indexOf(p.input) >= 0 && fit.out.indexOf(p.output) >= 0)) return '';
+    var nm = function (list, k) { return (byKey(list, k) || {}).t; };
+    var usual = fit.in.map(function (k) { return nm(INPUTS, k); }).join('或') + '＋' +
+                fit.out.map(function (k) { return nm(OUTPUTS, k); }).join('或');
+    return '💡 「' + s.t + '」通常用 ' + usual + '；你選的是 ' + nm(INPUTS, p.input) + '＋' + nm(OUTPUTS, p.output) +
+           ' —— 也可以，但成果發表第一句要講清楚為什麼這樣配。';
+  }
 
   /* ── ② 輸入／輸出 ───────────────────────────────────
      ★ 只列前四節用過的。⚠️ 每一個都標出「它給你什麼數字」——
@@ -41,16 +59,23 @@
   var INPUTS = [
     { key: 'us',  t: '超音波距離感測器', gives: '距離幾公分（數字）',
       from: '第一、二節', unit: '公分', hint: '越近數字越小',
-      def: 15, lo: 2, hi: 200 },
+      def: 15, lo: 2, hi: 200,
+      mode: '自動：人一靠近就動作，不用動手', vname: '距離',
+      yesAt: '人（或手）離感測器大約', noAt: '人離感測器大約' },
     { key: 'pot', t: '可變電阻（旋鈕）', gives: '轉到幾 %（數字）',
       from: '第三、四節', unit: '%', hint: '最左 0、最右 100',
-      def: 50, lo: 0, hi: 100 }
+      def: 50, lo: 0, hi: 100,
+      mode: '手動：轉多少就做多少，自己控制', vname: '旋鈕',
+      yesAt: '旋鈕轉到大約', noAt: '旋鈕轉到大約' }
   ];
+  var ELSE_KEEP = '不寫否則（維持剛才的樣子）';
   var OUTPUTS = [
     { key: 'strip', t: 'RGB 全彩燈條', from: '第二、四節',
-      acts: ['整條亮起指定顏色', '只亮其中一顆（位置會跑）', '顏色跟著變'] },
+      acts: ['整條亮起指定顏色', '只亮其中一顆（位置會跑）', '顏色跟著變'],
+      els: ['整條熄掉', '整條亮起綠色', ELSE_KEEP] },
     { key: 'moto',  t: '直流馬達', from: '第三節',
-      acts: ['開始轉動', '停下來', '依比例調整轉速'] }
+      acts: ['開始轉動', '停下來', '依比例調整轉速'],
+      els: ['停下來', '開始轉動', ELSE_KEEP] }
   ];
 
   /* ── ① 元件複習盤 ─────────────────────────────────
@@ -120,11 +145,12 @@
     if (!i || !o) return '';
     var when = i.t.replace(/（.*/, '') + '讀到的數字 ' +
       (p.dir === 'gt' ? '大於' : '小於') + ' ' + p.value + ' ' + i.unit;
-    return '如果　' + when + '　那麼　' + o.t + '就' + p.act + '。';
+    var tail = !p.els ? '。' : (p.els === ELSE_KEEP ? '（沒有寫否則）。' : '；否則　' + o.t + '就' + p.els + '。');
+    return '如果　' + when + '　那麼　' + o.t + '就' + p.act + tail;
   }
   /* 設計單填完了沒。⚠️ 少一格就不算 —— 半張設計單等於沒有。 */
   function planReady(p) {
-    if (!p || !p.scene || !p.input || !p.output || !p.act) return false;
+    if (!p || !p.scene || !p.input || !p.output || !p.act || !p.els) return false;
     var i = byKey(INPUTS, p.input);
     if (!i) return false;
     return p.value !== '' && isFinite(Number(p.value));
@@ -134,16 +160,174 @@
     if (!p.input) return '選一個**輸入** —— 系統要靠什麼知道「該動作了」？';
     if (!p.output) return '選一個**輸出** —— 你希望它做什麼給你看？';
     var i = byKey(INPUTS, p.input);
+    var ex = i && (i.key === 'us' ? '超音波填 30（人走到 30 公分以內）' : '旋鈕填 60（轉過 60 % 才動作）');
     if (i && (p.value === '' || !isFinite(Number(p.value))))
-      return '⚠️ 那個門檻要填一個**數字** —— 到多少才算「該動作了」？';
+      return '⚠️ 那個門檻要填一個**數字** —— 到多少才算「該動作了」？例：' + ex + '。';
     if (i) {
       var n = Number(p.value);
       if (n < i.lo || n > i.hi)
-        return '⚠️ ' + i.t + '只讀得到 ' + i.lo + '～' + i.hi + ' ' + i.unit +
-               '，填在範圍外的話**永遠不會觸發**。';
+        return '⚠️ 你填了 ' + p.value + '，但' + i.t + '只讀得到 ' + i.lo + '～' + i.hi + ' ' + i.unit +
+               '，填在範圍外的話**永遠不會觸發**。改成範圍內的數字，例：' + ex + '。';
     }
     if (!p.act) return '選一個動作 —— 輸出要「怎麼動」？';
+    if (!p.els) return '選「否則」要做什麼 —— **條件不成立的時候**，它要變回什麼樣子？';
     return '';
+  }
+
+
+  var COLORS = { yellow: '#facc15', green: '#22c55e', blue: '#60a5fa' };
+  function hsl(h) { return 'hsl(' + h + ',90%,55%)'; }
+  /** 讀值 → 0～1 的強度。⚠️ 超音波是越近越強（第二節那一課）。 */
+  function strength(inKey, raw) {
+    var i = byKey(INPUTS, inKey) || INPUTS[0];
+    var v = Math.max(i.lo, Math.min(i.hi, Number(raw) || 0));
+    return inKey === 'us' ? (i.hi - v) / (i.hi - i.lo) : (v - i.lo) / (i.hi - i.lo);
+  }
+  function condOf(p, raw) {
+    var n = Number(raw), t = Number(p.value);
+    return p.dir === 'gt' ? n > t : n < t;
+  }
+  function idleState() { return { leds: [null, null, null, null, null, null, null, null], fan: 0, tag: 'idle' }; }
+  function thenState(p, raw) {
+    var k = strength(p.input, raw), s = idleState(), i;
+    s.tag = 'then';
+    if (p.output === 'moto') {
+      if (p.act === '開始轉動') s.fan = 200;
+      else if (p.act === '停下來') s.fan = 0;
+      else s.fan = p.input === 'us' ? Math.round(SPD * k) : Math.round(-SPD + 2 * SPD * k);
+      return s;
+    }
+    if (p.act === '只亮其中一顆（位置會跑）') { s.leds[Math.round((LEDS - 1) * k)] = COLORS.blue; return s; }
+    var c = p.act === '顏色跟著變' ? hsl(Math.round(HUE_MAX * k)) : COLORS.yellow;
+    for (i = 0; i < LEDS; i++) s.leds[i] = c;
+    return s;
+  }
+  function elseState(p, prev) {
+    if (p.els === ELSE_KEEP) return prev || idleState();          // ★ 不寫否則 ⇒ 什麼都不做（保持剛才的樣子）
+    var s = idleState(), i;
+    s.tag = 'else';
+    if (p.output === 'moto') { s.fan = p.els === '開始轉動' ? 200 : 0; return s; }
+    if (p.els === '整條亮起綠色') for (i = 0; i < LEDS; i++) s.leds[i] = COLORS.green;
+    return s;
+  }
+  /** 跑一圈迴圈：回傳這一圈之後輸出的樣子 */
+  function stepOf(p, raw, prev) {
+    return condOf(p, raw) ? thenState(p, raw) : elseState(p, prev || idleState());
+  }
+  function sameLook(a, b) { return a.fan === b.fan && a.leds.join() === b.leds.join(); }
+  function fmtN(n) { return String(n).replace(/^-/, '−'); }
+
+  /** 照設計生成的程式（積木文字）。每一行 { t: 文字, ind: 縮排層, k: 角色 } —— 動畫靠 k 決定亮哪一行。 */
+  function codeOf(p) {
+    var i = byKey(INPUTS, p.input) || INPUTS[0], o = byKey(OUTPUTS, p.output) || OUTPUTS[0];
+    var v = i.vname, L = [];
+    var range = p.input === 'us' ? '200→2 公分' : '0→100 %';
+    L.push({ t: '當綠旗被點擊', ind: 0, k: 'hat' });
+    L.push({ t: '重複無限次', ind: 0, k: 'loop' });
+    L.push({ t: p.input === 'us' ? v + ' 設為（超音波量到幾公分）' : v + ' 設為（A7 讀到的值，換成 0～100 %）', ind: 1, k: 'read' });
+    L.push({ t: '如果 ' + v + ' ' + (p.dir === 'gt' ? '>' : '<') + ' ' + p.value + ' 那麼', ind: 1, k: 'if' });
+    if (p.output === 'moto') {
+      if (p.act === '依比例調整轉速') {
+        L.push({ t: '轉速 設為 對應（' + v + '，' + range + ' 換成 ' + (p.input === 'us' ? '0→250' : fmtN(-SPD) + '→250') + '）', ind: 2, k: 'then' });
+        L.push({ t: '馬達 轉速 設為（轉速）', ind: 2, k: 'then' });
+      } else L.push({ t: '馬達 轉速 設為 ' + (p.act === '開始轉動' ? 200 : 0), ind: 2, k: 'then' });
+    } else if (p.act === '只亮其中一顆（位置會跑）') {
+      L.push({ t: '燈號 設為 對應（' + v + '，' + range + ' 換成 第 1→8 顆）', ind: 2, k: 'then' });
+      L.push({ t: '燈條 只亮 第（燈號）顆（藍色）', ind: 2, k: 'then' });
+    } else if (p.act === '顏色跟著變') {
+      L.push({ t: '顏色 設為 對應（' + v + '，' + range + ' 換成 0→359）', ind: 2, k: 'then' });
+      L.push({ t: '燈條 全部設為 色相（顏色）', ind: 2, k: 'then' });
+    } else L.push({ t: '燈條 全部設為 黃色', ind: 2, k: 'then' });
+    if (p.els === ELSE_KEEP) {
+      L.push({ t: '（沒有寫「否則」—— 條件不成立的時候什麼都不做）', ind: 1, k: 'note' });
+    } else {
+      L.push({ t: '否則', ind: 1, k: 'else' });
+      if (p.output === 'moto') L.push({ t: '馬達 轉速 設為 ' + (p.els === '開始轉動' ? 200 : 0), ind: 2, k: 'elsedo' });
+      else L.push({ t: p.els === '整條亮起綠色' ? '燈條 全部設為 綠色' : '燈條 全部熄掉', ind: 2, k: 'elsedo' });
+    }
+    return L;
+  }
+
+  /** 兩個測試點有沒有填對（數字、範圍、不能一樣） */
+  function testEx(inKey) { return inKey === 'pot' ? { yes: 80, no: 10 } : { yes: 30, no: 150 }; }
+  function sayTest(p, yes, no) {
+    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, ex = testEx(i.key, p.dir);
+    var range = '**' + i.lo + '～' + i.hi + u + '**';
+    var box = function (x, name, e) {
+      var t = String(x == null ? '' : x).trim();
+      if (t === '') return '⚠️ 兩個測試點都要填：' + name + '那一格還沒填 —— 填 ' + range + ' 之間的數字，例如 ' + e + '。';
+      if (!isFinite(Number(t))) return '⚠️ ' + name + '那一格填的「' + t + '」不是數字 —— 只填數字就好（單位不用打），例如 ' + e + '。';
+      if (Number(t) < i.lo || Number(t) > i.hi)
+        return '⚠️ ' + name + '那一格填了 ' + t + '，但' + i.t + '只讀得到 ' + range + ' —— 改成範圍內的數字，例如 ' + e + '。';
+      return '';
+    };
+    var bad = box(yes, '「該做」', ex.yes) || box(no, '「不該做」', ex.no);
+    if (bad) return bad;
+    if (Number(yes) === Number(no))
+      return '⚠️ 兩個測試點都是 ' + Number(yes) + u + ' —— 兩個測試點不能一樣：一個是「該做」的時候，一個是「不該做」的時候，' +
+             '要挑**不一樣**的情況（例如該做 ' + ex.yes + '、不該做 ' + ex.no + '）。';
+    return '';
+  }
+  /** 跑一輪「不該 → 該 → 回到不該」，回傳 { ok, phases:[{raw, cond, look}], fails:[{code, msg}] } */
+  function checkRun(p, yes, no) {
+    var i = byKey(INPUTS, p.input) || INPUTS[0], u = ' ' + i.unit, v = i.vname;
+    var sym = p.dir === 'gt' ? '>' : '<';
+    var s1 = stepOf(p, no, idleState()), s2 = stepOf(p, yes, s1), s3 = stepOf(p, no, s2);
+    var fails = [], fix = '', cond = '「' + v + ' ' + sym + ' ' + p.value + '」';
+    var Y = Number(yes), N = Number(no), T = Number(p.value);
+    if (condOf(p, no))
+      fails.push({ code: 'no-cond', msg: '❌ ① 不該做的時候（' + v + ' **' + no + u + '**）：條件' + cond + '**成立了** ⇒ 不該「' + p.act + '」卻做了。' });
+    if (!condOf(p, yes))
+      fails.push({ code: 'yes-cond', msg: '❌ ② 該做的時候（' + v + ' **' + yes + u + '**）：條件' + cond + '**不成立** ⇒ 該「' + p.act + '」卻沒有做。' });
+    if (fails.length) {
+      /* ★ 直接算給他看：門檻要落在哪一段、大於還是小於。
+         該做的讀值比不該做的小 ⇒「小於」，門檻在 (Y, N]；反過來 ⇒「大於」，門檻在 [N, Y)。 */
+      var need = Y < N ? 'lt' : 'gt', dT = function (d) { return d === 'gt' ? '大於' : '小於'; };
+      var lo = need === 'lt' ? Y + 1 : N, hi = need === 'lt' ? N : Y - 1;
+      if (lo > hi) { lo = Math.min(Y, N); hi = Math.max(Y, N); }
+      var span = '**' + lo + '～' + hi + u + '** 之間的數字（例如 ' + Math.round((lo + hi) / 2) + '）';
+      if (p.dir !== need)
+        fix = '👉 大於／小於選反了：「該做」的 ' + Y + ' 比「不該做」的 ' + N + (need === 'lt' ? ' 小' : ' 大') +
+              '，所以要選「**' + dT(need) + '**」（你選的是「' + dT(p.dir) + '」）；門檻填 ' + span + '。';
+      else {
+        var small = need === 'lt' ? T <= Y : T < N;
+        fix = '👉 大於／小於沒選錯，是門檻不在兩個測試點中間：要讓' + cond.replace(String(p.value), '門檻') +
+              '在 ' + Y + ' 成立、在 ' + N + ' 不成立，門檻要填 ' + span + ' —— 現在的 ' + p.value + ' **太' + (small ? '小' : '大') + '**了。';
+      }
+    }
+    var o = byKey(OUTPUTS, p.output) || OUTPUTS[0];
+    var elsFix = function (notLike) {
+      var hit = '';
+      o.els.forEach(function (e) {
+        if (!hit && e !== ELSE_KEEP && !sameLook(elseState(Object.assign({}, p, { els: e }), idleState()), notLike)) hit = e;
+      });
+      return hit;
+    };
+    if (!fails.length && p.els === ELSE_KEEP && !sameLook(s2, idleState())) {
+      fails.push({ code: 'no-else', msg: '❌ ③ 回到不該做的時候（' + v + ' **' + no + u + '**），還停在「' + p.act + '」—— 你選了「不寫否則」，做了就**回不去**。' });
+      var e1 = elsFix(s2);
+      if (e1) fix = '👉 把「否則」改成「**' + e1 + '**」—— 條件不成立的時候，它才會變回來。';
+    }
+    if (!fails.length && sameLook(thenState(p, yes), p.els === ELSE_KEEP ? idleState() : elseState(p, idleState()))) {
+      fails.push({ code: 'same', msg: '❌ 「那麼」（' + p.act + '）和「否則」（' + p.els + '）看起來是**同一件事** —— 條件成不成立都長一樣，看不出差別。' });
+      var e2 = elsFix(thenState(p, yes));
+      fix = '👉 ' + (e2 ? '把「否則」改成「**' + e2 + '**」，或' : '') + '「那麼」換一個動作 —— 兩邊做的事要**不一樣**。';
+    }
+    return { ok: !fails.length, fix: fix, phases: [{ raw: Number(no), cond: condOf(p, no), look: s1 },
+                                          { raw: Number(yes), cond: condOf(p, yes), look: s2 },
+                                          { raw: Number(no), cond: condOf(p, no), look: s3 }], fails: fails };
+  }
+  /** 兩版設計差在哪（設計日誌自動填「改了什麼」） */
+  function diffOf(a, b) {
+    var i = byKey(INPUTS, b.input) || INPUTS[0], out = [];
+    if (!a) return out;
+    if (a.dir !== b.dir) out.push((a.dir === 'gt' ? '大於' : '小於') + ' → ' + (b.dir === 'gt' ? '大於' : '小於'));
+    if (String(a.value) !== String(b.value)) out.push('門檻 ' + a.value + ' → ' + b.value + ' ' + i.unit);
+    if (a.act !== b.act) out.push('那麼：' + a.act + ' → ' + b.act);
+    if (a.els !== b.els) out.push('否則：' + a.els + ' → ' + b.els);
+    if (String(a.yes) !== String(b.yes) || String(a.no) !== String(b.no))
+      out.push('測試點 ' + a.yes + '／' + a.no + ' → ' + b.yes + '／' + b.no + ' ' + i.unit);
+    return out;
   }
 
   /* ═══ 畫面 ═══════════════════════════════════════════ */
@@ -186,9 +370,20 @@
   '.pl-read span{display:block;font-size:12px;color:#94a3b8;font-weight:800}' +
   '.pl-tip{background:#fffbeb;border:2px solid #fcd34d;border-radius:12px;padding:11px 13px;' +
     'font-weight:800;font-size:14px;color:#78350f;line-height:1.8;margin-top:8px}' +
-  '.pl-dots{display:flex;gap:6px;margin-bottom:12px}' +
-  '.pl-dot{flex:1;height:6px;border-radius:3px;background:#e2e8f0}' +
-  '.pl-dot.on{background:#7c3aed}.pl-dot.ok{background:#10b981}';
+  '.pl-prog{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;font-weight:900;color:#5b21b6}' +
+  '.pl-dots{display:flex;gap:6px;margin-bottom:14px}' +
+  '.pl-dot{flex:1;min-width:0;border-radius:10px;background:#f1f5f9;border:2px solid #e2e8f0;color:#94a3b8;' +
+    'font-size:12px;font-weight:900;text-align:center;padding:5px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.pl-dot.on{background:#f5f3ff;border-color:#7c3aed;color:#5b21b6}' +
+  '.pl-dot.ok{background:#ecfdf5;border-color:#10b981;color:#047857}' +
+  /* 第一步：四種配法的打勾表；第四步：還差什麼 */
+  '.pl-tried{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 10px}' +
+  '.pl-try{border:2px dashed #cbd5e1;border-radius:10px;padding:6px 9px;font-size:13px;font-weight:800;color:#64748b;background:#fff}' +
+  '.pl-try.ok{border-style:solid;border-color:#10b981;background:#ecfdf5;color:#047857}' +
+  '.pl-try.now{box-shadow:0 0 0 3px rgba(124,58,237,.25)}' +
+  '.pl-need{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}' +
+  '.pl-need span{border:2px dashed #cbd5e1;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;color:#64748b;background:#fff}' +
+  '.pl-need span.ok{border-style:solid;border-color:#10b981;background:#ecfdf5;color:#047857}';
 
   function ensureCss() {
     LK().ensureCss();
@@ -206,13 +401,37 @@
     /* ① 複習盤的狀態。⚠️ tried 記「哪幾種組合親手試過」。 */
     var mx = { input: 'us', output: 'strip', act: 'seq', raw: 40, tried: {} };
     /* ★ 帶著上次的設計單回來（改主意很正常，不必從頭選）。 */
-    var p = Object.assign({ scene: '', input: '', output: '', act: '',
+    var p = Object.assign({ scene: '', input: '', output: '', act: '', els: '',
                             value: '', dir: 'lt' }, opts.plan || {});
 
-    function dots() {
-      return '<div class="pl-dots">' + [1, 2, 3, 4].map(function (i) {
-        return '<div class="pl-dot ' + (node > i ? 'ok' : (node === i ? 'on' : '')) + '"></div>';
-      }).join('') + '</div>';
+    var STEP_NAMES = ['複習四樣', '想問題', '選輸入輸出', '如果…那麼…否則'];
+    function dots(finished) {
+      var at = finished ? 5 : node;
+      return '<div class="pl-prog">📝 設計單　' + (finished ? '✅ 4 步都完成' : '第 ' + node + '／4 步') + '</div>' +
+        '<div class="pl-dots">' + [1, 2, 3, 4].map(function (i) {
+          return '<div class="pl-dot ' + (at > i ? 'ok' : (at === i ? 'on' : '')) + '">' +
+            (at > i ? '✅ ' : '') + i + '. ' + STEP_NAMES[i - 1] + '</div>';
+        }).join('') + '</div>';
+    }
+    /* ① 四種配法：哪幾種試過（原本只寫「已試 n／4」，學生不知道還差哪一種） */
+    function triedHtml() {
+      var cells = [];
+      INPUTS.forEach(function (i) {
+        OUTPUTS.forEach(function (o) {
+          var k = i.key + '|' + o.key, done = !!mx.tried[k], now = mx.input === i.key && mx.output === o.key;
+          cells.push('<div class="pl-try' + (done ? ' ok' : '') + (now ? ' now' : '') + '">' + (done ? '✅ ' : '⬜ ') +
+            esc(i.t.replace(/（.*/, '')) + ' ＋ ' + esc(o.t) + (now ? '　← 現在' : '') + '</div>');
+        });
+      });
+      return cells.join('');
+    }
+    /* ④ 還差什麼（邊填邊亮） */
+    function needHtml() {
+      var i = byKey(INPUTS, p.input), n = Number(p.value);
+      var numOk = String(p.value).trim() !== '' && isFinite(n) && n >= i.lo && n <= i.hi;
+      return [['大於／小於', !!p.dir], ['數字（' + i.lo + '～' + i.hi + '）', numOk], ['那麼要做什麼', !!p.act], ['否則要做什麼', !!p.els]].map(function (x) {
+        return '<span class="' + (x[1] ? 'ok' : '') + '">' + (x[1] ? '✅ ' : '⬜ ') + x[0] + '</span>';
+      }).join('');
     }
     /* 輸入圖形化：
          超音波 → 感測器 ＋ 會走的人 ＋ 尺標（labkit.distStage）
@@ -252,8 +471,9 @@
       return '<div class="pl-row">🔁 <b>第一步：先複習 —— 學過的就這四樣</b></div>' +
         '<div style="font-size:14px;color:#475569;font-weight:700;margin-bottom:10px">' +
         '★ 挑一個<b>輸入</b>配一個<b>輸出</b>，拉拉看下面的滑桿。<br>' +
-        '⚠️ <b>四種配法都要試過</b>（已試 ' + n + '／4）—— ' +
+        '⚠️ <b>四種配法都要試過</b>（已試 <span id="pl-cnt">' + n + '</span>／4）—— ' +
         '知道每一樣能做什麼，等一下才想得出題目。</div>' +
+        '<div class="pl-tried" id="pl-tried">' + triedHtml() + '</div>' +
         '<div class="pl-row">輸入：' + ins.map(function (i) {
           return '<button class="pl-chip' + (mx.input === i.key ? ' on' : '') +
             '" data-mi="' + i.key + '">' + esc(i.t.replace(/（.*/, '')) +
@@ -306,6 +526,12 @@
         var g = el.querySelector('#pl-needle');
         if (g) g.setAttribute('transform', 'rotate(' + LK().dialAngle(mx.raw) + ' 60 60)');
       }
+      /* ★ 拉滑桿也算試過 ⇒ 打勾表、計數、按鈕跟著更新（只換那幾塊，不整頁重畫） */
+      var tr = el.querySelector('#pl-tried'), cnt = el.querySelector('#pl-cnt'), nb = el.querySelector('#pl-n0');
+      var nn = Object.keys(mx.tried).length;
+      if (tr) tr.innerHTML = triedHtml();
+      if (cnt) cnt.textContent = nn;
+      if (nb) { nb.textContent = nn < 4 ? '還有 ' + (4 - nn) + ' 種沒試過' : '四種都試過了，下一步'; nb.style.background = nn < 4 ? '#94a3b8' : ''; }
       var b = el.querySelector('#pl-mval');
       if (b) b.textContent = mx.raw + (mx.input === 'us' ? ' cm' : ' %');
       var sl = el.querySelector('#pl-mraw');
@@ -352,6 +578,7 @@
               return '<button class="pl-card' + (p.input === i.key ? ' on' : '') +
                 '" data-in="' + i.key + '"><b>' + esc(i.t) + '</b>' +
                 '<span>給你：' + esc(i.gives) + '</span>' +
+                '<span>' + esc(i.mode) + '</span>' +
                 '<span class="pl-tag">' + esc(i.from) + '用過</span></button>';
             }).join('') +
           '</div>' +
@@ -363,6 +590,8 @@
                 '<span class="pl-tag">' + esc(o.from) + '用過</span></button>';
             }).join('') +
           '</div>' +
+          (sceneFit(p) ? '<div class="pl-fit" style="margin-top:12px;padding:8px 12px;border-radius:10px;background:#fffbeb;' +
+            'border:1px solid #fcd34d;color:#92400e;font-weight:700;font-size:14px;line-height:1.7">' + esc(sceneFit(p)) + '</div>' : '') +
           '<div class="pl-row" style="justify-content:center;margin-top:14px">' +
             '<button class="dl-go" id="pl-b2" style="background:#94a3b8">上一步</button>' +
             '<button class="dl-go" id="pl-n2">下一步</button></div>';
@@ -370,7 +599,7 @@
         var i = byKey(INPUTS, p.input), o = byKey(OUTPUTS, p.output);
         body =
           preview() +
-          '<div class="pl-row">🧩 <b>第四步：把「如果…那麼…」補完整</b></div>' +
+          '<div class="pl-row">🧩 <b>第四步：把「如果…那麼…否則…」補完整</b></div>' +
           '<div class="pl-row">如果　' + esc(i.t.replace(/（.*/, '')) +
             '　<select class="pl-in" id="pl-dir" style="width:88px">' +
               '<option value="lt"' + (p.dir === 'lt' ? ' selected' : '') + '>小於</option>' +
@@ -388,6 +617,15 @@
               }).join('') +
             '</select>' +
           '</div>' +
+          '<div class="pl-row">否則　' + esc(o.t) + '就' +
+            '　<select class="pl-in" id="pl-els" style="width:auto;min-width:170px">' +
+              '<option value="">選一個…</option>' +
+              o.els.map(function (a) {
+                return '<option' + (p.els === a ? ' selected' : '') + '>' + esc(a) + '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="pl-need" id="pl-need">' + needHtml() + '</div>' +
           '<div class="pl-row" style="justify-content:center;margin-top:14px">' +
             '<button class="dl-go" id="pl-b3" style="background:#94a3b8">上一步</button>' +
             '<button class="dl-go" id="pl-done">完成設計單</button></div>';
@@ -401,6 +639,7 @@
       var v = el.querySelector('#pl-val'); if (v) p.value = v.value.trim();
       var d = el.querySelector('#pl-dir'); if (d) p.dir = d.value;
       var a = el.querySelector('#pl-act'); if (a) p.act = a.value;
+      var e2 = el.querySelector('#pl-els'); if (e2) p.els = e2.value;
       var own = el.querySelector('#pl-own');
       if (own && own.value.trim()) p.scene = own.value.trim();
     }
@@ -464,7 +703,7 @@
       el.querySelectorAll('[data-out]').forEach(function (b) {
         b.addEventListener('click', function () {
           grab();
-          if (p.output !== b.getAttribute('data-out')) p.act = '';
+          if (p.output !== b.getAttribute('data-out')) { p.act = ''; p.els = ''; }
           p.output = b.getAttribute('data-out');
           view('', '');
         });
@@ -489,6 +728,15 @@
       if (dn) dn.addEventListener('click', doDone);
       var ta = el.querySelector('#pl-own');
       if (ta) ta.addEventListener('input', function () { p.scene = ta.value.trim() || p.scene; });
+      /* ④ 邊填邊更新「還差什麼」（只換那一塊，輸入框不會失焦） */
+      ['#pl-val', '#pl-dir', '#pl-act', '#pl-els'].forEach(function (id) {
+        var f = el.querySelector(id);
+        if (f) f.addEventListener(id === '#pl-val' ? 'input' : 'change', function () {
+          grab();
+          var nd = el.querySelector('#pl-need'); if (nd) nd.innerHTML = needHtml();
+          var pv = el.querySelector('.pl-line'); if (pv) pv.outerHTML = preview();     // 上面那一句也跟著變
+        });
+      });
     }
 
     function doDone() {
@@ -498,11 +746,11 @@
       var i = byKey(INPUTS, p.input);
       var n = Number(p.value);
       if (n < i.lo || n > i.hi) return view(sayPlan(p), 'bad');
-      el.innerHTML = '<div class="dl-wrap">' + dots() +
+      el.innerHTML = '<div class="dl-wrap">' + dots(true) +
         '<div class="pl-line">🎯 <em>' + esc(p.scene) + '</em><br>' + esc(planLine(p)) + '</div>' +
         '<div class="dl-msg good">' + md(
-          '🎉 設計單完成 —— **任務卡開了**。\n' +
-          '⚠️ 這一句就是你的**基礎關**：先讓它動起來，再想怎麼變聰明。\n' +
+          '🎉 設計單完成 —— 下面的 **🧪 模擬測試** 開了。\n' +
+          '★ 不用寫程式：系統會照這一句生成程式、跑給你看，你只要判斷它做得對不對、再改設計。\n' +
           '★ 改主意很正常，隨時可以回來按「再玩一次」改設計單。'
         ).replace(/\n/g, '<br>') + '</div></div>';
       if (typeof opts.onDone === 'function') opts.onDone({ tries: tries, plan: p });
@@ -517,6 +765,8 @@
 
   global.PLANLAB = {
     SCENES: SCENES, INPUTS: INPUTS, OUTPUTS: OUTPUTS, ACTS: ACTS, SPD: SPD, LEDS: LEDS,
+    ELSE_KEEP: ELSE_KEEP, codeOf: codeOf, stepOf: stepOf, condOf: condOf, idleState: idleState,
+    checkRun: checkRun, sayTest: sayTest, diffOf: diffOf, sceneFit: sceneFit, testEx: testEx,
     actsOf: actsOf, effectOf: effectOf,
     byKey: byKey, planLine: planLine, planReady: planReady, sayPlan: sayPlan,
     mount: mount

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>資訊科技 闖關基地</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="../shared/island.css?v=20261112c1">
+  <link rel="stylesheet" href="../shared/island.css?v=20261230a">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
     body{
@@ -25,19 +25,26 @@
 
   <!-- 全站共用計分規則（單一來源，與各關卡頁、教師端同一份） -->
   <script src="../config.js"></script>
-  <script src="../shared/term.js?v=20261117f"></script>
+  <script src="../shared/term.js?v=20261230a"></script>
 <!-- 登入：學號＋六位數驗證碼（單一來源，見 shared/auth.js）-->
 <script src="../shared/auth.js"></script>
   <script src="../shared/grading.js"></script>
+  <script src="../shared/puzzlestars.js"></script>   <!-- 程式的星星由存下來的程式現算 -->
+  <script src="../shared/route.js"></script>
+  <script src="../shared/routemap.js"></script>      <!-- 學習地圖（清單模式）、建議下一關 -->
+  <script src="../shared/gamesave.js"></script>
+  <script src="../shared/towersave.js"></script>
+  <script src="../shared/demostore.js"></script>
   <!-- 課表與「這週有沒有上課日」的判定（教師端同一支）-->
   <script src="../shared/schedule.js"></script>
   <!-- 🏝️ 動物森友會島嶼探險引擎 -->
-  <script src="../shared/island.js?v=20261117f"></script>
+  <script src="../shared/island.js?v=20261230a"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged, signOut,
          signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import * as FBS from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    const { getFirestore, doc, getDoc, setDoc, onSnapshot } = window.DEMOSTORE ? window.DEMOSTORE.wrap(FBS) : FBS;      // 測試模式的進度存在這個分頁
 
     // ===== Firebase 設定（與課程其他頁面同一專案） =====
     const firebaseConfig = window.CONFIG.FIREBASE;   // 設定集中在 config.js
@@ -122,33 +129,6 @@
                          theme:'bg-pink-50 border-pink-200 text-pink-900', tape:'bg-pink-400/20',
                          desc:'全部題目大亂鬥：答對升級、答錯降級，全對 1000 分。挑戰全年級排行榜！',
                          needModule:'ethics', needUnits:ARENA_UNITS };
-    function arenaCard(mods, SZ){
-      if (!ARENA_ON) return '';
-      const s = ARENA_CARD, passed = standInPassed(s, mods), need = s.needUnits.length;
-      const head = `
-            <span class="tape ${s.tape}"></span>
-            <div class="flex items-center justify-between mb-2">
-              <div class="${SZ.icon}">${s.icon}</div>
-              <span class="${SZ.badge} font-bold px-2.5 py-1 rounded-full border bg-white/80 text-pink-600 border-pink-200">排行挑戰</span>
-            </div>
-            <h3 class="${SZ.title} font-black leading-tight mb-1">${s.title}</h3>
-            <p class="${SZ.desc} opacity-75 leading-relaxed mb-3">${s.desc}</p>`;
-      if (passed < need) return `
-          <div class="relative block ${SZ.pad} rounded-2xl border shadow-md rotate-1 ${s.theme} opacity-80 cursor-not-allowed select-none"
-               aria-disabled="true" title="${esc(AI_.NAME || '')} ${need} 個章節全部通關才能挑戰">${head}
-            <div class="h-2 bg-white/70 rounded-full overflow-hidden border border-pink-200 mb-2">
-              <div class="h-full bg-pink-300" style="width:${Math.round(passed / need * 100)}%"></div>
-            </div>
-            <span class="inline-flex items-center gap-1 ${SZ.go} font-bold">🔒 ${esc(AI_.NAME || '')} ${need} 個章節全部通關才能挑戰（目前 ${passed} / ${need}）</span>
-          </div>`;
-      return `
-          <a href="${s.href}" class="group relative block ${SZ.pad} rounded-2xl border shadow-md hover:shadow-xl transition-all duration-300 rotate-1 hover:rotate-0 hover:-translate-y-1 ${s.theme}">${head}
-            <div class="flex items-center justify-between">
-              <span class="${SZ.tag} font-bold bg-white/50 px-2.5 py-1 rounded-full border border-black/5">${s.tag}</span>
-            </div>
-            <span class="mt-3 inline-flex items-center gap-1 ${SZ.go} font-bold">開始挑戰 →</span>
-          </a>`;
-    }
     /** 已通關幾個指定章節：和章節選單同一個判斷（units[id].star > 0） */
     function standInPassed(s, mods){
       const units = ((mods||{})[s.needModule]||{}).units || {};
@@ -188,7 +168,8 @@
       loginSid: '',        // 剛剛打的學號（登入失敗時不必重打）
       setup: null,         // 第一次登入：{ sid, code } → 顯示設定驗證碼的畫面
       data: null,          // Firestore 文件內容
-      demo: IS_DEMO_MODE,  // 預設是否啟用範例預覽資料
+      demo: false,         // 「先逛逛範例島嶼」：用寫死的範例資料
+      roster: null,        // 名冊這一筆（照學習地圖解鎖時，老師的放行記在這裡）
       showWeek: false,     // 是否顯示「本週成績卡」
       viewMode: 'island'   // 'island' (動森島嶼探險) | 'list' (卡片清單)
     };
@@ -196,9 +177,9 @@
 
     // 範例資料（空資料時給老師預覽用）
     const DEMO_DATA = { studentId:'DEMO', name:'範例學生', modules:{
-      ethics:{status:'pass',stars:26,level:10}, thinking:{status:'in-progress',stars:14,level:7},
-      flowchart:{status:'in-progress',stars:8,level:4}, list:{status:'in-progress'},
-      music:{status:'todo'}, scratch:{status:'pending',link:'#'}, arduino:{status:'todo'}
+      ethics:{status:'in-progress',stars:12,level:4,units:{ '1-1':{star:3},'1-2':{star:3},'1-3':{star:3},'1-4':{star:3},'6-2':{star:3} }}, thinking:{status:'in-progress',stars:10,level:5},
+      flowchart:{units:['2-1-1A','2-1-1B','2-1-2','2-1-3']}, list:{status:'pass'},
+      scratch:{status:'in-progress',unitStars:{'2-1-1A':4,'2-1-1B':3,'2-1-2':2,'2-1-3':2,'4-2-1':4,'4-2-2':3,'4-2-3':2,'4-3-1':2}}, arduino:{status:'todo'}
     }};
 
     // ===== 認證 =====
@@ -212,7 +193,7 @@
       /* 這台電腦目前登入的不是學生（多半是老師剛在這台示範過）。
            先登出，再讓學生用學號登入 —— 不然規則會把他當成那個帳號。 */
       onMismatch: (user) => {
-        if (state.demo) return; // 【測試模式】範例預覽模式不踢回登入頁
+        if (state.demo || window.DEMOSTORE.on()) return; // 範例預覽、測試模式不踢回登入頁
         AUTH.signOut().catch(()=>{});
         state.status = 'login';
         state.loginError = `這台電腦剛才登入的是 ${user.email || '其他帳號'}（不是學生帳號），已經幫你登出了，請用自己的學號登入。`;
@@ -220,7 +201,7 @@
       }
     });
     onAuthStateChanged(auth, user=>{
-      if(user){
+      if(user && !window.DEMOSTORE.on()){
         state.authReady = true;
         if(state.status==='loading'){
           const saved = sessionStorage.getItem(SAVED_KEY);
@@ -300,11 +281,11 @@
       render();
       recordAttendance(t);   // 記錄今天的首次登入時間（當作出席）
       // 取名冊姓名顯示（親切辨識）
-      getDoc(doc(db, ROSTER, t)).then(s=>{ if(s.exists()){ const r=s.data(); state.studentName = r.name || ''; state.cls = String(r.cls||''); render(); loadSchedule(); } }).catch(()=>{});
+      getDoc(doc(db, ROSTER, t)).then(s=>{ if(s.exists()){ const r=s.data(); state.roster = r; state.studentName = r.name || ''; state.cls = String(r.cls||''); render(); loadSchedule(); } }).catch(()=>{});
       const ref = doc(db, COLLECTION, t);
       if(unsub) unsub();
       unsub = onSnapshot(ref, snap=>{
-        state.data = snap.exists() ? snap.data() : { studentId:t, modules:{} };
+        state.data = window.PUZZLESTARS.apply(snap.exists() ? snap.data() : { studentId:t, modules:{} }, { sid:t });
         render();
       }, err=>console.error('讀取失敗',err));
     }
@@ -314,55 +295,26 @@
     function logout(){ if(unsub)unsub(); AUTH.signOut(); sessionStorage.removeItem(SAVED_KEY); state.status='login'; state.studentId=''; state.data=null; state.demo=false; render(); }
 
     // ===== 計算 =====
-    function starStr(n){ n=Math.max(0,Math.min(3,n||0)); return '★'.repeat(n)+'☆'.repeat(3-n); }
     // 合併卡（combines）會加總多個模組的星數與狀態；一般卡直接讀自己的模組
-    /* 老師審核給的加分星（交流程圖圖片 +1⭐）：要算進來，不然「老師說給我加分了，可是我的星星沒變」。
-       ★ 計算規則走 GRADING.starsWithBonus（單一來源），不要在這裡自己加。 */
-    function bonusOf(mods, id){
-      if(!window.GRADING || !window.GRADING.starsWithBonus) return 0;
-      const b = window.GRADING.starsWithBonus({ modules: mods });
-      return id==='flowchart' ? (b.flowchartBonus||0)
-           : 0;
-    }
-
+    /** 一個模組現在幾顆星、做了幾關、什麼狀態（合併卡把 combines 的模組加起來） */
     function cardData(m, mods){
-      const H = (typeof state!=='undefined' && state && state.data && state.data.history) || [];
-      if(!m.combines){
-        const d = mods[m.id] || { status:'todo' };
-        const out = Object.assign({ levelSum: Number(d.level)||0 }, d);
-        if(typeof GRADING!=='undefined' && GRADING.moduleStars && GRADING.STAR_MODULES && GRADING.STAR_MODULES.indexOf(m.id)>=0) out.stars = GRADING.moduleStars(mods, m.id, H);
-        return out;
-      }
-      let stars=0, level=0, levelSum=0; const sts=[];
-      m.combines.forEach(id=>{
-        const dd=mods[id]||{};
-        /* 程式設計：由「各關星數」重算，不信任可能過時的匯總欄位。
-           ⚠️ `{}` 在 JavaScript 是 truthy：unitStars 存在但是空的（或全是 0）時，
-              只有真的算得出東西才覆蓋，算出 0 就沿用原本的匯總值。
-           ⚠️ 不可以改成 Math.max(重算, 匯總)：那會讓「老師扣掉一關的星」永遠生效不了。 */
-        let st = Number(dd.stars)||0, lv = Number(dd.level)||0;
-        if(id==='scratch' && dd.unitStars){
-          const vals = Object.values(dd.unitStars).map(Number).filter(v=>v>0);
-          if(vals.length){ st = vals.reduce((a,b)=>a+b,0); lv = vals.length; }
-        }
-        /* 🧠 概念星（下學期的概念檢測）：不另外存，由 modules.scratch.quiz 的分數現算 */
-        let stc = dd.status || 'todo';
-        if(id==='concept'){
-          const q = (window.GRADING && window.GRADING.quizTotal) ? window.GRADING.quizTotal(((mods.scratch||{}).quiz)||{}) : { stars:0, done:0 };
-          st = q.stars; lv = q.done;
-          stc = q.done >= (window.CONFIG.UNITS || []).length ? 'pass' : (q.done ? 'in-progress' : 'todo');
-        }
-        if(typeof GRADING!=='undefined' && GRADING.moduleStars) st = GRADING.moduleStars(mods, id, H);
-        else st += bonusOf(mods, id);     // ★ 老師給的加分星也要算進去
-        stars+=st; levelSum+=lv; if(lv) level=Math.max(level,lv); sts.push(stc);
+      const H = (state && state.data && state.data.history) || [], ids = m.combines || [m.id], U = window.CONFIG.UNITS || [];
+      let stars = 0, n = 0;
+      ids.forEach(id=>{
+        stars += GRADING.moduleStars(mods, id, H);
+        if(id==='scratch') n += U.filter(u=>GRADING.unitCleared(mods, 'scratch', u[0])).length;
+        else if(id==='thinking') n += GRADING.thinkingCount(mods.thinking, H);
+        else if(id==='ethics') n += Object.values((mods.ethics||{}).units||{}).filter(x=>(Number((x||{}).star)||0)>0).length;
       });
-      let status='todo';
-      if(sts.every(s=>s==='pass')) status='pass';
-      else if(sts.includes('pending')) status='pending';
-      else if(sts.some(s=>s&&s!=='todo')) status='in-progress';
-      return { stars, level: level||null, levelSum, status };
+      const cap = m.subLevels || 0, touched = ids.some(id=>Object.keys(mods[id]||{}).length) || !!((mods.flowchart||{}).units && m.id==='listprog');
+      let status = cap && n >= cap ? 'pass' : touched || n ? 'in-progress' : 'todo';
+      if(m.id==='arduino'){            // 延伸體驗：五節都做完暖身和檢核就算完成
+        const A = mods.arduino || {}; n = ['u1','u2','u3','u4','u5'].filter(u=>(A[u]||{}).warm && (A[u]||{}).checks).length;
+        status = n>=5 ? 'pass' : Object.keys(A).some(k=>/^u\d$/.test(k)) ? 'in-progress' : 'todo';
+      }
+      return { stars, level: n, levelSum: n, status };
     }
-    // 通關進度以「小關卡」計算：各卡片 subLevels 加總（上學期：資訊倫理 10 + 運算思維 10 + 流程圖 10 + 程式設計 10 ＝ 40 關）
+    // 通關進度以「小關卡」計算：各卡片 subLevels 加總（閱讀 10 ＋ 運算思維 10 ＋ 程式設計 10 ＝ 30 關）
     // ===== 每週星星（與教師端「每週評分」同一套規則）=====
     const TERM_START = window.CONFIG.TERM_START;   // 學期起始日集中在 config.js
     const WK_BASE = 60, WK_PER = 4;    // 分數 = 60 + 星數×4（上限 100）
@@ -436,7 +388,62 @@
                pct: subTotal ? Math.round(subDone/subTotal*100) : 0 };
     }
 
+    /* ===== 學習地圖 =====
+       完成了沒、開不開放只看 shared/route.js 和 GRADING.GATE；畫面在 shared/routemap.js。
+       根目錄 config.js 的 UNLOCK_BY_ROUTE 沒打開 ⇒ 全部開放，地圖只是建議順序。 */
+    function mapInfo(data, mods, isDemo){
+      const C = window.CONFIG, G = GRADING, roster = isDemo ? null : state.roster, first = !!C.FLOWCHART;       // first＝上學期（有前導教材、一關從 flowchart.html 進去）
+      const d = ROUTE.fromProgress(data, roster, C), rt = ROUTE.evaluate(C.ROUTE, d, C.UNITS), openAll = G.openAll(C);
+      const U = (C.UNITS||[]).map(u=>({ id:u[0], title:u[1] })), leadDone = (mods.list||{}).status === 'pass';
+      const flow = {}; (((mods.flowchart||{}).units)||[]).forEach(u=>{ flow[u]=true; });
+      const M = MODULES.find(m=>m.id==='arduino'), P = MODULES.find(m=>(m.combines||[]).includes('scratch')) || {}, sec = (C.QUIZ||{}).NAME || '閱讀測驗';
+      const o = { openNo: openAll ? Infinity : G.GATE.openUpTo(U, first ? leadDone : true, first ? flow : null, d.unitStars, d.play, rt.assumeCleared),
+        lead: first ? { done:leadDone, title:'清單學習機', href:'flowchart.html' } : null, thinkHref:'thinking.html', secIcon:'📖',
+        unitHref: id=>(first ? 'flowchart.html?unit=' : 'level.html?unit=')+encodeURIComponent(id), secHref: id=>'quiz.html?sec='+encodeURIComponent(id),
+        foot:'程式 2⭐ 算完成，閱讀 1⭐ 算完成',
+        links:[['🧩 程式設計', P.href, true],['📖 '+sec,'quiz.html',Object.keys(rt.sections).length>0],['🧠 運算思維','thinking.html',rt.thinkingMax>0]] };
+      return { C, d, rt, o, U, flow, first, M, nx: ROUTEMAP.next(rt, d, C, o) };
+    }
+    function mapHtml(I, mods){
+      const { C, d, rt, o, U, flow, first, M, nx } = I, X = ROUTEMAP.ext, demo = window.DEMOSTORE.on();
+      const g = first ? GAMESAVE.unlocked(U, flow, d.unitStars, GRADING.GATE, demo) : TOWERSAVE.unlocked(U, d.unitStars, d.play, demo);
+      const ext = X({ icon: first?'🌟':'🗼', tag:'獎勵遊戲', title: first?'晨星勇者':'守護晨星燈塔', badge:'獎勵',
+            desc: first ? '一趟約三十分鐘的冒險，你寫過的清單、分身、洗牌都藏在裡面。' : '蓋塔、佈陣、施法，守住最後一盞燈。你寫過的副程式、排序和搜尋都是武器。',
+            href: g.ok ? (first?'morningstar.html':'lighthouse.html') : '', bar: g.ok ? null : { pct: Math.round(g.done/Math.max(1,g.total)*100), text: g.done+' / '+g.total+' 關' }, act: g.ok ? '出發' : '程式設計十關全部通關就開放' });
+      return ROUTEMAP.board(rt, d, C, o)
+        + `<section class="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <h2 class="text-lg font-black text-slate-700 mb-4">🎮 獎勵遊戲 <span class="text-xs font-bold text-slate-400">不在地圖上，不計星星</span></h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${ext}</div></section>`;
+    }
+
     // ===== 畫面 =====
+    function arenaCard(mods, SZ){
+      if (!ARENA_ON) return '';
+      const s = ARENA_CARD, passed = standInPassed(s, mods), need = s.needUnits.length;
+      const head = `
+            <span class="tape ${s.tape}"></span>
+            <div class="flex items-center justify-between mb-2">
+              <div class="${SZ.icon}">${s.icon}</div>
+              <span class="${SZ.badge} font-bold px-2.5 py-1 rounded-full border bg-white/80 text-pink-600 border-pink-200">排行挑戰</span>
+            </div>
+            <h3 class="${SZ.title} font-black leading-tight mb-1">${s.title}</h3>
+            <p class="${SZ.desc} opacity-75 leading-relaxed mb-3">${s.desc}</p>`;
+      if (passed < need) return `
+          <div class="relative block ${SZ.pad} rounded-2xl border shadow-md rotate-1 ${s.theme} opacity-80 cursor-not-allowed select-none"
+               aria-disabled="true" title="${esc(AI_.NAME || '')} ${need} 個章節全部通關才能挑戰">${head}
+            <div class="h-2 bg-white/70 rounded-full overflow-hidden border border-pink-200 mb-2">
+              <div class="h-full bg-pink-300" style="width:${Math.round(passed / need * 100)}%"></div>
+            </div>
+            <span class="inline-flex items-center gap-1 ${SZ.go} font-bold">🔒 ${esc(AI_.NAME || '')} ${need} 個章節全部通關才能挑戰（目前 ${passed} / ${need}）</span>
+          </div>`;
+      return `
+          <a href="${s.href}" class="group relative block ${SZ.pad} rounded-2xl border shadow-md hover:shadow-xl transition-all duration-300 rotate-1 hover:rotate-0 hover:-translate-y-1 ${s.theme}">${head}
+            <div class="flex items-center justify-between">
+              <span class="${SZ.tag} font-bold bg-white/50 px-2.5 py-1 rounded-full border border-black/5">${s.tag}</span>
+            </div>
+            <span class="mt-3 inline-flex items-center gap-1 ${SZ.go} font-bold">開始挑戰 →</span>
+          </a>`;
+    }
     function render(){
       const el = document.getElementById('app');
 
@@ -502,8 +509,10 @@
                         : 'bg-slate-100 text-slate-500 border-slate-300';
       const avatarChar = (displayName || '學').charAt(0);
       const isOpenNow = m => !(window.SCHEDULE && SCHEDULE.moduleOpen) || SCHEDULE.moduleOpen(state.sched, m.id);
-      const nextModule = MODULES.find(m => isOpenNow(m) && (cardData(m,mods).status || 'todo') !== 'pass');
-      const allDone = !nextModule;
+      const map = mapInfo(data, mods, isDemo), nx = map.nx;
+      /* 島上的帶路和學習地圖看同一支：建議的任務在哪一座建築（關卡頁算在程式設計那一座） */
+      const nxPage = nx ? nx.href.split('?')[0].replace('level.html', 'scratch.html') : '';
+      const nextModule = MODULES.find(m => m.href === nxPage) || (nx ? null : MODULES.find(m => isOpenNow(m) && cardData(m,mods).status !== 'pass'));
 
       /* 卡片尺寸依數量調整：張數少用大卡（不會顯得空盪），張數多用小卡（不用一直往下捲）。 */
       const roomy = MODULES.length <= 5;
@@ -522,8 +531,7 @@
         const showStars = (d.stars||0) > 0;
         const starsHtml = showStars
           ? ((m.maxStars||3) > 3
-              ? `<div class="text-amber-500 ${roomy?'text-base':'text-sm'} font-black mt-1">⭐ ${d.stars} 星</div>`
-              : `<div class="text-amber-500 ${roomy?'text-xl':'text-lg'} tracking-widest mt-1">${starStr(d.stars)}</div>`)
+              ? `<div class="text-amber-500 ${roomy?'text-base':'text-sm'} font-black mt-1">⭐ ${d.stars} / ${m.maxStars} 星</div>` : '')
           : '';
         const extra = (d.status==='pass' && d.score!=null) ? `<span class="text-xs opacity-70">分數 ${d.score}</span>`
                     : (d.status==='pass' && d.level!=null) ? `<span class="text-xs opacity-70">通關 ${d.level} 關</span>` : '';
@@ -685,19 +693,20 @@
           ${state.viewMode !== 'list' ? `
             <div id="hub-island-mount" class="mb-6"></div>
           ` : `
-            ${nextModule ? `
-              <a href="${nextModule.href}" class="block mb-8 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-4 sm:p-5 shadow-md transition flex items-center justify-between gap-3 pop">
+            ${nx ? `
+              <a href="${nx.href}" class="block mb-8 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl p-4 sm:p-5 shadow-md transition flex items-center justify-between gap-3 pop">
                 <div>
-                  <div class="text-xs font-bold text-emerald-100 mb-0.5">👉 建議下一關</div>
-                  <div class="text-lg font-black">${nextModule.icon} ${nextModule.title}</div>
+                  <div class="text-xs font-bold text-emerald-100 mb-0.5">👉 建議下一關 · ${nx.stage}</div>
+                  <div class="text-lg font-black">${nx.icon} ${nx.title}</div>
                 </div>
                 <span class="text-2xl flex-shrink-0">開始 →</span>
               </a>` : `
-              <div class="mb-8 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl p-4 text-center font-black shadow-sm">🏆 太厲害了，所有關卡都通關了！</div>`}
+              <div class="mb-8 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl p-4 text-center font-black shadow-sm">🏆 太厲害了，學習地圖全部完成了！</div>`}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 ${SZ.gap} pb-8 ${SZ.wrap} mx-auto">
               ${cards}
             </div>
+            <div class="max-w-6xl mx-auto">${mapHtml(map, mods)}</div>
           `}
 
           <footer class="mt-4 text-center text-xs font-bold text-stone-500">🍃 ${window.CONFIG.SCHOOL.NAME} · 資訊科技探險島</footer>
@@ -706,11 +715,11 @@
       if (state.viewMode !== 'list' && window.AC_ISLAND) {
         const islandEl = document.getElementById('hub-island-mount');
         const islandLayout = {
-          ethics:   { x: 27, y: 38, kind: 'museum',     shortTitle: window.CONFIG.TERM === '11502' ? '媒體與社會市政廳' : '資訊倫理市政廳' },
+          ethics:   { x: 27, y: 38, kind: 'museum',     shortTitle: window.CONFIG.PUZZLE_SET === '11502' ? '媒體與社會市政廳' : '資訊倫理市政廳' },
           thinking: { x: 52, y: 22, kind: 'treehouse',  shortTitle: '運算思維神木屋' },
           listprog: { x: 73, y: 38, kind: 'workshop',   shortTitle: '程式設計木工坊' },
-          scratch2: { x: 73, y: 38, kind: 'workshop',   shortTitle: 'Scratch 程式木工坊' },
-          arduino:  { x: 28, y: 66, kind: 'lighthouse', shortTitle: window.CONFIG.TERM === '11502' ? 'Arduino 專題燈塔' : '智慧家居風車燈塔' }
+          scratch2: { x: 73, y: 38, kind: 'workshop',   shortTitle: '程式設計木工坊' },
+          arduino:  { x: 28, y: 66, kind: 'lighthouse', shortTitle: '智慧家居專題燈塔' }
         };
         const islandNodes = MODULES.map(m => {
           const d = cardData(m, mods);
@@ -729,7 +738,7 @@
             tag: m.tag,
             title: m.title,
             shortTitle: lay.shortTitle,
-            desc: m.desc,
+            desc: isNext && nx ? '建議下一關：' + nx.stage + '的「' + nx.title + '」。' : m.desc,
             pass: d.status === 'pass',
             starsText: starsText,
             statusLabel: st.label,
@@ -737,7 +746,8 @@
             flagKind: isNext ? 'next' : '',
             locked: !openOK,
             lockReason: openMsg || '尚未開放',
-            actions: [{ label: d.status === 'pass' ? '再進去逛逛 →' : '進入探險 →', href: m.href, primary: true }]
+            actions: (isNext && nx && nx.href !== m.href ? [{ label: '👉 直接去建議的關卡', href: nx.href, primary: true }, { label: '進入探險 →', href: m.href }]
+                      : [{ label: d.status === 'pass' ? '再進去逛逛 →' : '進入探險 →', href: m.href, primary: true }])
           };
         });
 
@@ -756,7 +766,8 @@
           starsText: `本週 ${wk.thisWeekScore}分`,
           statusLabel: '成績查詢',
           locked: false,
-          actions: [{ label: '查看本週成績卡 📋', primary: true, onClick: () => { if (window._openHubWeekModal) window._openHubWeekModal(); } }]
+          actions: [{ label: '查看本週成績卡 📋', primary: true, onClick: () => { if (window._openHubWeekModal) window._openHubWeekModal(); } },
+                    { label: '看卡片清單和學習地圖 🗺️', onClick: () => { state.viewMode = 'list'; render(); } }]
         });
 
         // 闖關排行賽露營地（若有開啟）
@@ -846,7 +857,8 @@
       if(state.setup) codeSetup(); else codeLogin();
     });
 
-    render();
+    if(window.DEMOSTORE.on()) startSession(window.DEMOSTORE.SID);      // 測試模式：直接用測試島民，進度存在這個分頁
+    else render();
   </script>
 
   <!-- 教師專用入口（學生看不到）：請直接開啟 teacher.html -->

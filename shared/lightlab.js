@@ -1,18 +1,21 @@
 /* =====================================================================
-   迎賓走廊：三個概念的檢核（5016B 第二節）
+   迎賓走廊：三個概念的檢核（上學期 第二節課）
    ---------------------------------------------------------------------
-   骨架和其他節相同：**先講你認為會怎樣 → 再執行 → 說對了才算**（引擎在 shared/labkit.js）。
+   ★★ 骨架和第一節一模一樣：
+        **先講你認為會怎樣 → 再執行 → 說對了才算**
+      引擎在 shared/labkit.js，這一支只寫**這一節的內容**。
 
      A 換算（能預測）　給一組對應設定與距離，先答「第幾顆會亮」再播放
-     B 狀態（能解釋）　位置模式少了「把上一顆關掉」，選錯直接跑給他看；最後用自己的話說
+     B 狀態（能解釋）　位置模式少了「把上一顆關掉」，選錯直接跑給他看
      C 反向（能調整）　自己填出四個數字，做到指定的效果
 
-   這一支不計星，完成狀態由頁面記錄。
+
+   ⚠️ 這一支**不計星**（同第一節）。完成狀態由頁面寫進 modules.arduino。
    ===================================================================== */
 (function (global) {
   'use strict';
 
-  var N_LED = 8;                 // 燈條有幾顆（WS2812B 八顆）
+  var N_LED = 8;                 // 燈條有幾顆（NKNU 5016B 的 WS2812B）
 
   function LK() {
     if (!global.LABKIT) throw new Error('lightlab 需要 shared/labkit.js（請先載入它）');
@@ -25,13 +28,18 @@
   function ri(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
 
   /* ── A：先猜「第幾顆會亮」───────────────────────────
-     隨機三件事：距離的尺、方向、量到的距離（方向固定的話，「越近越右邊」就變成背口訣）。
-     出題要自己驗過：答案要是 1～8 的整數，而且不落在正中間（那個位置正反向同值）。 */
+     ★ 隨機的是**三件事**：距離的尺、方向、量到的距離。
+       方向也要隨機 —— 固定反向的話，「越近越右邊」就變成背下來的口訣。
+     ⚠️ 出題必須自己驗過：算出來要是 1～8 的整數，
+        而且不可以落在正中間（那個位置正反向同值，答對不代表懂方向）。 */
   function caseA(rng, prev) {
     var c = null;
     for (var g = 0; g < 60; g++) {
-      /* 距離上限必須是 **7 的倍數**：1→8 是八顆燈、中間只有七格間隔，
-         否則 d×7/hi 永遠除不盡，長不出乾淨的位置。 */
+      /* ⚠️⚠️ 距離的上限必須是 **7 的倍數**。
+         1→8 是八顆燈，但中間只有**七格**間隔 —— 一開始用 40／50／60／80，
+         結果 d×7/hi 永遠除不盡，一個乾淨的位置都長不出來，caseA 直接回 null。
+         ★ 這種錯不會在畫面上出現，它是「整關掛掉」——
+           所以出題函式一定要自己驗過再交出去（第一節就是這樣做的）。 */
       var hi = [35, 42, 56, 70][ri(rng, 0, 3)];
       var rev = rng() < 0.5;
       var spots = [];
@@ -39,7 +47,8 @@
         var v = rev ? MAP().mapv(d, hi, 0, 1, N_LED) : MAP().mapv(d, 0, hi, 1, N_LED);
         var f = MAP().mapv(d, 0, hi, 1, N_LED);
         var b = MAP().mapv(d, hi, 0, 1, N_LED);
-        /* 正反兩個方向都要是整數 —— 答成反向時才是另一個乾淨的數字，看得出錯在方向 */
+        /* 兩邊都要是整數 —— 這樣「答成反向」才會是另一個乾淨的數字，
+           學生看得出自己錯在方向，而不是錯在小數。 */
         if (v === Math.round(v) && f === Math.round(f) && b === Math.round(b) && f !== b) {
           spots.push({ d: d, ans: v, other: rev ? f : b });
         }
@@ -70,14 +79,9 @@
            (c.rev ? c.hi + '→0' : '0→' + c.hi) + '，燈號的尺是 1→' + N_LED + '。';
   }
 
-  /* ── B：三組情境，少的都是「把上一顆關掉」─────────────
-     延續第一節的「狀態」：程式不記得上一次亮的是哪一顆。
-     「走過的都留著」不是壞掉，那是另一種做法（長度條）—— 教材比較區塊說兩種都對，
-     所以 B 的措辭是「這一支要做的是位置，可是它現在做出來的是長度」，而不是「這樣是錯的」。
-     兩個錯的選項都能執行、而且執行後看得出錯在哪。 */
   var CASES_B = [
     { key: 'hall', thing: '上一顆是哪一顆',
-      code: '重複無限次｜燈號 ← 對應(距離,55→0,1→8)、設定第(燈號)顆 = 白、等 0.4 秒',
+      code: '重複無限次｜燈號 ← 對應(距離,60→0,1→8)、設定第(燈號)顆 = 白、等 0.4 秒',
       symptom: '這一支要做的是「現在走到哪」，可是人往前走，燈卻一顆一顆留著，最後整條都亮 —— 變成「有多近」了。',
       fixes: [
         { key: 'off', good: true,
@@ -124,7 +128,6 @@
   ];
   function caseB(rng, prev) { return LK().pick(rng, CASES_B, prev); }
 
-  /* B 的第三階段：用自己的話說。full: 1 —— 講到任何一個就算過。 */
   var SAY = {
     need: [
       { name: '不關掉的話走過的會留著',
@@ -133,21 +136,33 @@
         any: ['一顆', '一格', '只亮', '位置', '哪一顆', '哪一格', '上一顆', '上一格', '前一顆', '現在'] }
     ],
     min: 8,
-    full: 1
+    full: 1,
+    hints: [
+      '回想「拿掉最後一行」的時候：人從遠走近，燈條最後變成什麼樣子？',
+      '句型：「如果不把剛才亮的那顆關掉，燈條會變成＿＿＿＿＿；可是我們想知道的是人＿＿＿＿＿。」',
+      '迎賓走廊的燈是要告訴大家「人走到這裡了」。如果走過的燈都不熄，看燈條還分得出人站在哪嗎？'
+    ]
   };
   function saySpec(c) {
     c = c || CASES_B[0];
     var good = c.fixes.filter(function (f) { return f.good; })[0] || {};
-    return { need: SAY.need, full: SAY.full, min: SAY.min,
+    return { need: SAY.need, full: SAY.full, min: SAY.min, hints: SAY.hints,
              q: '為什麼亮完之後要把它關掉？',
-             /* 抽到哪一組就比哪一組的抄襲來源 */
+             /* ⚠️ 抄到哪一組就比哪一組。 */
              src: ['為什麼亮完之後要把它關掉', good.text || '', good.after || '', c.symptom] };
   }
   function judgeSay(text, c) { return LK().judgeSay(text, saySpec(c)); }
+  function reviewSay(text, res, opts, c) {
+    var spec = saySpec(c);
+    return LK().reviewSay(text, res, {
+      student: opts && opts.student, unit: '5016b-u2-B', q: spec.q, spec: spec
+    });
+  }
 
   /* ── C：自己填出四個數字 ────────────────────────────
-     目標隨機（越近越亮／越近越暗），背不起來。
-     判定分三種錯，回饋才講得清楚該往哪裡調：方向反了／沒有用滿整條／格式不對。 */
+     ★ 目標隨機（越近越亮／越近越暗），所以背不起來。
+     ⚠️ 判定要分成三種錯，回饋才講得清楚該往哪裡調：
+          方向反了　　／　沒有用滿整條　／　兩端寫顛倒 */
   function caseC(rng, prev) {
     for (var g = 0; g < 30; g++) {
       var c = { hi: [40, 50, 55, 60, 80][ri(rng, 0, 4)],
@@ -163,11 +178,11 @@
     if (n.some(function (v) { return !isFinite(v); }) ||
         [a, b, x, y].some(function (v) { return String(v).trim() === ''; }))
       return { ok: false, how: 'bad' };
-    /* 用滿：距離兩端要是 0 與 hi，輸出兩端要是 0 與 out（順序不拘） */
+    /* 用滿：距離兩端要是 0 與 hi，輸出兩端要是 0 與 out（順序不拘）。 */
     var dOk = Math.min(n[0], n[1]) === 0 && Math.max(n[0], n[1]) === c.hi;
     var oOk = Math.min(n[2], n[3]) === 0 && Math.max(n[2], n[3]) === c.out;
     if (!dOk || !oOk) return { ok: false, how: 'range' };
-    /* 方向：把最近（距離 0）餵進去，看輸出是大還是小 */
+    /* 方向：把最近（距離 0）餵進去，看輸出是大還是小。 */
     var atNear = MAP().mapv(0, n[0], n[1], n[2], n[3]);
     var atFar  = MAP().mapv(c.hi, n[0], n[1], n[2], n[3]);
     var bright = atNear > atFar;
@@ -207,7 +222,7 @@
     document.head.appendChild(st);
   }
 
-  /** 畫一條燈條。on＝現在亮的那一顆（1～8，0 表示都不亮）；was＝殘留的那些 */
+  /** 畫一條燈條。on＝現在亮的那一顆（1～8，0 表示都不亮）；was＝殘留的那些。 */
   function stripHtml(on, was, cap) {
     var out = '<div class="ll-strip">';
     for (var i = 1; i <= N_LED; i++) {
@@ -226,8 +241,8 @@
     var done = { A: false, B: false, C: false };
     var tries = { A: 0, B: 0, C: 0 };
     var aCase = caseA(rng, null), bCase = caseB(rng, null), cCase = caseC(rng, null);
-    /* B 的三個階段：選 → 先講 → 說出來 */
-    var bPicked = false, bFix = null, sayText = '';
+    /* B 的三個階段，和第一節一樣：選 → 先講 → 說出來。 */
+    var bPicked = false, bFix = null, sayText = '', sayBusy = false, sayFails = 0;
 
     function tabs() {
       return LK().tabsHtml(['A', 'B', 'C'],
@@ -245,11 +260,15 @@
       view(
         '<div class="dl-ask">程式裡寫的是：<br>' +
         '<span style="font-family:monospace;font-size:14px">' + esc(textA(aCase)) + '</span><br>' +
+        '<span class="dl-note">讀法：距離從 <b>' + (aCase.rev ? aCase.hi + '→0' : '0→' + aCase.hi) + '</b> 公分，照比例換成第 <b>1→' + N_LED +
+          '</b> 顆（距離 ' + (aCase.rev ? aCase.hi : 0) + ' ＝ 第 1 顆、距離 ' + (aCase.rev ? 0 : aCase.hi) + ' ＝ 第 ' + N_LED + ' 顆）。</span><br>' +
         '現在量到的距離是 <b>' + aCase.d + '</b> 公分。<br>' +
-        '⚠️ 先講：<b>第幾顆</b>燈會亮？</div>' +
-        '<div class="dl-row"><input class="dl-num" id="ll-pred" placeholder="?"> 顆 ' +
+        '⚠️ 先講：<b>第幾顆</b>燈會亮？（填 1～' + N_LED + ' 的整數）</div>' +
+        '<div class="dl-row">第 <input class="dl-num" id="ll-pred" placeholder="?"> 顆 ' +
         '<button class="dl-go" id="ll-runA">送出並播放</button></div>' +
-        /* 燈條一開始就畫出來（全暗）：學生猜的時候才有東西可以指著數 */
+        /* ⚠️ 燈條**一開始就要畫出來**（全暗）。
+           等按了才出現的話，學生在猜的時候沒有東西可以指著數 ——
+           而「數格子」正是這一題想要他做的事。 */
         stripHtml(showOn || 0, null,
                   showOn ? '實際亮的是第 ' + showOn + ' 顆' : '按下去才會亮 —— 先自己數數看'),
         msg, cls);
@@ -265,11 +284,11 @@
       }
       var msg = sayA(pred, aCase);
       var old = aCase;
-      aCase = caseA(rng, aCase);      // 猜錯換一題
+      aCase = caseA(rng, aCase);      // ★ 猜錯換一題
       viewA(msg + '　**換一題**再試一次。', 'bad', old.answer);
     }
 
-    /* ── B ── 三階段 */
+    /* ── B ── 三階段（和第一節同一套骨架） */
     function goodFix() { return bCase.fixes.filter(function (f) { return f.good; })[0]; }
     function viewB(msg, cls) {
       var head =
@@ -290,7 +309,7 @@
         (bPicked
           ? '<div class="dl-note">✅ 你選的是：<b>' + esc(goodFix().text) + '</b></div>' +
             stripHtml(4, null, '修好之後：永遠只有一顆亮著') +
-            LK().sayHtml({ q: saySpec(bCase).q, text: sayText })
+            LK().sayHtml({ q: saySpec(bCase).q, text: sayText, busy: sayBusy, hints: saySpec(bCase).hints, fails: sayFails })
           : bCase.fixes.slice().sort(function () { return rng() - 0.5; }).map(function (f) {
               return '<button class="dl-opt" data-fix="' + f.key + '">' + esc(f.text) + '</button>';
             }).join('')),
@@ -299,7 +318,7 @@
     function doB(key) {
       tries.B++;
       bFix = bCase.fixes.filter(function (x) { return x.key === key; })[0] || null;
-      viewB('', '');       // 還不執行，先問「你認為會發生什麼」
+      viewB('', '');       // ⚠️ 還不執行 —— 先問「你認為會發生什麼」
     }
     function doPred(key) {
       var f = bFix, predOk = (key === f.key);
@@ -315,8 +334,14 @@
       sayText = box ? box.value : '';
       var res = judgeSay(sayText, bCase);
       if (res.level !== 'none') return passB(res);
-      viewB('⚠️ 再想一次：如果不把上一顆關掉，畫面上會**累積**成什麼樣子？' +
-            '（那種累積本身沒有壞 —— 只是這一支要的不是它。）', 'bad');
+      sayBusy = true; viewB('', 'bad');
+      reviewSay(sayText, res, opts, bCase).then(function (r2) {
+        sayBusy = false;
+        if (r2.level !== 'none') return passB(r2);
+        sayFails++;
+        viewB('⚠️ ' + (res.why || '') + '　再想一次：如果不把上一顆關掉，畫面上會**累積**成什麼樣子？' +
+              '（那種累積本身沒有壞 —— 只是這一支要的不是它。）', 'bad');
+      });
     }
     function passB(res) {
       done.B = true; step = 'C';
@@ -329,10 +354,12 @@
       view(
         '<div class="dl-ask">🎛️ 目標：<b>手' + (cCase.near ? '越靠近，燈越亮' : '越靠近，燈反而越暗') +
         '</b>，而且要<b>用滿整條</b>（最暗 0、最亮 ' + cCase.out + '）。<br>' +
-        '距離量得到的範圍是 0～' + cCase.hi + ' 公分。⚠️ 四格都要自己填。</div>' +
+        '距離量得到的範圍是 0～' + cCase.hi + ' 公分。⚠️ 四格都要自己填。<br>' +
+        '<span class="dl-note">填法和 A 那一行一樣：<b>前兩格是距離</b>（從幾公分→到幾公分），<b>後兩格是亮度</b>（從多少→到多少）。' +
+        '第 1 格的距離會變成第 3 格的亮度、第 2 格的距離會變成第 4 格的亮度 —— 方向要自己對好。</span></div>' +
         '<div class="ll-four">亮度 ← 對應（距離，' +
-          '<input class="ll-n" id="ll-a" placeholder="?">→<input class="ll-n" id="ll-b" placeholder="?">，' +
-          '<input class="ll-n" id="ll-x" placeholder="?">→<input class="ll-n" id="ll-y" placeholder="?">）' +
+          '<input class="ll-n" id="ll-a" placeholder="距離">→<input class="ll-n" id="ll-b" placeholder="距離">，' +
+          '<input class="ll-n" id="ll-x" placeholder="亮度">→<input class="ll-n" id="ll-y" placeholder="亮度">）' +
         '</div>' +
         '<div class="dl-row"><button class="dl-go" id="ll-runC">送出並執行</button></div>',
         msg, cls);
@@ -374,7 +401,7 @@
   global.LIGHTLAB = {
     N_LED: N_LED, CASES_B: CASES_B, SAY: SAY,
     caseA: caseA, textA: textA, judgeA: judgeA, sayA: sayA,
-    caseB: caseB, judgeSay: judgeSay,
+    caseB: caseB, judgeSay: judgeSay, reviewSay: reviewSay,
     caseC: caseC, judgeC: judgeC, sayC: sayC,
     mount: mount
   };

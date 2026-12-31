@@ -2,9 +2,6 @@
    條件判斷實驗室（第 4 關 小鳥吃蟲）
    ---------------------------------------------------------------------
    ★ 來歷
-     玩法取自 11502/logic.html（一支 Minecraft 風格的「邏輯挑戰」）：
-       讀一段「如果…那麼」，先預測它會做哪個動作，答對得分、答錯扣血，
-       卡住可以按「慢動作重看」一步一步推理。
      ⚠️ 內容**沒有**照抄。原本用的是 x、y 兩個沒有來由的數字；
         這裡換成第 4 關自己的世界（小鳥、蟲、滑鼠），
         判斷式也換成學生等一下真的要拼的那幾塊積木。
@@ -47,26 +44,29 @@
       left: '距離 &lt; 3', right: '按住 &gt; 0',
       L: function (v) { return v.dist < 3; },
       R: function (v) { return v.hold > 0; },
+      say: '嘴巴離蟲<b>不到 3 點</b>，<b>而且</b>滑鼠<b>有按著</b>', word: '而且', tip: '「而且」要<b>兩件都做到</b>才算。', a: '嘴巴離蟲不到 3 點', b: '滑鼠有按著',
       rule: '「且」要<b>兩邊都成立</b>，整個條件才成立。',
       real: '第 4 關就是用這個：嘴巴碰到蟲<b>而且</b>按著滑鼠，才算吃到。' },
     { type: 'or', text: '距離 &lt; 3　<b>或</b>　按住 &gt; 7',
       left: '距離 &lt; 3', right: '按住 &gt; 7',
       L: function (v) { return v.dist < 3; },
       R: function (v) { return v.hold > 7; },
+      say: '嘴巴離蟲<b>不到 3 點</b>，<b>或者</b>滑鼠按了<b>超過 7 秒</b>', word: '或者', tip: '「或者」只要<b>做到一件</b>就算。', a: '嘴巴離蟲不到 3 點', b: '滑鼠按了超過 7 秒',
       rule: '「或」只要<b>一邊成立</b>，整個條件就成立。',
       real: '⚠️ 第 4 關<b>不能</b>用這個：只要按著滑鼠就吃得到，沒碰到也算。' },
     { type: 'not', text: '「距離 = %n」<b>不成立</b>',
       left: '距離 = %n', right: null,
       L: function (v, n) { return v.dist === n; },
       R: null,
+      say: '嘴巴離蟲<b>不是</b>剛好 <b>%n</b> 點', word: '不是', tip: '「不是」把答案<b>整個反過來</b>：對變錯、錯變對。', a: '嘴巴離蟲剛好 %n 點', b: '',
       rule: '「不成立」把結果<b>整個反過來</b>：對變錯、錯變對。',
       real: '想成「還沒碰到的時候」—— 條件反過來，做的事也就反過來。' }
   ];
 
   /* 小鳥可以做的事。那麼一個、否則一個。 */
   var ACTIONS = [
-    { yes: '造型換成 小鳥彎腰', no: '造型換成 小鳥站立' },
-    { yes: '分身刪除（吃掉這隻蟲）', no: '繼續飛' },
+    { yes: '彎腰', no: '站好' },
+    { yes: '吃掉這隻蟲', no: '繼續飛' },
     { yes: '播放音效 啾', no: '什麼都不做' }
   ];
 
@@ -81,7 +81,7 @@
     var act = ACTIONS[Math.floor(rnd() * ACTIONS.length)];
     return { form: f, vars: v, n: n, arch: arch, act: act,
              met: evalCond(f, v, n),
-             text: f.text.replace('%n', n) };
+             text: f.text.replace('%n', n), say: f.say.replace('%n', n) };
   }
   function idxOf(t) {
     for (var i = 0; i < FORMS.length; i++) if (FORMS[i].type === t) return i;
@@ -114,20 +114,20 @@
   function traceSteps(q) {
     var v = q.vars, f = q.form, out = [];
     if (f.type === 'not') {
-      out.push({ q: '距離是 ' + v.dist + '。「距離 = ' + q.n + '」成立嗎？',
+      out.push({ q: '離 ' + v.dist + ' 點。「剛好 ' + q.n + ' 點」說對了嗎？',
                  ans: f.L(v, q.n),
-                 why: '距離 ' + v.dist + (f.L(v, q.n) ? ' 就是 ' : ' 不是 ') + q.n + '。' });
-      out.push({ q: '加上「不成立」要把結果<b>反過來</b>。整個條件成立嗎？',
+                 why: '離 ' + v.dist + ' 點' + (f.L(v, q.n) ? ' 就是 ' : ' 不是 ') + q.n + '。' });
+      out.push({ q: '規則說的是「<b>不是</b>」，要把答案反過來。這樣有符合規則嗎？',
                  ans: q.met,
-                 why: f.rule });
+                 why: f.tip });
       return out;
     }
-    out.push({ q: '距離是 ' + v.dist + '。「' + f.left + '」成立嗎？',
-               ans: f.L(v), why: '左邊那一半只看距離。' });
-    out.push({ q: '按住了 ' + v.hold + ' 秒。「' + f.right + '」成立嗎？',
-               ans: f.R(v), why: '右邊那一半只看時間。' });
-    out.push({ q: '兩邊的答案都有了。整個條件成立嗎？',
-               ans: q.met, why: f.rule });
+    out.push({ q: '離 ' + v.dist + ' 點。「' + f.a + '」有做到嗎？',
+               ans: f.L(v), why: '這一件只看距離。' });
+    out.push({ q: '按了 ' + v.hold + ' 秒。「' + f.b + '」有做到嗎？',
+               ans: f.R(v), why: '這一件只看按了多久。' });
+    out.push({ q: '兩件的答案都有了。這樣有符合規則嗎？',
+               ans: q.met, why: f.tip });
     return out;
   }
 
@@ -135,9 +135,9 @@
 
   var CSS = [
     '.lg{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b}',
-    '.lg-tip{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:11px 14px;',
+    '.lg-tip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:11px 14px;',
     '  font-size:13.5px;line-height:1.9;margin-bottom:12px}',
-    '.lg-tip b{color:#6d28d9}',
+    '.lg-tip b{color:#4338ca}',
     '.lg-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:11px}',
     '.lg-bar span{font-size:13px;font-weight:700;color:#64748b}',
     '.lg-bar b{font-size:16px;letter-spacing:2px}',
@@ -233,26 +233,26 @@
     function render(msg, kind) {
       var f = q.form;
       host.innerHTML =
-        '<div class="lg-tip">🧭 <b>條件判斷實驗室</b>　' +
-        '讀下面這段程式，<b>先猜</b>小鳥會做哪一件事，再按下去。' +
+        '<div class="lg-tip">🧭 <b>小鳥照規則做事</b>　' +
+        '看上面的距離和時間，再讀規則，<b>猜</b>小鳥會做哪一件事。' +
         '<div style="font-size:12.5px;color:#64748b;margin-top:5px">' +
-        '猜對吃到一隻蟲 🐛，猜錯少一格體力 ❤️。卡住就按「慢動作重看」。</div></div>' +
+        '猜對吃到一隻蟲 🐛。猜錯會少一顆愛心，卡住就先按「慢動作」（按那個不扣）。</div></div>' +
 
         '<div class="lg-bar">' +
         '<span>吃到的蟲</span><b>' + rep('🐛', worms, need) + '</b>' +
-        '<span>體力</span><b>' + rep('❤️', hp, maxHp) + '</b></div>' +
+        (opts.shell ? '' : '<span>體力</span><b>' + rep('❤️', hp, maxHp) + '</b>') + '</div>' +
 
         '<div class="lg-sense">' +
         '<div>' + SENSORS.dist.name + '<b>' + q.vars.dist + '</b></div>' +
         '<div>' + SENSORS.hold.name + '<b>' + q.vars.hold + '</b></div></div>' +
 
         '<div class="lg-code">' +
-        '<div><span class="c">如果</span> 〈' + q.text + '〉 <span class="c">那麼</span></div>' +
-        '<div>　<span class="a">' + esc(q.act.yes) + '</span></div>' +
+        '<div>📜 規則：' + q.say + '</div>' +
+        '<div>　<span class="c">符合 →</span> <span class="a">' + esc(q.act.yes) + '</span></div>' +
         (q.arch === 'advanced'
-          ? '<div><span class="c">否則</span></div><div>　<span class="b">' +
+          ? '<div>　<span class="c">不符合 →</span> <span class="b">' +
             esc(q.act.no) + '</span></div>'
-          : '<div class="dim">（沒有「否則」—— 條件不成立時什麼都不做）</div>') +
+          : '<div class="dim">　（規則沒有說不符合的時候要做什麼）</div>') +
         '</div>' +
 
         (msg ? '<div class="lg-msg ' + kind + '">' + msg + '</div>' : '') +
@@ -265,7 +265,7 @@
             '<button data-pick="no">' +
             esc(q.arch === 'advanced' ? q.act.no : '什麼都不做') + '</button></div>' +
             (slowAt < 0
-              ? '<button class="lg-btn ghost" id="lg-slow">🐢 慢動作重看（一步一步推）</button>'
+              ? '<button class="lg-btn ghost" id="lg-slow">🐢 慢動作（一步一步想）</button>'
               : '')) +
 
         bookHtml(f.type);
@@ -290,10 +290,9 @@
     /* 邏輯寶典：三種條件的說明，目前這一題那一格會亮起來。 */
     function bookHtml(now) {
       return '<div class="lg-book">' + FORMS.map(function (f) {
-        var label = f.type === 'and' ? '且' : (f.type === 'or' ? '或' : '不成立');
+        var label = f.word;
         return '<div' + (f.type === now ? ' class="on"' : '') + '>' +
-               '<b>' + label + '</b>　' + f.rule +
-               (f.type === now ? '<br>' + f.real : '') + '</div>';
+               '<b>' + label + '</b>　' + f.tip + '</div>';
       }).join('') + '</div>';
     }
 
@@ -304,16 +303,16 @@
         out += '<div>' + (i < slowAt ? '✔ ' : '') + st[i].q + '</div>';
         if (i < slowAt) {
           out += '<div style="color:#6d28d9;font-weight:700">→ ' +
-                 (st[i].ans ? '成立' : '不成立') + '　<span style="font-weight:400;color:#64748b">' +
+                 (st[i].ans ? '有' : '沒有') + '　<span style="font-weight:400;color:#64748b">' +
                  st[i].why + '</span></div>';
         } else {
-          out += '<div class="yn"><button data-yn="y">成立</button>' +
-                 '<button data-yn="n">不成立</button></div>';
+          out += '<div class="yn"><button data-yn="y">有</button>' +
+                 '<button data-yn="n">沒有</button></div>';
         }
       }
       if (slowAt >= st.length) {
         out += '<div style="color:#6d28d9;font-weight:700">推完了 —— ' +
-               '整個條件<b>' + (q.met ? '成立' : '不成立') + '</b>。回上面選一個動作。</div>';
+               '<b>' + (q.met ? '符合' : '不符合') + '</b>規則。回上面選小鳥會做的事。</div>';
       }
       return out + '</div>';
     }
@@ -336,13 +335,13 @@
       var right = (pickYes === q.met);
       if (right) {
         worms = Math.min(worms + 1, need);
-        render('✔ 對了 —— 條件<b>' + (q.met ? '成立' : '不成立') + '</b>，' +
-               '所以小鳥「' + esc(actionOf(q)) + '」。<br>' + q.form.real + '　🐛 +1', 'good');
+        render('✔ 對了 —— <b>' + (q.met ? '符合' : '不符合') + '</b>規則，' +
+               '所以小鳥「' + esc(actionOf(q)) + '」。　🐛 +1', 'good');
       } else {
         hp = Math.max(hp - 1, 0);
-        render('✘ 條件其實<b>' + (q.met ? '成立' : '不成立') + '</b> —— ' +
-               '小鳥會「' + esc(actionOf(q)) + '」。<br>' + q.form.rule +
-               '<br>❤️ −1' + (hp === 0 ? '（體力空了，但還是可以繼續練）' : ''), 'bad');
+        render('✘ 其實<b>' + (q.met ? '符合' : '不符合') + '</b>規則 —— ' +
+               '小鳥會「' + esc(actionOf(q)) + '」。<br>' + q.form.tip, 'bad');
+        if (opts.onMiss) opts.onMiss();
       }
       check();
     }
@@ -357,6 +356,9 @@
     }
 
     return {
+      fresh: function () { if (passed || answered) return false; next(); return true; },
+      /* 愛心用完：蟲和遇過的規則都重來（二選一，留著的話亂猜也會慢慢湊滿） */
+      again: function () { worms = 0; hp = maxHp; seen = { and: false, or: false, not: false }; next(); return true; },          // 離開畫面再回來（level.html）：換一題
       destroy: function () { host.innerHTML = ''; },
       _state: function () {
         return { worms: worms, hp: hp, passed: passed, seen: seen,
@@ -374,11 +376,12 @@
            '少了那兩個，你對條件的理解是缺一半的 —— ' +
            '而「或」正是等一下拼圖最容易拿錯的那一塊誘餌。',
       pass: '吃到 <b>' + need + ' 隻蟲</b>，而且「且」「或」「不成立」<b>三種都遇過</b>。' +
-            '<br>（答錯會扣體力，但按「慢動作重看」一步一步推的時候<b>不扣</b>。）'
+            '<br>（猜錯會少一顆愛心；按「慢動作」一步一步想的時候<b>不扣</b>。）'
     };
   }
 
   global.LOGICLAB = {
+    LIVES: 2,
     goal: goal,
     VERSION: VERSION,
     FORMS: FORMS,

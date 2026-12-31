@@ -50,7 +50,7 @@
     if (island2dPromise) return island2dPromise;
     island2dPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = getSharedBaseUrl() + 'island2d.js?v=20261117c';
+      s.src = getSharedBaseUrl() + 'island2d.js?v=20261230a';
       s.onload = function () { global.AC_ISLAND2D ? resolve(global.AC_ISLAND2D) : reject(new Error('island2d.js 沒有載入')); };
       s.onerror = function (e) { island2dPromise = null; reject(e); };
       document.head.appendChild(s);
@@ -2924,6 +2924,15 @@
       ? '<span class="ac-cam-btn" style="background:linear-gradient(90deg,#fef3c7,#fde68a);border-color:#f59e0b;color:#92400e;pointer-events:none" title="本島挑戰關卡已全數完成">👑 全通關</span>'
       : '';
 
+    /* 換畫面（3D 立體 ↔ 2D 像素）：記住這台電腦的選擇後重開這一頁。
+       比較頁 versions.html 是用框架並排兩種畫面，那裡不放這顆按鈕，不然兩邊會變成同一種。 */
+    var otherEngine = resolveEngine() === '2d' ? '3d' : '2d';
+    var inCompareFrame = global.self !== global.top && /(?:^|\s)ac-engine-(2d|3d)(?:\s|$)/.test(global.name || '');
+    var canSwitchEngine = !inCompareFrame && global.TERMSEL && typeof global.TERMSEL.setEngine === 'function';
+    var engineBtnHtml = canSwitchEngine
+      ? '<button type="button" id="ac-engine-toggle" class="ac-cam-btn" style="background:#fff7ed;border-color:#fb923c;color:#9a3412" title="換成 ' + (otherEngine === '2d' ? '2D 像素版（舊電腦比較順）' : '3D 立體版') + '，進度不會變">' + (otherEngine === '2d' ? '👾 換 2D' : '🧊 換 3D') + '</button>'
+      : '';
+
     container.innerHTML = ''
       + '<div class="ac-island-wrap pop">'
       +   '<div class="ac-island-stage" id="ac-stage">'
@@ -2935,6 +2944,7 @@
       +         '<button type="button" id="ac-time-toggle" class="ac-cam-btn" style="background:#eff6ff;border-color:#60a5fa;color:#1e3a8a" title="切換白天／夕陽／星夜（快捷鍵 T）">' + timeBtnLabelMap[state.timeMode] + '</button>'
       +         '<button type="button" id="ac-cam-toggle" class="ac-cam-btn" title="切換動森跟隨／全島鳥瞰（快捷鍵 V）">🎥 跟隨</button>'
       +         '<button type="button" id="ac-guide-toggle" class="ac-cam-btn" style="background:#ecfdf5;border-color:#34d399;color:#065f46" title="自動帶路前往推薦下一關（快捷鍵 N）">🧭 帶路</button>'
+      +         engineBtnHtml
       +       '</div>'
       +       '<div class="ac-controls-hint hidden md:block">🎮 ' + KEY('WASD') + KEY('方向鍵') + ' 移動' + HINT_SEP + KEY('Space') + ' 進入'
                 + HINT_SEP + '<span style="cursor:help;pointer-events:auto" title="快捷鍵：V 視角 · T 時段 · C 造型 · N 推薦帶路 · M 島嶼/清單 · Esc 離開">⌨️ 快捷鍵</span></div>'
@@ -2975,6 +2985,17 @@
     var camBtn    = container.querySelector('#ac-cam-toggle');
     var timeBtn   = container.querySelector('#ac-time-toggle');
     var guideBtn  = container.querySelector('#ac-guide-toggle');
+    var engineBtn = container.querySelector('#ac-engine-toggle');
+    if (engineBtn) engineBtn.addEventListener('click', function () {
+      engineBtn.disabled = true;
+      savePos();
+      global.TERMSEL.setEngine(otherEngine);
+      /* setEngine 會再讀一次網址，把舊的又記回分頁名稱，所以這裡再清一次 */
+      global.name = String(global.name || '').replace(/(?:^|\s)ac-engine-(2d|3d)(?:\s|$)/, ' ').trim();
+      var u = new URL(global.location.href);
+      if (u.searchParams.has('engine')) { u.searchParams.delete('engine'); global.location.replace(u.href); }   // 網址寫的會蓋過選擇，要先拿掉
+      else global.location.reload();
+    });
     var wardrobeBtn   = container.querySelector('#ac-wardrobe-toggle');
     var wardrobePanel = container.querySelector('#ac-wardrobe-panel');
     var currentLook   = loadAvatarLook(cfg.genderCode);
@@ -3346,7 +3367,7 @@
     var lastNearCandidateId = null;
 
     function onKeyDown(e) {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || state.destroyed) return;
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
 
@@ -5252,6 +5273,8 @@
     activeInstance = {
       destroy: function () {
         state.destroyed = true;
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
         if (state.rafId) cancelAnimationFrame(state.rafId);
         if (cleanupThree) cleanupThree();
       },

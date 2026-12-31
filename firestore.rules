@@ -16,7 +16,8 @@ rules_version = '2';
    誰能做什麼（一句話版）
      老師（TEACHER_EMAIL 那一個帳號）：全部都能讀寫。
      學生：只能寫「自己那一份」進度，而且學號要在名冊裡；
-           老師給的加分、作品星，學生自己改不動；別人的驗證碼看不到。
+           老師手動給的程式星數，學生自己改不動；別人的驗證碼看不到。
+           積木拼圖存的是「程式」不是星數：星數由程式現算，教師後台會把程式重新執行一次。
    ===================================================================== */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -57,10 +58,9 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/roster/$(sid));
     }
 
-    /* ── 老師給的加分與退件：學生寫不動 ──────────────────
-       modules.flowchart.imgUnits／imgReview（交流程圖圖片 +1★）
-       modules.scratch.vidUnits／vidReview（交程式錄影 +1★，目前沒有用到，保留欄位保護）
-       由 shared/review.html 以老師身分寫入。不擋的話，學生按 F12 就能把加分塞滿。 */
+    /* ── 舊版的繳交加分與退件：學生寫不動 ──────────────────
+       modules.flowchart.imgUnits／imgReview、modules.scratch.vidUnits／vidReview。
+       現在的版本不給這種星，欄位留著保護是為了舊資料。 */
     function imgUnitsOf(d)  { return d.get('modules', {}).get('flowchart', {}).get('imgUnits', {}); }
     function vidUnitsOf(d)  { return d.get('modules', {}).get('scratch', {}).get('vidUnits', {}); }
     function imgReviewOf(d) { return d.get('modules', {}).get('flowchart', {}).get('imgReview', {}); }
@@ -78,13 +78,11 @@ service cloud.firestore {
           && vidReviewOf(request.resource.data) == vidReviewOf(resource.data);
     }
 
-    /* ── Scratch 作品星與比對線索、運算思維截圖：學生寫不動 ──
-       這些格子只由 Apps Script 評分服務（gas/grader.gs，用老師的身分）或老師的後台寫入，
-       學生頁面從來不寫 ⇒ 鎖起來：
-         · 星數、分數 —— 不然主控台一行 setDoc 就能灌星星
-         · unitPrint（指紋）、revoked（老師取消過的作品）、blocked —— 不然可以把抄襲的線索擦掉
-         · unitFiles、teacherSet —— 作品連結、老師手動改分的紀錄
-         · modules.thinking.shots —— 通關截圖的連結（不然可以換成別人的圖） */
+    /* ── 程式設計的星數、運算思維截圖連結：學生寫不動 ──
+       · unitStars、teacherSet —— 老師在後台手動給的星（一般的星不存，由 modules.*.puzzle 的程式現算）
+       · unitScores、unitPrint、revoked、blocked、unitFiles —— 舊版作品評分留下的欄位
+       · modules.thinking.shots —— 通關截圖的連結（Apps Script 寫入，不然可以換成別人的圖）
+       學生頁面從來不寫這些格子。積木拼圖的紀錄（modules.*.puzzle）學生可以寫。 */
     function scratchStarsOf(d) {
       let s = d.get('modules', {}).get('scratch', {});
       return [s.get('unitStars', null), s.get('unitScores', null),
@@ -158,10 +156,9 @@ service cloud.firestore {
       allow read, write: if inTerm(col, '-config') && isTeacher();
       allow get: if inTerm(col, '-config') && docId == 'schedule' && isSignedIn();
 
-      /* 程式設計的評分範本（參考解答／空白範本的虛擬碼）、排行賽題庫：只有老師。
-         ★ Apps Script 評分服務用老師的 Google 帳號讀寫，不經過這些規則；
-           開給老師是讓他在 Firebase Console 之外也看得到。
-         ⚠️ 學生**絕對不可以**讀到這裡 —— 那就是答案。 */
+      /* 排行賽題庫：只有老師。
+         ★ Apps Script 用老師的 Google 帳號讀寫，不經過這些規則。
+         ⚠️ 學生**絕對不可以**讀到這裡 —— 裡面有答案。 */
       allow read, write: if inTerm(col, '-grader') && isTeacher();
 
       /* 闖關排行賽：最佳成績、每一場的紀錄 —— 只有老師讀得到（教師後台「🏆 排行賽」）。

@@ -71,6 +71,11 @@
     cfg.TERM_SHORT = t.short;
     cfg.TERM_START = cfg.TERM_START || t.START;
     cfg.HUB_PAGE = cfg.HUB_PAGE || 'hub.html';
+    /* 兩學期共用的課程開關（頁面會讀這幾個名字） */
+    cfg.UNLOCK_BY_ROUTE = SITE.UNLOCK_BY_ROUTE === true;      // 沒打開 ⇒ 全部關卡直接開放
+    cfg.PUZZLE = cfg.CONCEPT_LABS = cfg.FLOW_MIX = cfg.CONCEPT_QUIZ = cfg.STAR100 = cfg.NEW = true;
+    cfg.PUZZLE_SET = cfg.PUZZLE_SET || data.TERM;             // 積木拼圖的題庫代號（資料夾改名也不要改，見 {學期}/config.js）
+    if (cfg.SECTION_NAMES && cfg.ROUTE) cfg.ROUTE.passField = cfg.ROUTE.passField || 'stage_pass_' + data.TERM;
     cfg.COLLECTIONS = Object.assign({
       PROGRESS: data.TERM + '-progress',
       CONFIG:   data.TERM + '-config',
@@ -141,11 +146,11 @@
       wz: -2.0,
       standWx: -6.8,
       standWz: 0.85,
-      orvillePitch: '歡迎來到「1號櫃台（GATE A1）」！歐拉～我是莫里！「DAL-1161 上學期航線」直飛『初階科技探險群島』，島上有資訊倫理果園、運算思維遊樂園、流程圖與 Scratch 蒸氣島、以及 5016B 智慧家居燈塔！',
+      orvillePitch: '歡迎來到「1號櫃台（GATE A1）」！歐拉～我是莫里！「DAL-1161 上學期航線」直飛『初階科技探險群島』，島上有資訊倫理果園、運算思維遊樂園、程式設計蒸氣島、以及智慧家居燈塔！',
       islands: [
         { icon: '⚖️', name: '資訊倫理果園島', sub: '網路禮儀、PAPA、著作權與資安（10 章節）' },
         { icon: '🧠', name: '運算思維遊樂園島', sub: '跳格子、任意門、滑梯公園等 10 座遊樂設施' },
-        { icon: '🐱', name: '流程圖＆Scratch 蒸氣島', sub: '清單學習機、音階前導、流程圖與 10 關程式' },
+        { icon: '🐱', name: '程式設計蒸氣島', sub: '清單學習機，10 關：動手試、概念、流程圖、積木拼圖' },
         { icon: '💡', name: '智慧家居 5016B 科技島', sub: '感應、換算、調速、RGB 混色 5 節創客實驗' }
       ]
     },
@@ -164,12 +169,12 @@
       wz: -2.0,
       standWx: 6.8,
       standWz: 0.85,
-      orvillePitch: '歡迎來到「2號櫃台（GATE B2）」！羅傑～我是羅德里機長！「DAL-1162 下學期航線」直飛『進階創客探險群島』，包含媒體與社會議題果園、二期思維樂園、Scratch 排序搜尋演算法島、與 Arduino 專題島！',
+      orvillePitch: '歡迎來到「2號櫃台（GATE B2）」！羅傑～我是羅德里機長！「DAL-1162 下學期航線」直飛『進階創客探險群島』，包含媒體與社會議題果園、二期思維樂園、排序搜尋演算法島、與智慧家居機電專題島！',
       islands: [
         { icon: '📡', name: '媒體與社會議題果園島', sub: '媒體素養、資訊失序、言論自由與演算法（10 章）' },
         { icon: '🧠', name: '運算思維二期樂園島', sub: '智慧選卡、必勝棋局、變數謎題等 10 座進階謎題' },
-        { icon: '🧩', name: 'Scratch 演算法積木島', sub: '自訂函式、選擇/插入排序、循序/二元搜尋 10 關' },
-        { icon: '🤖', name: 'Arduino 智慧專題科技島', sub: '五節課 PBL 專題探究、感測器與硬體互動模擬' }
+        { icon: '🧩', name: '程式設計演算法島', sub: '自訂函式、選擇／插入排序、循序／二元搜尋，再加積木拼圖' },
+        { icon: '🤖', name: '智慧家居機電專題島', sub: '百葉窗、儀表板、監視器、中控面板 5 節創客實驗' }
       ]
     }
   };
@@ -209,7 +214,7 @@
     if (island2dPromise) return island2dPromise;
     island2dPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = ROOT + 'shared/island2d.js?v=20261117c';
+      s.src = ROOT + 'shared/island2d.js?v=20261230a';
       s.onload = function () { global.AC_ISLAND2D ? resolve(global.AC_ISLAND2D) : reject(new Error('island2d.js 沒有載入')); };
       s.onerror = function (e) { island2dPromise = null; reject(e); };
       document.head.appendChild(s);
@@ -1619,3 +1624,54 @@
   /* 載入這一學期的設定（defineTerm 會在裡面被呼叫） */
   if (current) include('config.js');
 })(window);
+
+/* =====================================================================
+   檔案沒載到 ⇒ 不要讓人用「缺一半」的頁面
+   ---------------------------------------------------------------------
+   GitHub Pages 偶爾會對某一支檔案回 503。少了題庫或判定檔，頁面不一定會報錯，
+   只會「提示不見了」「鎖沒有作用」，很難查。
+   ⇒ 自己網站的程式檔有一支沒載到：蓋住畫面、自動重新載入（最多 2 次），
+      還是不行就請學生再試或找老師，並寫出是哪一支。
+   只管頁面載入中的 <script>；外部網站的檔案、載入完成後才加的都不管。
+   ===================================================================== */
+(function (global) {
+  'use strict';
+  var doc = global.document;
+  if (!doc || !global.addEventListener || !doc.querySelector || !doc.createElement) return;
+  var MAX = 2, KEY = 'loadretry:' + ((global.location && global.location.pathname) || ''), bad = [];
+
+  function tries() { try { return Number(global.sessionStorage.getItem(KEY)) || 0; } catch (e) { return MAX; } }   // 記不住次數就不自動重載，免得一直繞
+  function setTries(n) { try { if (n) global.sessionStorage.setItem(KEY, String(n)); else global.sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  function cover() {
+    if (doc.getElementById('load-guard') || !doc.body) return;
+    var auto = tries() < MAX, d = doc.createElement('div');
+    d.id = 'load-guard';
+    d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#f1f5f9;display:flex;align-items:center;justify-content:center;padding:20px;font-family:\'Noto Sans TC\',system-ui,sans-serif';
+    d.innerHTML = '<div style="max-width:480px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:30px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.08)">'
+      + '<div style="font-size:38px">📡</div>'
+      + '<h1 style="font-weight:900;font-size:20px;color:#1e293b;margin:8px 0 10px">' + (auto ? '有檔案沒載到，正在重新載入…' : '頁面沒有載入完整') + '</h1>'
+      + '<p style="color:#475569;font-weight:700;line-height:1.8;margin:0 0 18px">' + (auto ? '網路偶爾會這樣，等一下就好。' : '先按「再試一次」。試了幾次都一樣，請把這個畫面給老師看。') + '<br>已經存好的進度不會不見。</p>'
+      + '<button type="button" style="padding:13px 28px;background:#1e293b;color:#fff;font-weight:900;font-size:16px;border:0;border-radius:14px;cursor:pointer">再試一次</button>'
+      + '<p id="load-guard-file" style="color:#94a3b8;font-size:12px;margin:16px 0 0"></p></div>';
+    doc.body.appendChild(d);
+    d.querySelector('#load-guard-file').textContent = '沒載到：' + bad.join('、');
+    d.querySelector('button').onclick = function () { global.location.reload(); };
+    if (auto) { setTries(tries() + 1); global.setTimeout(function () { global.location.reload(); }, 1500); }
+  }
+  function miss(name) {
+    if (bad.indexOf(name) < 0) bad.push(name);
+    if (doc.body) cover(); else doc.addEventListener('DOMContentLoaded', cover);
+  }
+  function mine(src) { try { return new global.URL(src, global.location.href).origin === global.location.origin; } catch (e) { return false; } }
+
+  var loaded = false;
+  global.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (loaded || !t || t.tagName !== 'SCRIPT' || !t.src || !mine(t.src)) return;
+    miss(t.src.split('?')[0].split('/').pop());
+  }, true);
+  global.addEventListener('load', function () { loaded = true; if (!bad.length) setTries(0); });
+  if (!global.SITE) miss('config.js');
+})(typeof window !== 'undefined' ? window : this);

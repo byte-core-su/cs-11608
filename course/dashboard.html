@@ -8,8 +8,6 @@
   <style>.embedded [data-standalone] { display: none !important; }</style>
   <title>成績總覽</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 引入 Confetti 彩帶特效庫 -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
   <!-- 🌟 引入 Chart.js 圖表庫 -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- 🌟 引入 Firebase SDK (外部資料庫相容版) -->
@@ -18,10 +16,19 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
   <!-- 全站共用計分規則（單一來源；與學生端共用，改這支即同步「重算星星」） -->
   <script src="../config.js"></script>
-  <script src="../shared/term.js?v=20261117f"></script>
+  <script src="../shared/term.js?v=20261230a"></script>
   <!-- 老師 email 的判斷（與 shared/firestore.rules 的 isTeacher 同一份定義）-->
   <script src="../shared/auth.js"></script>
   <script src="../shared/grading.js"></script>
+  <script src="../shared/puzzlestars.js"></script>
+  <script src="../shared/route.js"></script>
+  <!-- 積木拼圖的題目與判定：後台把學生存的程式重新執行一次，跑不過的不給星 -->
+  <script src="../shared/drawjudge.js"></script>
+  <script src="../shared/algojudge.js"></script>
+  <script src="../shared/puzzle-levels.js"></script>
+  <script src="../shared/algojudge1.js"></script>
+  <script src="../shared/puzzle-levels1.js"></script>
+  <script src="../shared/puzzlejudge.js"></script>
   <!-- 可疑紀錄的判斷（學生面板的 ⏱⚠ 和 shared/audit.html 用同一份） -->
   <script src="../shared/audit.js"></script>
   <!-- 課表與「這週有沒有上課日」的判定（學生端 hub 同一支）-->
@@ -29,7 +36,7 @@
   <!-- 關卡清單（教師端的「各科關卡進度」矩陣要用）。
        ⚠️ 只取清單與順序，題目本身用不到 —— 但這兩支就是清單的單一來源，
           在教師端另抄一份的話，課程調整時這裡不會跟著改。 -->
-  <script>TERMSEL.include(CONFIG.QUIZ.CONTENT); if (CONFIG.FLOWCHART) TERMSEL.include(CONFIG.FLOWCHART.CONTENT);</script>
+  <script>TERMSEL.include(CONFIG.QUIZ.CONTENT);</script>
 
   <style>
     @keyframes fade-in-down {
@@ -171,12 +178,6 @@
                    那是每個分頁各自獨立的 —— 開新分頁會變成要再登入一次。
                    （放在教師後台的分頁裡時，這幾顆按鈕會藏起來：後台本身就有這些分頁） -->
 
-              <!-- 📗 評分範本（上傳各關的參考解答／空白範本，Apps Script 拿來比對學生作品） -->
-              <a href="../shared/refs.html" data-bust data-standalone
-                 class="px-4 py-2 bg-emerald-50 text-emerald-800 rounded-full text-sm font-bold hover:bg-emerald-100 border border-emerald-300 shadow-sm flex items-center gap-1.5 transition-colors">
-                📗 評分範本
-              </a>
-
               <!-- 🔑 驗證碼管理（學生用學號＋六位數驗證碼登入，忘記了在這裡查看／重設） -->
               <a href="../shared/codes.html" data-bust data-standalone
                  class="px-4 py-2 bg-yellow-50 text-yellow-800 rounded-full text-sm font-bold hover:bg-yellow-100 border border-yellow-300 shadow-sm flex items-center gap-1.5 transition-colors">
@@ -188,14 +189,6 @@
                  class="px-4 py-2 bg-stone-100 text-stone-700 rounded-full text-sm font-bold hover:bg-stone-200 border border-stone-300 shadow-sm flex items-center gap-1.5 transition-colors">
                 🔍 可疑紀錄
               </a>
-
-              <!-- 📥 繳交審核與加分（流程圖圖片 ＋1⭐） -->
-              <a href="../shared/review.html" data-bust data-standalone
-                 class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold hover:bg-indigo-200 border border-indigo-300 shadow-sm flex items-center gap-1.5 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                繳交審核
-              </a>
-
 
               <!-- 📊 題目分析（哪幾題全班一直錯 → 下一節要重講什麼） -->
               <a href="../shared/qstat.html" data-bust data-standalone
@@ -240,7 +233,7 @@
               <p id="modal-student-id" class="text-blue-100 text-sm font-mono">學號</p>
             </div>
           </div>
-          <button onclick="saveAndCloseModal()" class="text-white hover:bg-white/20 p-1.5 rounded-full transition-colors">
+          <button onclick="closeModal()" class="text-white hover:bg-white/20 p-1.5 rounded-full transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
@@ -248,7 +241,7 @@
         <div class="bg-indigo-50 flex items-center px-6 pt-3 gap-6 border-b border-indigo-100 shrink-0">
           <button onclick="switchStudentTab('tasks')" id="tab-tasks" class="font-bold text-blue-700 border-b-4 border-blue-600 pb-2 text-sm flex items-center gap-1.5 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            任務評分
+            任務進度
           </button>
           <button onclick="switchStudentTab('chart')" id="tab-chart" class="font-bold text-indigo-400 border-b-4 border-transparent pb-2 hover:text-indigo-600 text-sm flex items-center gap-1.5 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
@@ -293,7 +286,7 @@
             </div>
             <span class="text-xs text-gray-400 hidden sm:block">💡 可使用鍵盤 ⬅️ ➡️ 鍵快速切換</span>
           </div>
-          <button onclick="saveAndCloseModal()" class="px-8 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 text-lg">
+          <button onclick="closeModal()" class="px-8 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 text-lg">
             完成
           </button>
         </div>
@@ -473,7 +466,6 @@
       try {
         await fetchGoogleSheetData();
         showToast('已從雲端 (Firebase) 載入名冊與成績！', false);
-        document.getElementById('status-text').innerText = "資料已同步（Firebase 雲端）";
       } catch (error) {
         // 第一次連線常見的競速：登入權杖還沒生效就先讀取 → 稍等再試一次
         console.warn('第一次載入失敗，1.5 秒後重試：', error);
@@ -482,7 +474,6 @@
           await new Promise(r => setTimeout(r, 1500));
           await fetchGoogleSheetData();
           showToast('已從雲端 (Firebase) 載入名冊與成績！', false);
-          document.getElementById('status-text').innerText = "資料已同步（Firebase 雲端）";
         } catch (error2) {
           const msg = String((error2 && (error2.code || error2.message)) || '');
           const isAuthOrNet = /permission|denied|unauthenticated|unavailable|network|failed-precondition/i.test(msg);
@@ -534,9 +525,9 @@
     }
 
     /* 這一學期的科目：{學期}/config.js 的 SUBJECTS。
-       grader：要有接 Apps Script 評分（GRADER_URL）才有這一科（作品星）。
-       computed：星數不存、每次現算（下學期的 🧠 概念星），「儲存到雲端」不寫它。 */
-    const SUBJ = (window.CONFIG.SUBJECTS || []).filter(x => !x.grader || window.CONFIG.GRADER_URL);
+       星星全部是現算的（閱讀、運算思維看紀錄，程式由存下來的積木程式重新執行），後台不寫回資料庫。
+       extra：另外顯示、不算在 100 顆裡（🧠 概念星）。 */
+    const SUBJ = window.CONFIG.SUBJECTS || [];
     const SUBJ_OF = k => SUBJ.find(x => x.key === k) || {};
     const TERM_SUBJ_LABELS = {};   // 預設的分類名稱＝科目名稱
     SUBJ.forEach(x => { TERM_SUBJ_LABELS[x.key] = x.group || x.label; });
@@ -562,7 +553,7 @@
         rawSubjects = gb.subjects;
         if (gb.customMapping) customMapping = gb.customMapping;
 
-        // 🧹 自動清掉這一學期沒有的科目（例如拿掉評分服務之後的「程式設計」）
+        // 🧹 自動清掉這一學期沒有的科目（例如舊版的「流程圖」）
         const VALID = SUBJ.map(x => x.key);
         const cleaned = rawSubjects.filter(s => VALID.includes(s.key));
         if (cleaned.length !== rawSubjects.length && cleaned.length) {
@@ -576,7 +567,7 @@
               .set({ subjects: rawSubjects, customMapping }, { merge: true });
           } catch (e) { console.warn('清理成績簿科目失敗', e); }
         }
-        /* 成績簿建好之後才多出來的科目（例如後來才接上評分服務的「程式設計」）—— 補上 */
+        /* 成績簿建好之後才多出來的科目—— 補上 */
         const lack = SUBJ.filter(x => !rawSubjects.some(s => s.key === x.key));
         if (lack.length) {
           rawSubjects = rawSubjects.concat(lack.map((x, i) => ({ key: x.key, label: x.label, index: rawSubjects.length + i })));
@@ -604,9 +595,9 @@
         extDb.collection(window.CONFIG.COLLECTIONS.ROSTER).get(),
         extDb.collection(window.CONFIG.COLLECTIONS.PROGRESS).get()
       ]);
-      const progMap = {}, histMap = {};
-      const attMap = {};
-      progressSnap.forEach(d => { const pd = d.data(); progMap[d.id] = pd.modules || {}; histMap[d.id] = (window.GRADING && GRADING.statHistory) ? GRADING.statHistory(pd) : (pd.history || []); attMap[d.id] = pd.attendance || {}; });
+      /* 先用「學生紀錄裡的題數」把畫面排出來；目前這一班的程式接著在背景重新執行一次（verifyClass） */
+      const docs = {};
+      progressSnap.forEach(d => { docs[d.id] = d.data(); });
 
       const sheets = {};
       rosterSnap.forEach(d => {
@@ -614,30 +605,10 @@
         const cls = String(r.cls || '未分班');
         if (!sheets[cls]) sheets[cls] = [];
         const student = { id: r.studentId || d.id, name: r.name || '', no: r.no };
-        const mods = progMap[student.id] || {};
-        rawSubjects.forEach(sub => {
-          let v = (mods[sub.key] && mods[sub.key].stars) || 0;
-          // 程式設計：一律由「各關星數」重算總星數，不信任可能過時的匯總欄位
-          const us = mods.scratch && mods.scratch.unitStars;
-          if (sub.key === 'scratch' && us) {
-            v = Object.values(us).reduce((a, b) => a + (Number(b) > 0 ? Number(b) : 0), 0);
-          }
-          /* 🧠 概念星（下學期）：不存，由 modules.scratch.quiz 的分數現算 */
-          if (sub.key === 'concept') {
-            v = (window.GRADING && GRADING.quizTotal) ? GRADING.quizTotal(((mods.scratch || {}).quiz) || {}).stars : 0;
-          }
-          /* ⚠️ 星星**只有一個來源**：{TERM}-progress（和學生端同一份），教師端不另外算一套。 */
-          student[sub.key] = v;
-        });
-        /* 繳交加分（交流程圖圖片 +1⭐）另外存一份。
-           ⚠️ **不可以**併進 student[sub.key] —— 那一格會被「儲存到雲端」寫回 modules.{key}.stars，
-              併進去的話下次讀出來再加一次就是雙重計算。分母含加分，分子也要算（見 calculateTotalStarsForData）。 */
-        const __b = (window.GRADING && GRADING.starsWithBonus)
-          ? GRADING.starsWithBonus({ modules: mods }) : {};
-        student.__bonusMap = { flowchart: __b.flowchartBonus || 0 };
-        student.__modules = mods;               // 各模組 meta（level/score…）供明細用
-        student.history = histMap[student.id] || [];  // 過關歷程供明細分析
-        student.attendance = attMap[student.id] || {};  // 出席紀錄（日期 → 首次登入時間）
+        student.__doc = docs[student.id] || {};
+        student.attendance = student.__doc.attendance || {};      // 出席紀錄（日期 → 首次登入時間）
+        student.__stagePass = Number(r[((window.CONFIG || {}).ROUTE || {}).passField || 'stage_pass']) || 0;   // 老師放行到第幾個 Stage（存在名冊）
+        applyStars(student, false);
         student.cls = cls;
         sheets[cls].push(student);
       });
@@ -649,7 +620,33 @@
       subjects = applyCustomMappingToSubjects(rawSubjects);
       updateAvailableCategories();
       activeSheet = Object.keys(spreadsheetData)[0];
+      verifyClass(activeSheet);
+    }
 
+    /* 星星只有一個算法：shared/puzzlestars.js ＋ shared/grading.js（學生端同一套）。
+       judge＝true 時把他存的每一份積木程式重新執行一次，跑不過的不給星，列在 __bad。 */
+    function applyStars(student, judge) {
+      const d = PUZZLESTARS.apply(student.__doc, { sid: student.id, judge: judge ? window.PUZZLEJUDGE : null });
+      student.__modules = d.modules || {};
+      student.history = GRADING.statHistory(d);          // 過關歷程（每週星數、成長曲線、明細）
+      student.__bad = (d.scratchVerified || {}).bad || [];
+      student.__verified = !!judge;
+      SUBJ.forEach(x => { student[x.key] = GRADING.moduleStars(student.__modules, x.key, student.__doc.history || []); });
+    }
+    let _verifyRun = 0;
+    async function verifyClass(cls) {
+      const run = ++_verifyRun, list = (spreadsheetData[cls] || []).filter(s => !s.__verified), tag = document.getElementById('status-text');
+      if (!list.length) return;
+      for (let i = 0; i < list.length; i++) {
+        if (run !== _verifyRun) return;                  // 換班了，這一輪不用做完
+        if (tag) tag.innerText = '正在重新執行 ' + cls + ' 的積木程式… ' + (i + 1) + '／' + list.length;
+        applyStars(list[i], true);
+        await new Promise(r => setTimeout(r, 0));        // 讓畫面有空更新
+      }
+      const bad = (spreadsheetData[cls] || []).filter(s => s.__bad.length).length;
+      if (tag) tag.innerText = '資料已同步；' + cls + ' 的積木程式都重新執行過了' + (bad ? '（' + bad + ' 位有對不上的，卡片上有 ⚠️）' : '');
+      renderCards();
+      if (currentEditingStudentId) renderModalTasks();
     }
 
     function loadFallbackData() {
@@ -672,25 +669,14 @@
       select.innerHTML = options;
     }
 
-    // 各科星數上限：{學期}/config.js 的 SUBJECTS[].max（和學生端闖關基地的分母一致）
-    const MODULE_MAX = {};
-    SUBJ.forEach(x => { MODULE_MAX[x.key] = Number(x.max) || 0; });
-    function subjMax(key){ return MODULE_MAX[key] || 3; }
-    function sumSubjMax(subjectList){ return subjectList.reduce((a, s) => a + subjMax(s.key), 0); }
-
-    /* 這一科拿到幾顆加分星（老師在「繳交審核」給的）。
-       ⚠️ 只用在「顯示與百分比」，永遠不寫回 stars —— 見名冊載入那一段的說明。 */
-    function bonusOf(data, key) { return ((data && data.__bonusMap) || {})[key] || 0; }
+    // 各科星數上限：{學期}/config.js 的 SUBJECTS[].max（和學生端闖關基地的分母一致，合計 100）
+    function subjMax(key){ return Number(SUBJ_OF(key).max) || 0; }
+    const counted = list => list.filter(s => !SUBJ_OF(s.key).extra);      // 概念星不算在總星數裡
+    function sumSubjMax(subjectList){ return counted(subjectList).reduce((a, s) => a + subjMax(s.key), 0); }
 
     function calculateTotalStarsForData(studentData, subjectList = subjects) {
-      let totalStars = 0;
-      let displaySubjects = activeCategory === 'all' ? subjectList : subjectList.filter(sub => sub.group === activeCategory);
-      displaySubjects.forEach(sub => {
-        let val = parseInt(studentData[sub.key]);
-        if (!isNaN(val) && val > 0) totalStars += val;  // 不再封頂 3，反映實際星數
-        totalStars += bonusOf(studentData, sub.key);   // ★ 加分也是星星：分母算了，分子就要算
-      });
-      return totalStars;
+      const list = activeCategory === 'all' ? subjectList : subjectList.filter(sub => sub.group === activeCategory);
+      return counted(list).reduce((a, sub) => a + (Number(studentData[sub.key]) || 0), 0);
     }
 
     function calculateTotalStars(student) {
@@ -719,7 +705,7 @@
         }
         btn.onclick = () => {
           activeSheet = sheetName; document.getElementById('search-input').value = ''; searchTerm = '';
-          activeCategory = 'all'; renderAll();
+          activeCategory = 'all'; renderAll(); verifyClass(sheetName);
         };
         container.appendChild(btn);
       });
@@ -735,7 +721,7 @@
         filteredData = currentData.filter(s => s.name.toLowerCase().includes(lowerSearch) || String(s.id).toLowerCase().includes(lowerSearch));
       }
 
-      document.getElementById('student-count').innerText = `共 ${filteredData.length} 名學生`;
+      document.getElementById('student-count').innerText = `共 ${filteredData.length} 名學生` + (routeDist(filteredData) ? '　🗺️ ' + routeDist(filteredData) : '');
 
       if (filteredData.length === 0) {
         grid.innerHTML = '';
@@ -768,6 +754,7 @@
 
         cardsHTML += `
           <div onclick="openModal('${student.id}')" class="${cardBaseStyle} border rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden">
+            ${(student.__bad || []).length ? '<div class="absolute top-2 left-2 z-20 text-base" title="有程式重新執行沒過，點進去看是哪幾關">⚠️</div>' : ''}
             ${isMaxStars ? '<div class="absolute -top-6 -right-6 w-16 h-16 bg-yellow-400 opacity-20 rounded-full blur-xl"></div>' : ''}
             <div class="w-16 h-16 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform relative z-10 ${colorClass}">
               <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -778,6 +765,7 @@
             <div class="text-center w-full relative z-10">
               <h3 class="font-bold text-gray-800 text-lg truncate" title="${student.name}">${student.name}</h3>
               <p class="text-xs text-gray-500 font-mono mt-0.5">${student.id}</p>
+              ${(() => { const r = routeOf(student); return r ? `<p class="text-[11px] font-bold text-indigo-600 leading-tight mt-0.5">🗺️ ${routeLabel(r)}${r.stagePass ? ' 🔓' : ''}</p>` : ''; })()}
             </div>
             <div class="mt-4 w-full relative z-10 px-1">
               <div class="flex items-center justify-between mb-1.5">
@@ -867,6 +855,68 @@
     }
     window.renderStudentAttendance = renderStudentAttendance;
 
+    /* ── 學習地圖：這位學生走到哪裡、放行（判斷在 shared/route.js，學生端同一份）── */
+    function routeOf(student) {
+      if (!window.CONFIG.ROUTE || !student) return null;
+      return ROUTE.forDoc({ modules: student.__modules || {}, history: student.__doc.history || [] },
+                          { [window.CONFIG.ROUTE.passField || 'stage_pass']: student.__stagePass || 0 }, window.CONFIG);
+    }
+    function routeLabel(rt) { return rt.stage > window.CONFIG.ROUTE.stages.length ? 'Final' : 'Stage ' + rt.stage; }
+    function routeDist(list) {
+      const c = {};
+      list.forEach(s => { const r = routeOf(s); if (r) { const k = routeLabel(r); c[k] = (c[k] || 0) + 1; } });
+      return Object.keys(c).sort((a, b) => (a === 'Final') - (b === 'Final') || a.localeCompare(b)).map(k => k + '：' + c[k] + ' 人').join('、');
+    }
+    function routePanelHtml(student) {
+      const rt = routeOf(student); if (!rt) return '';
+      const R = window.CONFIG.ROUTE, cur = rt.stagePass || 0, lock = !GRADING.openAll(window.CONFIG);
+      const btn = (n, label) => `<button onclick="setStagePass('${student.id}', ${n})"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold border ${cur === n ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}">${label}</button>`;
+      return `<div class="mb-4 bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="font-black text-indigo-800">🗺️ 學習地圖：目前在 ${routeLabel(rt)}${lock && cur ? `（老師放行到 Stage ${cur}）` : ''}</h4>
+            ${lock ? `<div class="flex gap-1.5 flex-wrap">${R.stages.map((st, i) => i ? btn(i + 1, '放行到 Stage ' + (i + 1)) : '').join('')}${cur ? btn(0, '取消放行') : ''}</div>` : ''}
+          </div>
+          ${lock ? `<p class="text-sm text-indigo-700 mt-2">${rt.next ? '下一道門：' + rt.next.title + '　還差：' + rt.next.missing.join('、') : '路線全部開放了。'}</p>
+          <p class="text-[11px] text-indigo-500 mt-1">放行只開門、不給星星（例如請假、某一關卡住）。學生重新整理闖關基地就會生效。</p>`
+                 : '<p class="text-xs text-indigo-500 mt-1">目前全部關卡直接開放，不必放行。要改成照順序解鎖：根目錄 config.js 的 UNLOCK_BY_ROUTE 改成 true。</p>'}
+        </div>`;
+    }
+    window.setStagePass = async function (id, n) {
+      try {
+        // ⚠️ 名冊上還有別的欄位（hasCode…），一定要 merge
+        await extDb.collection(window.CONFIG.COLLECTIONS.ROSTER).doc(id).set({ [window.CONFIG.ROUTE.passField || 'stage_pass']: Number(n) || 0 }, { merge: true });
+        (spreadsheetData[activeSheet] || []).forEach(s => { if (s.id === id) s.__stagePass = Number(n) || 0; });
+        showToast(n ? `✅ 已放行到 Stage ${n}` : '✅ 已取消放行', false);
+        renderModalTasks(); renderCards();
+      } catch (e) { showToast('放行失敗：' + e.message, true); }
+    };
+
+    const PART_NAME = ['基本題', '變化題 ①', '變化題 ②', '基本題前半段'];
+    function badHtml(student) {
+      if (!(student.__bad || []).length) return '';
+      const name = u => ((window.CONFIG.UNITS || []).find(x => x[0] === u) || [u, ''])[1];
+      return `<div class="mb-4 bg-amber-50 border border-amber-300 rounded-2xl p-4 text-sm text-amber-900">
+          <b>⚠️ 這幾題重新執行沒有過，所以沒有給星：</b>
+          ${student.__bad.map(b => `<span class="inline-block bg-white border border-amber-300 rounded-lg px-2 py-0.5 mx-1 my-0.5">${b.unit} ${name(b.unit)}・${PART_NAME[b.part] || ''}</span>`).join('')}
+          <p class="text-xs mt-1.5">可能是題目更新過，也可能是紀錄不是他自己拼出來的。請他打開那一關，當場再按一次「檢查」就知道。</p>
+        </div>`;
+    }
+    /* 手動給某一關的程式星數（請假補救、特殊需求）。老師給的優先；選「自動」就回到照程式算。 */
+    window.setUnitStar = async function (id, unit, val) {
+      const s = (spreadsheetData[activeSheet] || []).find(x => x.id === id); if (!s) return;
+      const del = firebase.firestore.FieldValue.delete(), off = val === '', n = Number(val) || 0;
+      try {
+        await extDb.collection(window.CONFIG.COLLECTIONS.PROGRESS).doc(id).set({ studentId: id, modules: { scratch: {
+          unitStars: { [unit]: off ? del : n }, teacherSet: { [unit]: off ? del : Date.now() } } } }, { merge: true });
+        const sc = Object.assign({}, (s.__doc.modules || {}).scratch), us = Object.assign({}, sc.unitStars), ts = Object.assign({}, sc.teacherSet);
+        if (off) { delete us[unit]; delete ts[unit]; } else { us[unit] = n; ts[unit] = Date.now(); }
+        s.__doc = Object.assign({}, s.__doc, { modules: Object.assign({}, s.__doc.modules, { scratch: Object.assign(sc, { unitStars: us, teacherSet: ts }) }) });
+        applyStars(s, true); renderModalTasks(); renderCards();
+        showToast(off ? '✅ 改回照程式計算' : `✅ ${unit} 改成 ${n}⭐`, false);
+      } catch (e) { showToast('儲存失敗：' + e.message, true); }
+    };
+
     function openModal(studentId) {
       currentEditingStudentId = studentId;
       const classData = spreadsheetData[activeSheet];
@@ -918,47 +968,10 @@
       setTimeout(() => { modal.classList.add('hidden'); currentEditingStudentId = null; renderCards(); }, 300);
     }
 
-    async function saveAndCloseModal() { closeModal(); await syncDataToGoogleSheet(); }
-
-    async function syncDataToGoogleSheet() {
-      const classData = spreadsheetData[activeSheet];
-      if (!classData || classData.length === 0) return;
-      showToast(`正在將星星儲存至雲端...`, false);
-      try {
-        const batch = extDb.batch();
-        classData.forEach(student => {
-          const modules = {};
-          subjects.filter(sub => !SUBJ_OF(sub.key).computed)   // 現算的（概念星）不寫回
-            .forEach(sub => { modules[sub.key] = { stars: (student[sub.key] != null ? student[sub.key] : 0) }; });
-          batch.set(extDb.collection(window.CONFIG.COLLECTIONS.PROGRESS).doc(student.id), {
-            studentId: student.id, modules, updatedAt: Date.now()
-          }, { merge: true });
-        });
-        await batch.commit();
-        showToast(`⭐ 星星已儲存成功！`, false);
-      } catch (error) { showToast('儲存失敗：' + error.message, true); }
-    }
-
-    window.fillGroupStars = function(groupName) {
-      if (!currentEditingStudentId) return;
-      const studentIndex = spreadsheetData[activeSheet].findIndex(s => s.id === currentEditingStudentId);
-      if (studentIndex > -1) {
-        const student = spreadsheetData[activeSheet][studentIndex];
-        const previousTotal = calculateTotalStars(student);
-        let displaySubjects = activeCategory === 'all' ? subjects : subjects.filter(sub => sub.group === activeCategory);
-        
-        subjects.filter(sub => sub.group === groupName).forEach(sub => { student[sub.key] = subjMax(sub.key); });
-        const newTotal = calculateTotalStars(student);
-        const fullTotal = sumSubjMax(displaySubjects);
-        if (newTotal === fullTotal && previousTotal < fullTotal) triggerConfetti();
-        renderModalTasks(); 
-      }
-    };
-
     // 某模組的星星明細（過關歷程）
     function moduleHistoryHtml(moduleKey, student) {
       const items = (student.history || []).filter(h => h.module === moduleKey).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
-      if (!items.length) return '<div class="text-xs text-gray-400 px-3 py-2">尚無逐筆明細（可能是舊資料或以「重算星星」產生，僅有總星數）。</div>';
+      if (!items.length) return '<div class="text-xs text-gray-400 px-3 py-2">尚無逐筆明細（可能是舊資料，僅有總星數）。</div>';
       return items.map((h, i) => {
         const dt = h.at ? new Date(h.at).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
         /* 資訊倫理寫進 history 的欄位是 unit（見 shared/report.js） */
@@ -1003,16 +1016,13 @@
     }
 
 
-    /* ═══ 關卡矩陣：每一科一欄（上學期：法律倫理／運算思維／流程圖／程式設計；下學期：媒體與社會議題／運算思維／程式設計／概念星），往下列出所有關卡 ═══
+    /* ═══ 關卡矩陣：每一科一欄，往下列出所有關卡 ═══
        ⚠️ 各科的「第 N 關」不是同一件事（資訊倫理的第 5 個是整章挑戰），
           所以每一格都印出**該科自己的代號**，不要只印第幾關。
-       ⚠️ 每一科的滿星上限也不一樣：
-            資訊倫理 3　運算思維 2　流程圖 2＋1 加分　程式設計 3
-          用同一個上限畫的話，流程圖永遠看起來差一顆。
+       ⚠️ 每一科的滿星上限也不一樣（閱讀 3、運算思維 2、程式設計每關 4～6、概念星 3），一律問 GRADING。
 
        ★ 關卡清單哪裡來（一律取現成的單一來源，不在這裡另抄一份）
             章節測驗 → {學期}/content/ 的題庫（QUIZ_CONTENT）
-            流程圖   → 11501/content/flowchart.js 的 FLOW_UNITS
             程式設計、概念星 → {學期}/config.js 的 CONFIG.UNITS
             運算思維 → {學期}/config.js 的 THINKING.CHALLENGES（顯示「第 N 題」） */
     function unitColumns() {
@@ -1033,16 +1043,9 @@
         cols.push({ key: 'thinking', name: SUBJ_OF('thinking').label || '運算思維', cap: 2,
                     units: Array.from({ length: n }, (_, i) => ({ id: String(i+1), label: '第' + (i+1) + '題' })) });
       }
-      if (has('flowchart') && window.FLOW_UNITS) {
-        cols.push({ key: 'flowchart', name: '流程圖',
-                    cap: (window.GRADING ? GRADING.FLOWCHART_PER_UNIT + GRADING.BONUS.img : 3),
-                    units: FLOW_UNITS.map(u => ({ id: u.id, label: u.id })) });
-      }
       if (has('scratch')) {
-        const noUp = window.CONFIG.NO_UPLOAD || [];   // 沒有作品要交的關卡（下學期第 5、10 關）不列
-        cols.push({ key: 'scratch', name: SUBJ_OF('scratch').label || '程式設計',
-                    cap: 3,
-                    units: (window.CONFIG.UNITS || []).filter(u => noUp.indexOf(u[0]) < 0).map(u => ({ id: u[0], label: u[0] })) });
+        cols.push({ key: 'scratch', name: SUBJ_OF('scratch').label || '程式設計', capOf: id => GRADING.unitMax(id),
+                    units: (window.CONFIG.UNITS || []).map(u => ({ id: u[0], label: u[0] })) });
       }
       if (has('concept')) {
         cols.push({ key: 'concept', name: SUBJ_OF('concept').label || '概念星', cap: 3,
@@ -1051,44 +1054,22 @@
       return cols;
     }
 
-    /** 這個學生在這一科的這一關拿了幾顆（含加分） */
+    /** 這個學生在這一科的這一關拿了幾顆 */
     function unitStarOf(student, key, unitId) {
-      const m = (student.__modules) || {};
-      if (key === 'ethics') {
-        const u = ((m.ethics || {}).units || {})[unitId];
-        return Number(u && u.star) || 0;
-      }
-      if (key === 'thinking') {
-        /* 運算思維沒有 units，只有 history 裡的 challenge。
-           ⚠️ 每完成一題固定 2 顆（GRADING.thinkingStars 是 題數×2）。 */
-        const hit = (student.history || []).some(h => h.module === 'thinking'
-                       && String(h.challenge) === String(unitId));
-        return hit ? 2 : 0;
-      }
-      if (key === 'flowchart') {
-        const done = ((m.flowchart || {}).units || []).indexOf(unitId) >= 0;
-        const bonus = ((m.flowchart || {}).imgUnits || {})[unitId] ? (window.GRADING ? GRADING.BONUS.img : 1) : 0;
-        return done ? ((window.GRADING ? GRADING.FLOWCHART_PER_UNIT : 2) + bonus) : 0;
-      }
-      if (key === 'scratch') {
-        return Number(((m.scratch || {}).unitStars || {})[unitId]) || 0;
-      }
-      if (key === 'concept') {
-        return (window.GRADING && GRADING.quizStars) ? GRADING.quizStars(((m.scratch || {}).quiz) || {}, unitId) : 0;
-      }
-      return 0;
+      return GRADING.unitStar(student.__modules || {}, key, unitId, student.__doc.history || []);
     }
 
     function unitMatrixHtml(student) {
       const cols = unitColumns();
       if (!cols.length) return '';
       const rows = Math.max.apply(null, cols.map(c => c.units.length));
+      const capOf = (c, u) => c.capOf ? c.capOf(u.id) : c.cap;
       const bar = (n, cap) => '★'.repeat(Math.max(0,n)) + '☆'.repeat(Math.max(0, cap - n));
 
       let head = '<th class="px-3 py-2 text-sm text-slate-400 font-bold">關</th>';
       cols.forEach(c => {
         const got = c.units.reduce((a, u) => a + unitStarOf(student, c.key, u.id), 0);
-        const max = c.units.length * c.cap;
+        const max = c.units.reduce((a, u) => a + capOf(c, u), 0);
         head += `<th class="px-3 py-2.5 text-center border-l border-slate-100">
             <div class="font-black text-slate-700 text-lg">${c.name}</div>
             <div class="text-sm font-bold ${got >= max ? 'text-emerald-600' : 'text-slate-400'}">${got} / ${max}⭐</div>
@@ -1102,15 +1083,15 @@
         cols.forEach(c => {
           const u = c.units[i];
           if (!u) { body += '<td class="border-l border-slate-100"></td>'; return; }
-          const n = unitStarOf(student, c.key, u.id);
+          const n = unitStarOf(student, c.key, u.id), cap = capOf(c, u);
           /* ⚠️ 三種狀態要一眼分得出來：滿星／有進度／還沒開始。
              只用顏色深淺的話，投影出來看不出差別。 */
-          const tone = n >= c.cap ? 'text-amber-500 font-black'
+          const tone = n >= cap ? 'text-amber-500 font-black'
                      : n > 0 ? 'text-amber-400'
                      : 'text-slate-300';
-          body += `<td class="px-3 py-1.5 border-l border-slate-100 whitespace-nowrap" title="${c.name}　${u.label}　${n} / ${c.cap}⭐">
+          body += `<td class="px-3 py-1.5 border-l border-slate-100 whitespace-nowrap" title="${c.name}　${u.label}　${n} / ${cap}⭐">
               <span class="text-sm font-mono text-slate-400 mr-1.5">${u.label}</span>
-              <span class="${tone} text-xl tracking-tight">${bar(n, c.cap)}</span>
+              <span class="${tone} text-xl tracking-tight">${bar(n, cap)}</span>
             </td>`;
         });
         body += '</tr>';
@@ -1120,7 +1101,7 @@
         <div class="mb-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-slate-50 px-4 py-2 border-b border-slate-100 flex items-center justify-between">
             <h4 class="font-black text-slate-700 text-base">📊 各科關卡進度</h4>
-            <span class="text-xs text-slate-400">★ 含老師審核的加分；滑鼠移上去看該關明細</span>
+            <span class="text-xs text-slate-400">滑鼠移上去看該關明細；概念星不算在 100 顆裡</span>
           </div>
           <div class="overflow-x-auto"><table class="w-full text-base border-collapse">
             <thead><tr class="border-b border-slate-200">${head}</tr></thead>
@@ -1136,15 +1117,13 @@
       subjects.forEach(sub => { if (!groupedSubjects[sub.group]) groupedSubjects[sub.group] = []; groupedSubjects[sub.group].push(sub); });
 
       /* ★ 矩陣放最上面（一眼看出進度），科目卡收進可展開的區塊 ——
-         它們還有用（可編輯的星星、逐筆歷程），只是不必一開啟就佔滿畫面。 */
-      let html = unitMatrixHtml(student);
+         它們還有用（逐筆歷程、手動給星），只是不必一開啟就佔滿畫面。 */
+      let html = routePanelHtml(student) + badHtml(student) + unitMatrixHtml(student);
       let cards = '';
       Object.keys(groupedSubjects).forEach((groupName) => {
         if (activeCategory !== 'all' && activeCategory !== groupName) return;
         const groupTasks = groupedSubjects[groupName];
-        let groupTotalStars = 0; let groupMaxStars = groupTasks.reduce((a, s) => a + subjMax(s.key), 0);
-        groupTasks.forEach(sub => { let val = parseInt(student[sub.key]); if (!isNaN(val) && val > 0) groupTotalStars += val;
-          groupTotalStars += bonusOf(student, sub.key); });   // ★ 同上
+        const groupTotalStars = counted(groupTasks).reduce((a, sub) => a + (Number(student[sub.key]) || 0), 0), groupMaxStars = sumSubjMax(groupTasks);
         const isGroupComplete = (groupTotalStars === groupMaxStars && groupMaxStars > 0);
 
         cards += `
@@ -1154,7 +1133,6 @@
                 ${isGroupComplete ? '🏆' : '📁'} ${groupName}
               </h4>
               <div class="flex items-center gap-2">
-                ${!isGroupComplete ? `<button onclick="fillGroupStars('${groupName}')" title="一鍵滿星" class="text-blue-400 hover:text-blue-600 bg-white hover:bg-blue-100 p-1.5 rounded-full transition-colors shadow-sm"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></button>` : ''}
                 <div class="text-sm font-bold ${isGroupComplete ? 'text-yellow-600' : 'text-blue-600'} bg-white px-3 py-1 rounded-full shadow-sm">${groupTotalStars} / ${groupMaxStars}</div>
               </div>
             </div><div class="p-4 space-y-3">
@@ -1162,70 +1140,34 @@
 
         groupTasks.forEach((sub, taskIndex) => {
           const max = subjMax(sub.key);
-          let currentStars = parseInt(student[sub.key]); if (isNaN(currentStars) || currentStars < 0) currentStars = 0;
-          let controlHTML;
-          const meta = (student.__modules && student.__modules[sub.key]) || {};
-          let lvlNote = '', detailHTML = '';
-          if (max > 3) {
-            // 自動累加型（運算思維／資訊倫理）：唯讀顯示星數 + 可展開明細
-            const RULE = {}; SUBJ.forEach(x => { RULE[x.key] = x.rule || ''; });
-const __bn = bonusOf(student, sub.key);
-            /* 顯示成「原始 + 加分」兩段，不要合成一個數字 ——
-               合起來就看不出加分給了沒，老師會找不到為什麼是這個數。 */
-            controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStars}${__bn ? `<span class="text-emerald-600"> ＋${__bn} 加分</span>` : ''} <span class="text-xs text-gray-400 font-normal">/ ${max}</span></span>`
-                        + `<span class="text-[11px] text-gray-400 ml-2">自動${RULE[sub.key] ? '（' + RULE[sub.key] + '）' : ''}</span>`;
-            // 程式設計改用「實際拿到星數的關卡」計算，避免舊資料（只自述完成、未經批改）顯示假的完成數
-            let doneCount = meta.level;
-            if (sub.key === 'scratch') {
-              // 一律以「實際拿到星數的關卡」為準；舊資料沒有 unitStars 就是 0（沒經過批改）
-              doneCount = Object.values(meta.unitStars || {}).filter(v => Number(v) > 0).length;
-            }
-            if (sub.key === 'concept') {
-              doneCount = (window.GRADING && GRADING.quizTotal)
-                ? GRADING.quizTotal((((student.__modules || {}).scratch) || {}).quiz || {}).done : 0;
-            }
-            if (doneCount != null) {
-              const unit = sub.key === 'ethics' ? '章節' : '關';
-              lvlNote = `<div class="text-[11px] text-gray-400 mt-0.5">已完成 ${doneCount} ${unit}`
-                      + (sub.key === 'scratch' && meta.level != null && meta.level !== doneCount
-                          ? `<span class="text-amber-500">（另有 ${meta.level - doneCount} 關已交但未達 2⭐）</span>` : '')
-                      + `</div>`;
-            }
-            // 程式設計：列出各關的星數與分數，方便對照（也能看出是否為未經批改的舊資料）
-            let unitTable = '';
-            if (sub.key === 'scratch') {
-              const us = meta.unitStars || {}, sc = meta.unitScores || {};
-              const keys = Object.keys(Object.assign({}, us, sc));
-              unitTable = keys.length
-                ? `<div class="px-3 py-2 border-b border-gray-100 bg-slate-50">
-                     <div class="text-[11px] font-bold text-slate-500 mb-1">各關成績</div>
-                     ${keys.sort().map(k => {
-                       const st = Number(us[k] || 0), s2 = sc[k];
-                       return `<div class="flex justify-between text-xs py-0.5">
-                         <span class="font-mono text-slate-600">${k}</span>
-                         <span class="${st > 0 ? 'text-amber-600 font-bold' : 'text-red-500'}">${st > 0 ? '★'.repeat(st) + ' ' + st + '⭐' : '0⭐ 未達標'}${s2 != null ? `　<span class="text-slate-400 font-normal">${s2} 分</span>` : ''}</span>
-                       </div>`;
-                     }).join('')}
-                   </div>`
-                : `<div class="px-3 py-2 border-b border-gray-100 bg-amber-50 text-[11px] text-amber-700">
-                     ⚠️ 沒有各關成績資料（unitStars）：還沒有上傳過作品評分，請學生到程式設計頁上傳 .sb3。
-                   </div>`;
-            }
-            detailHTML = `
-              <details class="mt-2">
-                <summary class="text-xs text-blue-500 cursor-pointer select-none">📋 查看星星明細與獲取歷程</summary>
-                <div class="mt-1 bg-white rounded-lg border border-gray-100 max-h-64 overflow-y-auto">${unitTable}${moduleHistoryHtml(sub.key, student)}</div>
-              </details>`;
-          } else {
-            if (currentStars > 3) currentStars = 3;
-            let starsHTML = '';
-            for (let i = 1; i <= 3; i++) {
-              const isFilled = i <= currentStars;
-              const starClasses = isFilled ? 'text-yellow-400 fill-yellow-400 drop-shadow-sm' : 'text-gray-300 fill-transparent hover:text-yellow-200 hover:fill-yellow-200 transition-colors duration-200';
-              starsHTML += `<svg onclick="handleStarClick('${sub.key}', ${currentStars === i ? 0 : i}, this)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10 cursor-pointer transition-all active:scale-90 ${starClasses}"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
-            }
-            controlHTML = starsHTML;
+          const currentStars = Number(student[sub.key]) || 0, meta = (student.__modules || {})[sub.key] || {}, rule = SUBJ_OF(sub.key).rule;
+          const controlHTML = `<span class="font-bold text-yellow-500 text-lg">⭐ ${currentStars} <span class="text-xs text-gray-400 font-normal">/ ${max}</span></span>`
+                        + `<span class="text-[11px] text-gray-400 ml-2">自動${rule ? '（' + rule + '）' : ''}${SUBJ_OF(sub.key).extra ? '・不計入總星數' : ''}</span>`;
+          const doneCount = unitColumns().filter(c => c.key === sub.key).reduce((a, c) => a + c.units.filter(u => unitStarOf(student, c.key, u.id) > 0).length, 0);
+          const lvlNote = `<div class="text-[11px] text-gray-400 mt-0.5">已有星星 ${doneCount} ${sub.key === 'ethics' ? '章節' : '關'}</div>`;
+          let unitTable = '';
+          if (sub.key === 'scratch') {
+            const ts = meta.teacherSet || {}, rec = (((student.__modules || {})[window.CONFIG.PUZZLE_AT] || {}).puzzle) || {};
+            unitTable = `<div class="px-3 py-2 border-b border-gray-100 bg-slate-50">
+                <div class="text-[11px] font-bold text-slate-500 mb-1">各關成績（需要補救時可以手動給星，選「自動」就回到照程式算）</div>
+                ${(window.CONFIG.UNITS || []).map(u => {
+                  const st = unitStarOf(student, 'scratch', u[0]), mx = GRADING.unitMax(u[0]), n = Math.min(3, Number((rec[u[0]] || {}).n) || 0);
+                  return `<div class="flex items-center justify-between text-xs py-0.5 gap-2">
+                    <span class="text-slate-600"><span class="font-mono">${u[0]}</span> ${u[1]}</span>
+                    <span class="flex items-center gap-2"><span class="text-slate-400">${n ? '拼圖做完 ' + n + ' 題' : ''}</span>
+                      <span class="${st >= GRADING.GATE.PASS_STARS ? 'text-amber-600 font-bold' : 'text-slate-400'}">${st} / ${mx}⭐</span>
+                      <select onchange="setUnitStar('${student.id}', '${u[0]}', this.value)" class="border border-slate-200 rounded px-1 py-0.5 bg-white" aria-label="${u[0]} 手動給星">
+                        <option value="" ${ts[u[0]] ? '' : 'selected'}>自動</option>
+                        ${Array.from({ length: mx + 1 }, (_, i) => `<option value="${i}" ${ts[u[0]] && Number((meta.unitStars || {})[u[0]]) === i ? 'selected' : ''}>${i}⭐</option>`).join('')}
+                      </select></span></div>`;
+                }).join('')}
+              </div>`;
           }
+          const detailHTML = `
+              <details class="mt-2" ${sub.key === 'scratch' ? 'open' : ''}>
+                <summary class="text-xs text-blue-500 cursor-pointer select-none">📋 查看星星明細與獲取歷程</summary>
+                <div class="mt-1 bg-white rounded-lg border border-gray-100 max-h-96 overflow-y-auto">${unitTable}${moduleHistoryHtml(sub.key, student)}</div>
+              </details>`;
           cards += `
             <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 hover:bg-blue-50/50 hover:border-blue-200 transition-colors">
               <div class="flex items-center justify-between">
@@ -1241,7 +1183,7 @@ const __bn = bonusOf(student, sub.key);
       html += `
         <details class="mb-2">
           <summary class="cursor-pointer select-none text-sm font-bold text-slate-500 hover:text-blue-600 px-1 py-2">
-            ▸ 各科總星數與逐筆歷程（可編輯）
+            ▸ 各科總星數、逐筆歷程、手動給星
           </summary>
           <div class="mt-2">${cards}</div>
         </details>`;
@@ -1256,7 +1198,7 @@ const __bn = bonusOf(student, sub.key);
       // 用學生真實的過關歷程（history）畫「星數成長曲線」：每一天累積到多少星
       const stu = spreadsheetData[activeSheet].find(s => s.id === currentEditingStudentId) || {};
       const hist = (stu.history || [])
-        .filter(h => Number(h.at))
+        .filter(h => Number(h.at) && h.kind !== 'quiz')      // 概念星不算在總星數裡
         .sort((a, b) => Number(a.at) - Number(b.at));
 
       const byDay = {};                       // 日期 → 當天新增星數
@@ -1307,23 +1249,6 @@ const __bn = bonusOf(student, sub.key);
     }
 
     window.handleSearch = function(value) { searchTerm = value; renderCards(); };
-
-    window.handleStarClick = function(subjectKey, newValue, element) {
-      if (!currentEditingStudentId) return;
-      const studentIndex = spreadsheetData[activeSheet].findIndex(s => s.id === currentEditingStudentId);
-      if (studentIndex > -1) {
-        const student = spreadsheetData[activeSheet][studentIndex];
-        const previousTotal = calculateTotalStars(student);
-        let displaySubjects = activeCategory === 'all' ? subjects : subjects.filter(sub => sub.group === activeCategory);
-        student[subjectKey] = newValue;
-        const newTotal = calculateTotalStars(student);
-        element.classList.add('star-pop'); setTimeout(() => element.classList.remove('star-pop'), 300);
-        if (newTotal === displaySubjects.length * 3 && previousTotal < displaySubjects.length * 3) triggerConfetti();
-        renderModalTasks(); 
-      }
-    };
-
-    function triggerConfetti() { confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 }, colors: ['#FBBF24', '#3B82F6', '#10B981', '#EF4444', '#8B5CF6'], zIndex: 9999 }); }
 
     let toastTimeout;
     function showToast(message, isWarning) {
@@ -1476,7 +1401,7 @@ const __bn = bonusOf(student, sub.key);
 分數 ＝ <b>基本分 ＋ 該週星數 × 每顆星加分</b>（預設 60 ＋ 星數×4，最高 100 分）；<b>0 星＝基本分</b>。
           ⚠️ 學生端的「本週成績卡」在 0 星時<b>刻意顯示 0 分</b>（避免以為沒做也有分），這裡才是實際登記用的分數。
           星數只計「<b>當週新增</b>」的部分：
-          重做同一關沒有進步不會重複計分；資訊倫理重考只算進步的星數。
+          重做同一關沒有進步不會重複計分；閱讀測驗重考只算進步的星數。
         </p>
         <div id="wkyTable" class="overflow-x-auto text-sm text-slate-500">設定後按「計算」。</div>
       </div>
@@ -1484,8 +1409,6 @@ const __bn = bonusOf(student, sub.key);
   </div>
 
   <script>
-    /* 作品的分數與檔案看教師後台「🐱 作品評分」，評分範本在「📗 評分範本」。 */
-
     /* 下面的即時看板、上課日、每週評分共用這一個 */
     function _gdDb() { return firebase.firestore(); }
 
@@ -1537,7 +1460,7 @@ const __bn = bonusOf(student, sub.key);
         // 每位學生一個即時監聽（人數不多，直接訂閱最即時）
         _lvRoster.forEach(s=>{
           const un=_gdDb().collection(window.CONFIG.COLLECTIONS.PROGRESS).doc(s.studentId)
-            .onSnapshot(d=>{ _lvData[s.studentId]= d.exists ? d.data() : null; paintLive(); },
+            .onSnapshot(d=>{ _lvData[s.studentId]= d.exists ? PUZZLESTARS.apply(d.data(), { sid: s.studentId, judge: window.PUZZLEJUDGE }) : null; paintLive(); },
                         e=>console.warn('即時監聽失敗', s.studentId, e.message));
           _lvUnsubs.push(un);
         });
@@ -1547,11 +1470,7 @@ const __bn = bonusOf(student, sub.key);
       const since=lvSinceTs();
       const rows=_lvRoster.map(s=>{
         const d=_lvData[s.studentId];
-        const mods=(d&&d.modules)||{};
-        const total=SUBJ.filter(x=>!x.computed).map(x=>x.key)
-          .reduce((a,k)=>a+(Number((mods[k]||{}).stars)||0),0)
-          + (SUBJ_OF('concept').key && window.GRADING && GRADING.quizTotal ? GRADING.quizTotal(((mods.scratch||{}).quiz)||{}).stars : 0);
-        const hist=(window.GRADING&&GRADING.statHistory)?GRADING.statHistory(d||{}):((d&&d.history)||[]);
+        const total=GRADING.totalStars(d||{}), hist=GRADING.statHistory(d||{});
         const recent=hist.filter(h=>Number(h.at)>=since);
         const gained=recent.reduce((a,h)=>a+(Number(h.stars)||0),0);
         const last=recent.length?recent.reduce((a,b)=>(Number(a.at)>Number(b.at)?a:b)):null;
@@ -1878,7 +1797,7 @@ const __bn = bonusOf(student, sub.key);
     // 事件星數：新資料有 stars 欄位；舊資料用模組預設推算
     function _evStars(ev) {
       if (typeof ev.stars === 'number') return ev.stars;
-      if (ev.module === 'flowchart' || ev.module === 'thinking') return 2;
+      if (ev.module === 'thinking') return 2;
       if (ev.module === 'ethics' && window.GRADING) return window.GRADING.ethicsStar(ev.score);
       return 0;
     }
@@ -1911,8 +1830,8 @@ const __bn = bonusOf(student, sub.key);
           const att = new Array(weeks).fill(false);
           try {
             const p = await _gdDb().collection(window.CONFIG.COLLECTIONS.PROGRESS).doc(s.studentId).get();
-            const data = p.exists ? p.data() : {};
-            const hist = (window.GRADING && GRADING.statHistory) ? GRADING.statHistory(data) : (data.history || []);
+            const data = PUZZLESTARS.apply(p.exists ? p.data() : {}, { sid: s.studentId, judge: window.PUZZLEJUDGE });
+            const hist = GRADING.statHistory(data);
             hist.forEach(ev => {
               const at = Number(ev.at); if (!at) return;
               const idx = Math.floor((at - start.getTime()) / (7 * 86400000));
@@ -2001,8 +1920,6 @@ const __bn = bonusOf(student, sub.key);
   var list = document.querySelectorAll('a[data-bust]');
   for (var i = 0; i < list.length; i++) {
     var a = list[i];
-    /* 繳交審核是上學期的流程圖圖片加分：沒有逐關流程圖的學期不顯示 */
-    if (/review\.html/.test(a.getAttribute('href')) && !window.CONFIG.FLOWCHART) { a.remove(); continue; }
     a.href += (a.href.indexOf('?') < 0 ? '?' : '&') + 'term=' + encodeURIComponent(window.CONFIG.TERM) + '&v=' + t;
   }
 })();

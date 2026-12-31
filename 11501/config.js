@@ -8,6 +8,11 @@
 defineTerm({
   TERM: '11501',
 
+  /* 積木拼圖用哪一份題庫、紀錄放在哪個模組。
+     ⚠️ 換學年把資料夾改名（例如 11601）時，這兩行**不要改** —— 題庫檔認的是這個代號。 */
+  PUZZLE_SET: '11501',
+  PUZZLE_AT: 'flowchart',
+
   // ── 闖關基地的四張卡片（hub.html）───────────────────────
   //   maxStars 是進度條的分母，一定要和「這張卡真的顯示的星數」對得起來。
   //   combines：一張卡合併好幾個模組的星數（程式設計＝流程圖＋作品星）。
@@ -18,11 +23,10 @@ defineTerm({
     { id: 'thinking', title: '運算思維挑戰', tag: '運算思維', icon: '🧠', href: 'thinking.html',
       theme: 'bg-green-100 border-green-300 text-green-900', tape: 'bg-green-500/25', rot: '-rotate-1',
       desc: '10 道生活謎題，訓練邏輯與拆解力。', maxStars: 20, subLevels: 10 },
-    /* 流程圖 10×2 ＋ 交圖加分 10 ＝ 30；有接 Apps Script 評分（GRADER_URL）再加作品星 10×3 ＝ 60 */
-    { id: 'listprog', combines: ['flowchart', 'scratch'], title: '程式設計（Scratch）', tag: '程式設計', icon: '🐱', href: 'flowchart.html',
+    { id: 'listprog', combines: ['scratch'], title: '程式設計', tag: '程式設計', icon: '🐱', href: 'flowchart.html',
       theme: 'bg-orange-100 border-orange-300 text-orange-900', tape: 'bg-orange-500/25', rot: '-rotate-1',
-      desc: '含前導「清單學習機」與音階教材；一關關：排流程圖 → 寫 Scratch 程式。',
-      maxStars: window.SITE.GRADER_URL ? 60 : 30, subLevels: 20 },
+      desc: '前導「清單學習機」＋十關：讀資料 → 動手試 → 拼流程圖 → 概念檢測 → 積木拼圖。',
+      maxStars: 50, subLevels: 10 },
     { id: 'arduino', title: '智慧家居機電專題', tag: '延伸挑戰', icon: '💡', href: '5016b.html',
       theme: 'bg-indigo-100 border-indigo-300 text-indigo-900', tape: 'bg-indigo-500/25', rot: 'rotate-2',
       desc: '五節課：感應、換算、調速、混色，最後做一個自己的專題。', maxStars: 0, subLevels: 0 }   // 延伸體驗，不計星數
@@ -33,8 +37,8 @@ defineTerm({
   SUBJECTS: [
     { key: 'ethics',    label: '資訊倫理', max: 30, rule: '每章 1–3★' },
     { key: 'thinking',  label: '運算思維', max: 20, rule: '每關 2★' },
-    { key: 'flowchart', label: '流程圖',   max: 30, rule: '每關 2★' },
-    { key: 'scratch',   label: '程式設計', max: 30, rule: '每關 2–3★', grader: true }   // grader：有接 Apps Script 才有
+    { key: 'scratch',   label: '程式設計', max: 50, rule: '每關 4–6★' },
+    { key: 'concept',   label: '概念星',   max: 30, rule: '每關 1–3★', computed: true, group: '程式設計', extra: true }   // 另外顯示，不算在 100 裡
   ],
 
   // ── 章節測驗（quiz.html）與闖關排行賽 ───────────────────
@@ -64,7 +68,7 @@ defineTerm({
   },
 
   // ── 程式設計：逐關流程圖（只有上學期）───────────────────
-  //   有這一格：流程圖頁、晨星勇者、教師後台「📥 繳交審核」（流程圖圖片加分）才會出現。
+  //   有這一格：上學期的程式設計頁（flowchart.html）和晨星勇者才會出現。
   FLOWCHART: { CONTENT: 'content/flowchart.js' },
 
   // ── 10 個程式設計單元（流程圖／程式設計／教師端共用）──
@@ -78,7 +82,26 @@ defineTerm({
     ['2-1-5',  '撲克發牌'],
     ['2-2-1',  '動物點點名'],
     ['2-2-2',  '戰車王'],
-    ['2-3-1',  '分身小貓'],
+    ['2-3-1',  '分身機器人'],
     ['2-3-2',  '螞蟻搬乳酪']
-  ]
+  ],
+
+  // ── 學習地圖（闖關基地按 M 看得到）─────────────────────
+  //   units 程式關卡、thinking 運算思維要做到幾題、sections 要先做的閱讀小節（≥1⭐）、
+  //   extraSections 跟著程式關卡一起開的閱讀小節、final 最後的整章挑戰。
+  //   根目錄 config.js 的 UNLOCK_BY_ROUTE 是 false 時，這只是建議順序，不會鎖關。
+  ROUTE: {
+    stages: [
+      { name: '清單新手', icon: '🗄️', units: ['2-1-1A', '2-1-1B', '2-1-2'] },
+      { name: '資料管家', icon: '🧮', thinking: 5, sections: ['1-1', '1-2', '1-3', '1-4'], units: ['2-1-3', '2-1-4', '2-1-5'] },
+      { name: '分身指揮官', icon: '🤖', thinking: 10, sections: ['3-1', '3-2', '3-3'], units: ['2-2-1', '2-2-2', '2-3-1', '2-3-2'] }
+    ],
+    final: { name: '總複習', icon: '🏆', challenges: ['ch1-all', 'ch3-all', 'review-all'] }
+  },
+  //   閱讀小節在地圖上顯示的名稱（要和題庫檔的標題一致）
+  SECTION_NAMES: {
+    '1-1': '資訊倫理的意涵', '1-2': '網路禮儀與規範', '1-3': 'PAPA 理論', '1-4': '數位落差的意義',
+    '3-1': '資訊與法律', '3-2': '電腦與網路犯罪概述', '3-3': '著作權法及個資法罰則',
+    'ch1-all': '第一章 整章挑戰', 'ch3-all': '第三章 整章挑戰', 'review-all': '總整理與綜合測驗'
+  }
 });

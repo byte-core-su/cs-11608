@@ -2,9 +2,6 @@
    排序實驗室（第 6、7 關）：手動挑戰 ＋ 30 筆自動播放
    ---------------------------------------------------------------------
    ★ 來歷
-     這兩樣原本都在 11502/sort.html（一支獨立的「排序大冒險」頁面）。
-     2026-08-07 先把手動挑戰抽出來共用；
-     2026-08-12 再把自動排序動畫改寫進來，然後**刪掉 sort.html**。
      ⚠️ 中間一度是把整支 sort.html 用 iframe 嵌進關卡 ——
         那不叫整合，只是把它藏起來：用詞、判定、畫面都還是兩套。
         真正的整合是「挑出對得上課本的那一段，用系統自己的樣子重寫」。
@@ -69,7 +66,7 @@
    * pos = 要插到第幾格（0 ～ boundary）
    */
   function checkInsertion(arr, boundary, pos, order) {
-    if (pos > boundary) return { ok: false, msg: '新牌只能往<b>左邊已排好</b>的那一段插。' };
+    if (pos > boundary) return { ok: false, msg: '新牌只能插進<b>手上排好的牌</b>裡。' };
     var v = Number(arr[boundary]);
     var left = pos > 0 ? Number(arr[pos - 1]) : null;
     var right = pos < boundary ? Number(arr[pos]) : null;
@@ -101,16 +98,6 @@
   }
 
   /** 隨機出題 —— 一開始就排好的話等於白玩，所以排好了就重抽 */
-  /* ── 手動挑戰每一題有幾筆 ────────────────────────────
-     ★★ 老師 2026-08-18：「插入排序法每次都是 6 筆？沒有變化？6-10」
-        「選擇排序每次都是 6 筆？沒有變化？」
-     ⚠️ 原本寫死 `opts.size || 6` —— 換一題只換數字、不換**筆數**，
-        於是每一輪的長度、回合數、比較次數的量級都一模一樣。
-        學生第二次排的時候是在**重複同一個動作**，不是在遇到新情況。
-     ★ 而且筆數固定的話，第 1 關「這一組要比幾次」永遠是同一個答案
-       （選擇排序 6 筆永遠 15 次）—— 背一次就過了。
-     ⇒ 6～10 隨機。上限 10 是因為手排要一格一格點，
-       再多就變成在考耐心，不是考規則。 */
   var HAND_SIZES = [6, 7, 8, 9, 10];
 
   function makeItems(n, order) {
@@ -199,7 +186,7 @@
       }
     } else if (mode === 'insertion') {
       shot(null, null, 1, '插入排序：左邊那一段當成「已經排好的手牌」，' +
-                          '每次<b>抽一張新牌</b>插進去。');
+                          '每次<b>抽一張新牌</b>插進去。這裡找位置是<b>從最後一張往前比</b>。');
       for (var k = 1; k < n; k++) {
         var key = a[k], p = k - 1;
         shot([k, k], null, k, '抽第 ' + no(k) + ' 張牌：<b>' + key + '</b>。' +
@@ -247,21 +234,6 @@
     return { frames: frames, compares: cmp };
   }
 
-  /* ── 大量資料的排序過程 ─────────────────────────────
-     ★ 老師 2026-08-18：「可以真實體驗大量數據排列的過程」——
-       搜尋那邊已經做到了（一整排格子，被砍掉的整片變灰），
-       排序這邊卻還停在 10 筆。10 筆看得清楚「在比哪兩根」，
-       但看不到「一整片散亂的資料慢慢長成一道斜坡」那個畫面。
-
-     ⚠️ 不能用 plan()：它把每一格的陣列都存下來（見 PLAN_MAX）。
-     ⇒ runner() 是一台**只有現在**的機器：
-        advance(k) 往前走 k 步，arr 就地被改，不留歷史。
-        代價是沒有「上一步」可以回看 —— 那本來就是小資料量在做的事。
-
-     ★ 兩邊要用**同一個 k**：一次都走 k 步，
-       「插入排序早就排完、選擇排序還在爬」那個畫面才是真的。
-
-     一步（step）＝ 最多一次比較。有些步只是搬東西（不算比較次數）。 */
   function runner(items, mode, order) {
     var a = items.slice().map(Number), n = a.length, cmp = 0, fin = (n <= 1);
     var better = function (x, y) { return order === 'desc' ? x > y : x < y; };
@@ -315,6 +287,16 @@
     };
   }
 
+  /** 插入排序改成「從第一張往後比」要幾次（課本程式的方向）—— 只用來認出學生數的是哪一個方向 */
+  function frontCompares(items, order) {
+    var hand = [], n = 0;
+    items.forEach(function (x) {
+      x = Number(x);
+      for (var i = 0; i < hand.length; i++) { n++; if (order === 'desc' ? hand[i] < x : hand[i] > x) break; }
+      hand.splice(i, 0, x);
+    });
+    return n;
+  }
   /** 這一批資料用這種排法要比幾次、要走幾步（先算好，動畫才知道一次該跳多少） */
   function costOf(items, mode, order) {
     var r = runner(items, mode, order), n = items.length, steps = 0;
@@ -326,25 +308,6 @@
     return { compares: r.compares(), steps: steps, sorted: r.finished() };
   }
 
-  /* ── 變數追蹤：電腦怎麼找出最小值 ───────────────────
-     ★ 玩法來自 11502/search.html（逐步執行＋程式碼行高亮＋變數面板）。
-       但那一頁追的是「找最大值」，和課本對不上 ——
-       ⇒ 玩法留下來，內容換成課本備課用書 p.193／p.198 的
-         「找出最小值位置」副程式（資料位置／最小值位置）。
-       課本那張「第一次～第五次」的比對表，這裡是一步一步走出來的。
-
-     ★ 為什麼第 6 關特別需要這個
-       手動挑戰時學生是「用眼睛挑最小的」——
-       他做得到，但那不是電腦做的事。
-       這一段把同一件事拆成電腦的動作：兩個變數、一次比一個。
-       ⇒ 接下來的拼圖要拼的正是這段程式。
-
-     一步（step）：
-       line  這一步在跑程式的第幾行（畫面上高亮那一行）
-       dp    資料位置
-       mp    最小值位置
-       note  這一步發生了什麼（課本用詞）
-       cmp   這一步有沒有做比較（拿來數比較次數） */
   var TRACE_CODE = [
     '定義 找出最小值位置',
     '　變數 資料位置 設為 1',
@@ -406,15 +369,13 @@
               '總共要比幾次？',
     worstWhy: '選擇排序每一輪都要把剩下的全部看一遍：9＋8＋7＋…＋1 ＝ 45 次。' +
               '（也就是「10 個裡任兩個配對」的數目。）',
-    worstAns: function (n) { return n * (n - 1) / 2; }
+    worstAns: function (n) { return n * (n - 1) / 2; },
+    insAsk: '一組有 <b>10</b> 筆資料，剛好<b>由大到小</b>（最壞的情況）。用<b>插入排序法</b>（從最後一張往前比）排成由小到大，' +
+            '總共要比幾次？',
+    insHow: '想想最壞的時候，每一張新牌從手上的最後一張往前比，要比過幾張才停。',
+    insWhy: '由大到小的時候，每一張新牌都要和手上的每一張比過：1＋2＋3＋…＋9 ＝ 45 次。'
   };
 
-  /* ── 補充教材：課本沒教、但畫面上看得到的東西 ──────────
-     ★ 老師 2026-08-18：「『🫧 氣泡排序法』不在課程內，
-       在旁加個補充介紹的按鈕，會有浮動視窗顯示簡介說明。」
-     ⚠️ 補充的第一句話就要說「這一段不考」——
-        不講的話，學生會把它當成第三種要背的排序法。
-     ⚠️ 內容要接回他**已經學過**的兩種，不要另開一套詞彙。 */
   var WHY = {
     bubble: {
       icon: '🫧', name: '氣泡排序法',
@@ -440,26 +401,6 @@
   };
 
   /* ── 三種排序法的說明（沿用 sort.html 原本的文案）───── */
-  /* ── 三種資料長相（排序大比拼用）────────────────────
-     ★ 老師 2026-08-17：「2. 動手試一次 就只有搜尋，沒有排序 …
-       應該是兩個都要，比較 搜尋的循序與二元速度差、
-       排序的選擇與插入速度差。這個在前面都是分開的單元吧？」
-       —— 對，第 6、7 關（排序）和第 8、9 關（搜尋）是分開教的，
-       第 10 關才是把它們放在一起比的地方，而原本只比了搜尋。
-     ★ 這三種情境是這一段的全部重點：
-         🎲 隨機　　選擇 45／插入 24
-         ✅ 已排好　選擇 45／插入 **9**
-         🔄 完全相反 選擇 45／插入 45
-       **選擇排序永遠 45 次**（不看資料長相），插入排序 9～45 都有。
-       那正是第 7 關的核心，也是這一關概念檢測第 2 題在問的。 */
-  /* ── 排序大比拼的資料量 ─────────────────────────────
-     ★ 老師 2026-08-18：「可以真實體驗大量數據排列的過程」。
-       10 筆看得清楚「現在在比哪兩根」，但那不叫「大量資料」——
-       600 筆才看得到一整片散亂的長條慢慢長成一道斜坡。
-     ⚠️ 兩種畫面**都要**，不是二選一：
-        10 筆解釋「怎麼排」，600 筆解釋「排起來有多久」。
-     ★ 600 筆的數字剛好接得上搜尋那一邊：
-        已排好的資料 → 選擇 179,700 次、插入 599 次（300 倍）。 */
   var CMP_SIZES = [10, 100, 600];
   /* 「大資料量」從哪一個開始算（過關條件要求至少跑一次大的） */
   var CMP_BIG = 100;
@@ -488,19 +429,12 @@
   }
 
   var INFO = {
-    /* ★ 老師 2026-08-18：「這裡面要加上畫重點標注」。
-       ⚠️ 這三行是學生進到這一步看到的**第一段字**，而讀純文字時眼睛是滑過去的。
-       ★ 用全站同一組螢光筆（shared/theme.css）：
-           黃（.hl）＝這一段真正的重點　藍（.hl-b）＝數量
-       ⚠️ 一段最多三四處。畫太多等於沒畫 —— 學生會略過所有黃色的東西。
-          ⇒ 只畫「這一步的變因」與「兩種排序真正的差別」，
-            操作說明（各排一次、三種都要跑）維持 <b>，那是指示不是重點。 */
     compare: {
       name: '排序大比拼', icon: '⚖️',
       rule: '<span class="hl">同一批資料</span>，讓<b>選擇排序</b>和<b>插入排序</b>各排一次，' +
             '看誰比得少 —— 三種資料長相都要跑過。',
       why: '選擇排序<span class="hl">不管資料長什麼樣，都要比 n(n-1)/2 次</span>；' +
-           '插入排序會因為<span class="hl">「資料本來就接近排好」</span>而變快很多。',
+           '插入排序（<b>從最後一張往前比</b>）會因為<span class="hl">「資料本來就接近排好」</span>而變快很多。',
       life: '整理手上的撲克牌：牌本來就差不多順的時候，' +
             '<span class="hl-b">你插幾張就好</span>；' +
             '牌全部倒著排的話，怎麼整理都一樣累。'
@@ -508,15 +442,8 @@
     selection: {
       name: '選擇排序法', icon: '🎯',
       rule: '每一回合從<b>未排序</b>裡點出最小的，它會被搬到<b>已排序</b>的最後一項。',
-      /* ⚠️ 名字跟著範例檔（.sb3）走：原始資料／已排序資料。
-         課本這一段寫「未排序數列／已排序數列」—— 意思一樣，
-         但學生在 Scratch 裡看到的清單是前者。 */
       why: '反覆從原始資料中找出<span class="hl">「最小值」</span>，把它加到已排序資料的最後一項，' +
-           '再從原始資料裡刪掉。<span class="hl">重複到原始資料清空為止。</span>',
-      /* ⚠️ 生活案例照課本 6-2（華森向麗娜學理牌的兩種方法）。
-         原本這裡寫的是「整理書箱」—— 我自己編的，課本沒有。
-         ★ 兩種排序法要用**同一個情境**才看得出差別，
-           那正是課本用同一副撲克牌示範兩次的用意。 */
+           '再從原始資料裡刪掉。<span class="hl">一直做到原始資料空了為止。</span>',
       life: '理牌方法一：<span class="hl">在翻開的所有牌裡找出最小的那張</span>，抽出來排好；'
           + '再從剩下的裡面找最小的，接在後面。'
     },
@@ -529,9 +456,11 @@
     },
     insertion: {
       name: '插入排序法', icon: '🃏',
-      rule: '點<b>橘框</b>那張新牌，再點左邊已排好的那一段裡<b>該插進去的位置</b>。',
+      rule: '點<b>橘框</b>那張新牌，再點<b>下面手牌</b>裡<b>該插進去的縫</b>（虛線框）。',
       why: '逐一把新資料插進已排序好的資料中：<span class="hl">和前面已排好的一一比較</span>，'
-         + '<span class="hl">找到對的位置插入</span>。',
+         + '<span class="hl">找到對的位置插入</span>。'
+         + '<br>這裡自動播放時是<b>從最後一張往前比</b>；課本的程式是<b>從第一張往後比</b>。'
+         + '排出來一樣，比的次數不一樣（等一下「拖牌插入」最後會比給你看）。',
       /* 課本 6-2 的理牌方法二 —— 和選擇排序同一副牌，差別才看得出來。 */
       life: '理牌方法二：蓋著的牌堆每次抽一張，'
           + '<span class="hl">直接插進手上已經排好的牌裡該去的位置</span>。'
@@ -557,8 +486,6 @@
     '.sl-shape b{font-size:15px;font-weight:900}',
     '.sl-shape .sub{display:block;font-size:12px;color:#ddd6fe;line-height:1.6}',
     '.sl-mini .sl-cell{min-width:30px;font-size:13px;padding:3px 6px}',
-    /* 「排序前的資料」——⚠️ 一定要有標籤：沒有標籤的一排數字看起來就是殘骸
-       （老師 2026-08-18：「為什麼還要列一個數字小卡？是不是前一版沒改到？」） */
     '.sl-before{margin-bottom:10px}',
     '.sl-before .lb{display:block;font-size:11.5px;font-weight:800;color:#64748b;',
     '  margin-bottom:4px}',
@@ -582,11 +509,6 @@
     '.sl-bars2 .sl-bar.cmp span{color:#b45309}',
     '.sl-bars2 .sl-bar.best{background:#8b5cf6}',
     '.sl-bars2 .sl-bar.ok{background:#4ade80}',
-    /* ── 大量資料的那一排（老師 2026-08-18）─────────────
-       ⚠️ 600 根長條不可以有 gap、不可以有圓角、不可以有 transition：
-          · gap 3px × 600 = 1800px，長條本身就被擠沒了
-          · 每秒重畫十幾次 × 600 個 transition，舊電腦會掉幀
-       ★ 也不印數字 —— 600 個數字疊在一起是一片黑。 */
     '.sl-bars2.big{gap:0;height:96px;padding:4px}',
     '.sl-bars2.big i{flex:1;min-width:0;background:#cbd5e1;align-self:flex-end}',
     '.sl-bars2.big i.cmp{background:#f59e0b}',
@@ -630,29 +552,13 @@
     '  border-radius:10px;font-size:15px;font-weight:700;font-family:inherit;color:#334155;',
     '  cursor:pointer;transition:.12s}',
     '.sl-cell:hover{border-color:#6366f1;background:#eef2ff}',
-    /* ⚠️ 這四條的**順序就是規則**（同權重，後面的贏）。
-       2026-08-12 踩到：原本 .card 排在 .sel 後面 ——
-       學生點下「橘框那張新牌」，畫面除了浮起 3px 之外**什麼都沒變**，
-       因為 .card 的橘色又把 .sel 的靛藍蓋回去了。
-       說明寫著「點橘框那張」，他點了卻看不出有沒有點到。
-       ⇒ 正確順序：已排好 → 橘框（這一張要處理）→ 點選中 → 出錯閃爍。
-          出錯一定要排最後，不然閃爍會被別的狀態蓋掉。 */
     '.sl-cell.done{border-color:#34d399;background:#dcfce7;color:#166534;cursor:default}',
     '.sl-cell.done:hover{background:#dcfce7}',
-    /* ── 這一回合要處理的那一張新牌 ─────────────────────
-       ⚠️⚠️ 老師 2026-08-18：「『這一回合要處理的是橘框那一張新牌』
-          但是並沒有亮橘框，只有外框造型不同。」
-          —— 原本只是 2px 的橘邊＋很淡的底色（#fff7ed）。
-          那個底色和白色差不到哪裡去，在投影機上更是完全看不出來；
-          旁邊的「已排好」是**綠底**，對比之下橘的那張看起來只是「沒有顏色」。
-       ★ 訊息裡指名「橘框那一張」，畫面上就必須真的有一張是橘的 ——
-         **文字說的和畫面看到的要是同一件事**。
-       ⇒ 實心橘底、白字、加粗邊、微微浮起，而且掛一個「這張」的小標。 */
-    '.sl-cell.card{border-color:#c2410c;background:#f97316;color:#fff;',
+    '.sl-cell.newc{border-color:#c2410c;background:#f97316;color:#fff;',
     '  box-shadow:0 3px 0 #c2410c;transform:translateY(-2px);position:relative}',
-    '.sl-cell.card:hover{background:#ea580c;border-color:#9a3412}',
+    '.sl-cell.newc:hover{background:#ea580c;border-color:#9a3412}',
     /* 小標：告訴他「就是這一張」—— 顏色再明顯，也要有字說清楚 */
-    '.sl-cell.card::after{content:"這張";position:absolute;top:-15px;left:50%;',
+    '.sl-cell.newc::after{content:"這張";position:absolute;top:-15px;left:50%;',
     '  transform:translateX(-50%);font-size:10px;font-weight:900;color:#c2410c;',
     '  background:#ffedd5;border-radius:9999px;padding:1px 6px;white-space:nowrap}',
     /* ⚠️ 這一條要把 .card 的橘色陰影也換掉 ——
@@ -665,10 +571,6 @@
     '.sl-slot{width:16px;height:38px;border:2px dashed #cbd5e1;border-radius:6px;',
     '  background:transparent;cursor:pointer;padding:0}',
     '.sl-slot:hover{border-color:#6366f1;background:#eef2ff}',
-    /* ★★ 最尾巴那一個插入點（老師 2026-08-18：「最大數排到最後不好表示」）。
-       ⚠️ 它和其他插入點長得一樣的話，「插在最後面」這個動作等於沒有畫面 ——
-          而那正是新牌比手上每一張都大時的**正確答案**。
-       ⇒ 畫寬一點、實線、帶一個往右的箭頭：看得出「這裡是尾巴」。 */
     '.sl-slot.last{width:30px;border-style:solid;border-color:#a5b4fc;',
     '  background:#eef2ff;position:relative}',
     '.sl-slot.last::after{content:"→";position:absolute;inset:0;display:flex;',
@@ -681,22 +583,8 @@
     '.sl-btn{background:#6366f1;color:#fff;border:0;border-radius:9px;padding:8px 15px;',
     '  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}',
     '.sl-btn:hover{background:#4f46e5}',
-    /* ── 補充教材：標記與浮動視窗（老師 2026-08-18）──────
-       ⚠️ 「補充」這兩個字一定要在按鈕上 —— 藏在說明裡的話，
-          學生看到的還是三顆長得一樣的按鈕。 */
     '.sl-card .ex{font-size:9.5px;font-weight:900;margin-left:4px;',
     '  background:#fde68a;color:#92400e;border-radius:9999px;padding:1px 5px;vertical-align:middle}',
-    /* ⚠️ 老師 2026-08-18：❓ 那顆圓按鈕「會跑出格子，排版不良」——
-       它和旁邊那排方形按鈕不同形狀也不同大小，夾著就是一個突出的小方塊。
-       ⇒ 做成**標籤的樣子**：藥丸形、小一號、琥珀色、沒有粗框。
-       ★ 形狀本身就在說「我是附註，不是另一個選項」。 */
-    /* ⚠️ 老師 2026-08-18：「『補充 ⓘ』加上底色標示會更明顯。」
-       原本是 #fef7c7 那種很淡的底 —— 在白色按鈕旁邊幾乎看不出來，
-       等於又回到「只有外框造型不同」那個問題（同一天講過的第 4 點）。
-       ★ 改成**實心的螢光黃**（#fcd34d）配深棕字：
-         和全站螢光筆同一個色系（theme.css 的 --marker 就是 250,204,21），
-         深棕字在黃底上的對比夠高，投影出來也讀得到。
-       ⚠️ 不用白字：白字配黃底的對比不到 3:1，投影機一打就糊掉。 */
     '.sl-ex{background:#fcd34d;border:1px solid #d97706;color:#78350f;',
     '  border-radius:9999px;padding:3px 10px;font-size:11.5px;font-weight:900;',
     '  cursor:pointer;font-family:inherit;line-height:1.5;margin-left:-3px;',
@@ -723,16 +611,6 @@
     '.sl-card .bd .note{background:#f8fafc;border-radius:10px;padding:9px 12px;',
     '  font-size:12.5px;color:#64748b}',
     '.sl-card .ft{padding:0 16px 14px;text-align:right}',
-    /* ── 播放動畫的那顆按鈕 ────────────────────────────
-       ⚠️⚠️ 老師 2026-08-18：「▶ 播放 600 筆的排序過程 這個也太不明顯了，找很久才發現」。
-          查下來原因很難堪：`.sl-side` **從頭到尾沒有任何 CSS** ——
-          那顆是瀏覽器的預設灰按鈕，塞在一整頁配好色的內容中間，
-          眼睛會直接把它當成頁面邊角的雜物跳過去。
-       ★ 我前一輪只改了按鈕上的**字**（「各排一次」→「播放」），
-         以為那樣就叫「入口明顯」—— 字改得再好，沒有樣式一樣看不到。
-         ⇒ 這一次改的是它長什麼樣、佔多大、在不在視線上。
-       ⚠️ 主要動作（播放）和次要動作（再放一次）要分得開：
-          兩顆長一樣的話，等於又回到「一片按鈕裡找一顆」。 */
     '.sl-go{background:#f5f3ff;border:2px dashed #c4b5fd;border-radius:14px;',
     '  padding:15px 14px;margin:13px 0;text-align:center}',
     '.sl-go button{background:#7c3aed;color:#fff;border:0;border-radius:11px;',
@@ -819,7 +697,27 @@
     '.sl-big .sl-code div{padding:3px 14px}',
     '.sl-big .sl-var span{padding:8px 16px;font-size:14.5px}',
     '.sl-big .sl-var span b{font-size:21px}',
-    '.sl-big .sl-note{font-size:14.5px;padding:12px 15px;min-height:48px}'
+    '.sl-big .sl-note{font-size:14.5px;padding:12px 15px;min-height:48px}',
+    '.sl-pred{background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:12px 16px;margin:10px 0}',
+    '.sl-pred .q{font-size:14px;line-height:1.85;color:#7c2d12}',
+    '.sl-pred .q b{color:#c2410c}',
+    '.sl-ruler{position:relative;height:78px;margin:8px 18px 2px;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.sl-ruler.live{cursor:pointer}',
+    '.sl-ruler .trk{position:absolute;left:0;right:0;top:28px;height:9px;border-radius:9px;',
+    '  background:linear-gradient(90deg,#bbf7d0,#fed7aa 55%,#fecaca)}',
+    '.sl-ruler .tk{position:absolute;top:42px;transform:translateX(-50%);font-size:11.5px;font-weight:800;color:#9a3412;white-space:nowrap}',
+    '.sl-ruler .tk::before{content:"";position:absolute;left:50%;top:-6px;width:2px;height:5px;background:#fb923c}',
+    '.sl-ruler .tk.sel{color:#6d28d9}',
+    '.sl-ruler .tok{position:absolute;top:0;transform:translateX(-50%);font-size:27px;line-height:1;cursor:grab;',
+    '  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .08s}',
+    '.sl-ruler .tok.unset{opacity:.5}',
+    '.sl-ruler .tok.real{top:56px;font-size:19px;cursor:default}',
+    '.sl-pred .row{display:flex;align-items:center;gap:10px;font-size:14px;color:#7c2d12;margin-top:2px}',
+    '.sl-pred .row button{background:#fff;border:2px solid #fdba74;color:#9a3412;border-radius:9px;',
+    '  width:38px;height:34px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}',
+    '.sl-pred .row b{font-size:20px;color:#c2410c}',
+    '.sl-go button:disabled{background:#cbd5e1;box-shadow:none;cursor:not-allowed;animation:none}',
+    '.sl-big .sl-pred .q,.sl-big .sl-pred .row{font-size:15px}'
   ].join('');
 
   function ensureStyle() {
@@ -843,8 +741,6 @@
     var order = opts.order || 'asc';
     var info = INFO[mode] || INFO.selection;
 
-    /* ⚠️ 不要寫 `opts.size || 6` —— 那就是老師 2026-08-18 指出的
-       「每次都是 6 筆」。沒指定就交給 makeItems 抽 6～10。 */
     var items = (opts.items && opts.items.length) ? opts.items.slice() : makeItems(opts.size, order);
     var unsorted = items.slice(), done = [];        // 選擇排序用
     var arr = items.slice(), boundary = 1, sel = null;  // 氣泡／插入用
@@ -854,6 +750,7 @@
          他能不能在動手之前說出「這一組要比幾次」。
        三個難度的定義在 shared/labtest.js（三支實驗室共用）。 */
     var freePassed = false, lvNow = 0, cleared = {}, guess = null, errs = 0;
+    var WS = opts.shell ? 8 + Math.floor(Math.random() * 6) : TESTS.worstSize;        // 「最壞情況」那一題的資料量：關卡頁裡每次不一樣
     var testMsg = '', testKind = 'info';
     /* 自動播放的狀態。
        ⚠️ 一定要在 render() 之前宣告 —— render() 會叫 auto()，
@@ -868,17 +765,9 @@
     var cmpN = CMP_SIZES[0], cmpShape = '', cmpItems = [];
     var cmpSel = 0, cmpIns = 0, cmpOn = 0, cmpTimer = null, cmpTable = {};
     var cmpAt = 0;      // 排序過程播到第幾格（兩邊共用同一個計時器）
-    /* ── 大量資料（老師 2026-08-18：「可以真實體驗大量數據排列的過程」）──
-       ⚠️ 大資料量走的是另一條路：runner() 就地排、不留歷史（見 PLAN_MAX）。
-          所以這一輪不是「播到第幾格」，而是「兩台機器各走了幾步」。
-       rnSel／rnIns：兩台跑者　ranBig：有沒有用大資料量跑過（過關條件之一） */
     var rnSel = null, rnIns = null, ranBig = false;
-    /* 排序過程每一格停多久。
-       ⚠️ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-          原本是 22 毫秒 —— 10 筆資料約 88 格，整段「不到 2 秒」就結束了，
-          學生還在看說明，長條已經全綠。畫面上就只剩「結果」，沒有「過程」。
-       ★ 60 毫秒 → 約 5 秒，看得到一根一根被比、一根一根變綠。
-       ⚠️ opts.stepMs = 0 是測試用的：0 就同步跑完，不開計時器。 */
+    var usePred = !!opts.predict && mode === 'compare';
+    var cmpPred = null;
     var CMP_MS = (opts.stepMs != null) ? Number(opts.stepMs) : 60;
 
     host.className = 'sl' + (opts.big ? ' sl-big' : '');
@@ -910,14 +799,6 @@
       };
     }
 
-    /* ── 換一組新資料 ────────────────────────────────────
-       ⚠️⚠️ 老師 2026-08-18：搜尋那兩關「過了第一關後換題會是相同數字」，
-          「選擇排序法忘了加上這個規則」。
-       ★ 兩件事要一起做，少一件都還是會被學生看成「沒換」：
-         ① 新的一組**不可以和上一組一樣**（隨機沒有這個保證）
-         ② 挑戰要換題的時候**系統自己換** —— 見 finish() 裡的說明。
-       ⚠️ 重抽有次數上限：抽不到就算了。
-          寧可偶爾重複，也不要為了「一定不一樣」卡在迴圈裡。 */
     function newItems() {
       var was = items.join(',');
       var a = null;
@@ -932,6 +813,7 @@
       items = a;
       unsorted = items.slice(); done = []; arr = items.slice();
       boundary = 1; sel = null; round = 0;
+      if (pl) { stop(); pl = null; }        // 自動播放也跟著換（見 auto()）
     }
 
     function body() {
@@ -981,14 +863,6 @@
       out += '<div class="sl-shape"><span class="ic">' + sh.icon + '</span>' +
              '<span class="tx"><b>' + sh.name + '　' + comma(cmpN) + ' 筆</b>' +
              '<span class="sub">' + sh.note + '</span></span></div>';
-      /* ── 這一批資料長什麼樣 ────────────────────────────
-         ⚠️ 老師 2026-08-18：「10 筆資料為什麼還要列一個 41710892365 數字小卡？
-            是不是前一個版本沒有改到？」—— 看起來像殘骸，因為它**沒有標籤**，
-            而且動畫開始之後它還留在那裡，顯示的是**排序前**的順序，
-            旁邊的長條卻正在排 —— 兩個相衝突的畫面擺在一起。
-         ★ 它其實有用，但只在按下播放**之前**：
-           「✅ 已經排好」那一列會是 1 2 3 4 5…，一眼就看得出資料長相不同。
-         ⇒ 播放前才顯示，而且加上標籤說明它是什麼。 */
       if (!cmpOn) {
         out += '<div class="sl-before"><span class="lb">排序前的資料</span>' +
           (cmpN <= PLAN_MAX
@@ -1000,28 +874,18 @@
             : '<div class="sl-bars2 big">' + barsFlat(cmpItems) + '</div>') + '</div>';
       }
 
+      if (usePred && !cmpOn) out += predHtml();
       if (cmpN > PLAN_MAX) return out + cmpBigHtml() + cmpTable2();
 
       var selP = plan(cmpItems, 'selection', 'asc');
       var insP = plan(cmpItems, 'insertion', 'asc');
       var sel = selP.compares, ins = insP.compares;
       if (!cmpOn) {
-        /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-           ⚠️ 原本只有一顆按鈕，按鈕上寫「各排一次」——
-              從字面上看不出按下去會有**動畫**，也看不出要看什麼。
-           ⇒ 按鈕寫成「播放」，下面一句話講清楚等一下會看到什麼。 */
         out += goBox('▶ 播放排序過程',
           '按下去之後，上面這排數字會變成<b>兩排長條</b>，' +
           '一根一根被比、一根一根排好 —— 看誰先排完。' +
           (cmpTable[cmpShape] ? '<br>（這一種你看過了，可以再看一次）' : ''));
       } else {
-        /* ★★ 老師 2026-08-17：「第十關能有真實的排序過程嗎？
-             模擬散亂的資料，一個一個排好的過程？」
-           ⚠️ 原本這裡只有兩條進度條 —— 那是**次數**，不是**過程**：
-              學生看到兩條線在跑，但不知道資料發生了什麼事。
-           ★ plan() 的每一格本來就帶著「這一刻的陣列長什麼樣、正在比哪兩個」，
-             大比拼卻只用了它的總次數，把過程丟掉了。
-           ⇒ 兩排長條同時排給他看：正在比的兩根會亮，排好的變綠。 */
         var fs1 = selP.frames[Math.min(cmpAt, selP.frames.length - 1)];
         var fs2 = insP.frames[Math.min(cmpAt, insP.frames.length - 1)];
         var lane = function (cls, name, f, now, max, plen) {
@@ -1041,6 +905,7 @@
               : '選擇 ' + hlb(sel) + ' 次、插入 ' + hlb(ins) + ' 次 —— 插入少了 ' +
                 hl((sel - ins) + ' 次') + '。') +
             '<br>⚠️ 注意看：<b>選擇排序永遠是 ' + sel + ' 次</b>，三種資料長相都一樣。</div>' +
+            predDoneHtml(ins) +
             '<div class="sl-side"><button data-cmp="1">↺ 再放一次動畫</button></div>';
         }
         out += '</div>';
@@ -1048,12 +913,6 @@
       return out + cmpTable2();
     }
 
-    /* ── 大量資料的排序過程 ────────────────────────────
-       ★ 老師 2026-08-18：「可以真實體驗大量數據排列的過程」。
-       ⚠️ 這一段和小資料量長得像，但底下完全不同：
-          小的是「播放事先算好的每一格」，大的是「兩台機器現在正在排」。
-          所以這裡沒有 note 可以印 —— 一次跳一千多次比較，
-          逐句解說反而是假的。改成講「現在排到哪裡」。 */
     function cmpBigHtml() {
       if (!cmpOn) {
         /* ⚠️ 只講選擇排序的次數，**不要**先算插入的 ——
@@ -1094,6 +953,7 @@
                 : '插入少了 ' + hl(comma(s - i) + ' 次') + '。')) +
           '<br>⚠️ ' + comma(cmpN) + ' 筆資料，選擇排序<b>永遠</b>比 ' + comma(s) +
           ' 次 —— 換成哪一種資料長相都一樣。</div>' +
+          predDoneHtml(i) +
           '<div class="sl-side"><button data-cmp="1">↺ 再放一次動畫</button></div>';
       }
       return out + '</div>';
@@ -1123,10 +983,6 @@
       return out;
     }
 
-    /* ── 還差什麼 ──────────────────────────────────────
-       ⚠️ 過關條件有幾項，畫面上就要有幾個勾。
-          （這是第三次踩同一個坑：第 9 關的實驗室、第 10 關的搜尋，
-            兩次都是我把條件加嚴、卻只用一行小字提示。） */
     function todoHtml() {
       var rows = SHAPES.map(function (sh) {
         var r = rec(sh.key);
@@ -1142,27 +998,98 @@
              (SHAPES.length + 1) + '</div><ul>' + rows.join('') + '</ul></div>';
     }
 
-    /* ── 「按這裡」的區塊 ──────────────────────────────
-       ⚠️⚠️ 老師 2026-08-18：「▶ 播放 600 筆的排序過程 這個也太不明顯了，找很久才發現」。
-          ★ 一顆按鈕再怎麼寫字，在一整頁內容裡就只是一顆按鈕。
-            要被找到的東西不能只是「有」，它得**佔位置**：
-            自己一塊、留白、虛線框、大字，還有一句「按下去會發生什麼」。
-       ⚠️ 這個區塊一次只能有一個 —— 兩個「主要動作」等於沒有主要動作。 */
-    /* ── 螢光筆 ────────────────────────────────────────
-       ★ 老師 2026-08-18：「結論要加上螢光筆畫線記號，之前也有使用過這個功能，
-         這樣學生在看完大量資料後才會更有感受。」
-       ★ 沿用全站既有的兩支筆（shared/theme.css）：
-           黃（.hl）＝這一段真正的結論　藍（.hl-b）＝數量
-       ⚠️ 樣式**不要**在這裡再寫一份 —— theme.css 已經有了，
-          兩份會慢慢長得不一樣，而且沒有人會發現是哪一天開始的
-          （levelpage.test.js 就在盯這一條）。
-       ⚠️ 一段最多兩三處。畫太多等於沒畫 —— 學生會略過所有黃色的東西。 */
     function hl(t) { return '<span class="hl">' + t + '</span>'; }
     function hlb(t) { return '<span class="hl-b">' + t + '</span>'; }
 
     function goBox(label, cap) {
-      return '<div class="sl-go"><button data-cmp="1">' + label + '</button>' +
-             '<div class="cap">' + cap + '</div></div>';
+      var lock = usePred && !cmpOn && cmpPred == null;
+      return '<div class="sl-go"><button data-cmp="1"' + (lock ? ' disabled' : '') + '>' + label + '</button>' +
+             '<div class="cap">' + (lock ? '⬆️ 先把 🃏 拖到你猜的位置，才能播放。<br>' : '') + cap + '</div></div>';
+    }
+
+    /* ── 先猜再播的尺：0 ～ 選擇排序的次數 ──────────────────────
+       ⚠️ 拖的時候只動 🃏 和那一行字，放開才重畫（整段重畫的話拖到一半會斷）。 */
+    function selOf() { return costOf(cmpItems, 'selection', 'asc').compares; }
+    function predRuler(v, real) {
+      var max = selOf() || 1;
+      var pct = function (x) { return (Math.max(0, Math.min(max, x)) / max * 100).toFixed(2); };
+      var live = (real == null);
+      var ticks = [0, 0.25, 0.5, 0.75].map(function (f) {
+        var x = Math.round(max * f);
+        return '<span class="tk" style="left:' + pct(x) + '%">' + comma(x) + '</span>';
+      }).join('') + '<span class="tk sel" style="left:100%">🎯 選擇 ' + comma(max) + '</span>';
+      return '<div class="sl-ruler' + (live ? ' live' : '') + '"' +
+             (live ? ' id="sl-ruler" tabindex="0" role="slider" aria-label="猜插入排序要比幾次" aria-valuemin="0" aria-valuemax="' +
+                     max + '"' + (v != null ? ' aria-valuenow="' + v + '"' : '') : '') + '>' +
+             '<div class="trk"></div>' + ticks +
+             '<span class="tok' + (v == null ? ' unset' : '') + '" id="' + (live ? 'sl-ptok' : '') +
+             '" style="left:' + pct(v == null ? 0 : v) + '%">🃏</span>' +
+             (live ? '' : '<span class="tok real" style="left:' + pct(real) + '%" title="實際">✅</span>') +
+             '</div>';
+    }
+    function predHtml() {
+      var max = selOf();
+      return '<div class="sl-pred"><div class="q">🤔 <b>先猜再播</b>：這一批「' + shapeOf(cmpShape).name + '」的 ' +
+             comma(cmpN) + ' 筆資料，<b>插入排序</b>（從最後一張往前比）要比幾次？' +
+             '選擇排序不看資料長相，一定是 <b>' + comma(max) + '</b> 次（尺的最右邊）。' +
+             '把 🃏 <b>拖</b>到你猜的位置。<span style="opacity:.75">（拖不順：按 −／＋）</span></div>' +
+             predRuler(cmpPred) +
+             '<div class="row"><button data-pn="-1" aria-label="少一點">−</button>' +
+             '<span id="sl-pv">' + (cmpPred == null ? '還沒猜' : '你猜 <b>' + comma(cmpPred) + '</b> 次') + '</span>' +
+             '<button data-pn="1" aria-label="多一點">＋</button></div></div>';
+    }
+    function predDoneHtml(ins) {
+      if (!usePred || cmpPred == null) return '';
+      var max = selOf() || 1, d = Math.abs(cmpPred - ins) / max;
+      return '<div class="sl-pred"><div class="q">🃏 你猜插入排序 <b>' + comma(cmpPred) + '</b> 次，' +
+             '✅ 實際 <b>' + comma(ins) + '</b> 次' +
+             (d <= 0.05 ? ' —— 很準！' : d <= 0.2 ? ' —— 有點接近。' : ' —— 差滿多的，想想看為什麼。') +
+             '</div>' + predRuler(cmpPred, ins) + '</div>';
+    }
+    function setPred(v, kb) {
+      if (!usePred || !cmpShape || cmpOn) return;
+      var max = selOf();
+      cmpPred = Math.max(0, Math.min(max, Math.round(v)));
+      body();
+      say(true, '記下來了：你猜插入排序要比 <b>' + comma(cmpPred) + '</b> 次。按「▶ 播放」看看準不準。');
+      if (kb) { var r = host.querySelector('#sl-ruler'); if (r) r.focus(); }
+    }
+    function wirePred(b) {
+      var rl = b.querySelector('#sl-ruler');
+      var step = function () { return Math.max(1, Math.round(selOf() / 20)); };
+      [].forEach.call(b.querySelectorAll('[data-pn]'), function (el) {
+        el.onclick = function () {
+          var cur = cmpPred == null ? Math.round(selOf() / 2) : cmpPred;
+          setPred(cur + Number(el.dataset.pn) * step());
+        };
+      });
+      if (!rl) return;
+      var max = selOf() || 1;
+      var valAt = function (x) {
+        var r = rl.getBoundingClientRect();
+        return Math.max(0, Math.min(max, Math.round((x - r.left) / (r.width || 1) * max)));
+      };
+      var show = function (v) {
+        var t = rl.querySelector('#sl-ptok');
+        if (t) { t.style.left = (v / max * 100) + '%'; t.classList.remove('unset'); }
+        var pv = b.querySelector('#sl-pv');
+        if (pv) pv.innerHTML = '你猜 <b>' + comma(v) + '</b> 次';
+      };
+      var dv = null;
+      rl.addEventListener('pointerdown', function (e) {
+        dv = valAt(e.clientX); show(dv);
+        try { rl.setPointerCapture(e.pointerId); } catch (er) {}
+        e.preventDefault();
+      });
+      rl.addEventListener('pointermove', function (e) { if (dv == null) return; dv = valAt(e.clientX); show(dv); });
+      var up = function () { if (dv == null) return; var v = dv; dv = null; setPred(v); };
+      rl.addEventListener('pointerup', up);
+      rl.addEventListener('pointercancel', up);
+      rl.addEventListener('keydown', function (e) {
+        var cur = cmpPred == null ? Math.round(max / 2) : cmpPred;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setPred(cur + step(), true); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setPred(cur - step(), true); e.preventDefault(); }
+      });
     }
 
     /** 這一種資料長相跑過的紀錄（跑過就記，不分資料量） */
@@ -1220,6 +1147,7 @@
     }
 
     function wireCmp(b) {
+      if (usePred) wirePred(b);
       [].forEach.call(b.querySelectorAll('[data-shape]'), function (el) {
         el.onclick = function () { startShape(el.dataset.shape); };
       });
@@ -1235,7 +1163,7 @@
     function startSize(n) {
       if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; }
       cmpN = n; cmpOn = 0; cmpSel = 0; cmpIns = 0; cmpAt = 0;
-      rnSel = rnIns = null;
+      rnSel = rnIns = null; cmpPred = null;     // 資料換了，猜的要重猜
       if (cmpShape) cmpItems = shapeOf(cmpShape).make(cmpN);
       body();
       say(true, n >= CMP_BIG
@@ -1247,18 +1175,23 @@
     function startShape(k) {
       if (cmpTimer) { clearInterval(cmpTimer); cmpTimer = null; }
       cmpShape = k; cmpOn = 0; cmpSel = 0; cmpIns = 0; cmpAt = 0;
-      rnSel = rnIns = null;
+      rnSel = rnIns = null; cmpPred = null;
       cmpItems = shapeOf(k).make(cmpN);
       body();
       /* ⚠️ say(ok, msg) 的第一個參數是**布林**（sortlab 和 searchlab 不一樣，
          那一支收的是 'good'／'bad' 字串）。傳字串的話 'bad' 是 truthy，
          會顯示成綠色的成功訊息 —— 不會報錯，只是顏色一直是對的。 */
       say(true, '這一批資料是「' + shapeOf(k).name + '」的。' +
-                '兩種排序法各排一次，看誰比得少。');
+                (usePred ? '播放之前<b>先猜</b>：把 🃏 拖到你覺得插入排序要比幾次的位置。'
+                         : '兩種排序法各排一次，看誰比得少。'));
     }
 
     function startCmp() {
       if (!cmpShape || cmpTimer) return;
+      if (usePred && !cmpOn && cmpPred == null) {
+        say(false, '先猜再播：把 🃏 拖到你猜的位置（或按 −／＋），才能播放。');
+        return;
+      }
       if (cmpN > PLAN_MAX) return startBig();
       var selP = plan(cmpItems, 'selection', 'asc');
       var insP = plan(cmpItems, 'insertion', 'asc');
@@ -1388,7 +1321,7 @@
     }
 
     function selHtml() {
-      return '<div class="sl-round">第 ' + round + ' 回合</div>' +
+      return '<div class="sl-round">' + (unsorted.length ? '第 ' + (done.length + 1) + ' 回合' : '排好了，一共 ' + done.length + ' 回合') + '</div>' +
         row('未排序', unsorted, true) + row('已排序', done, false);
     }
     function row(tag, list, live) {
@@ -1401,26 +1334,6 @@
           : '<span class="sl-empty">（空的）</span>') + '</div>';
     }
 
-    /* ── 插入排序：兩排（老師 2026-08-18）────────────────
-       ★ 「插入排序的『動手試一次』應該也要使用兩排，
-         不然最大數排到最後不好表示。」—— 說得對，而且是兩個問題疊在一起：
-
-       ⚠️ 問題一：新牌**比手上每一張都大**的時候，正確的插入點是
-          已排好那一段的**最尾巴**，而它剛好緊貼在橘框新牌的左邊。
-          一整排的畫面上，那個插入點和「新牌本來的位置」看起來一模一樣 ——
-          學生做對了也感覺不出自己做了什麼，做錯了也看不出差在哪。
-
-       ⚠️ 問題二：一整排的排法讓「已排好」和「還沒抽」黏在一起，
-          而 INFO.insertion.life 講的是**兩疊牌**：
-          「蓋著的牌堆每次抽一張，插進手上已經排好的牌裡」。
-          畫面和比喻對不上，學生要自己在腦中翻譯一次。
-
-       ⇒ 拆成兩排，和選擇排序同一個版型（那一邊本來就是兩排）：
-           🖐️ 手上排好的牌　＋ 插入點（含**最尾巴**那一個）
-           🂠 還沒抽的牌堆　第一張＝這一回合的新牌（橘框）
-       ⚠️ 資料結構完全不動 —— 還是同一個 arr 和 boundary，
-          slot 的編號也照舊（0～boundary）。
-          動了資料結構的話，checkInsertion／doInsert／驗收挑戰都要跟著改。 */
     function insHtml() {
       var hand = '<div class="sl-row"><span class="sl-tag">🖐️ 手上排好的牌</span>';
       for (var i = 0; i < boundary; i++) {
@@ -1440,12 +1353,12 @@
         pile += '<span class="sl-empty">（抽完了）</span>';
       } else {
         for (var k = boundary; k < arr.length; k++) {
-          var cls = 'sl-cell' + (k === boundary ? ' card' : '') + (sel === k ? ' sel' : '');
+          var cls = 'sl-cell' + (k === boundary ? ' newc' : '') + (sel === k ? ' sel' : '');
           pile += '<button class="' + cls + '" data-i="' + k + '">' + esc(arr[k]) + '</button>';
         }
       }
       pile += '</div>';
-      return '<div class="sl-round">第 ' + boundary + ' 張已經排好</div>' + pile + hand;
+      return '<div class="sl-round">手上 ' + boundary + ' 張已經排好</div>' + pile + hand;
     }
 
     /* 氣泡：一整排（它本來就是在同一排上兩兩交換，拆成兩排反而不對） */
@@ -1458,7 +1371,7 @@
         var cls = 'sl-cell';
         if (mode === 'insertion') {
           if (i < boundary) cls += ' done';
-          else if (i === boundary) cls += ' card';
+          else if (i === boundary) cls += ' newc';
         }
         if (sel === i) cls += ' sel';
         out += '<button class="' + cls + '" data-i="' + i + '">' + esc(v) + '</button>';
@@ -1475,7 +1388,7 @@
       m.innerHTML = (ok ? '✓ ' : '✗ ') + msg;
     }
     function flash(el) {
-      errs++;                     // 零失誤那一關要數
+      errs++; if (opts.onMiss) opts.onMiss();                     // 零失誤那一關要數
       if (!el) return;
       el.classList.add('bad');
       setTimeout(function () { el.classList.remove('bad'); }, 650);
@@ -1527,14 +1440,14 @@
         return;
       }
       sel = i; body();
-      say(true, '選好了。現在點左邊要插進去的位置（虛線框）。');
+      say(true, '選好了。現在點下面手牌裡要插進去的縫（虛線框）。');
     }
 
     function slot(pos) {
       if (mode !== 'insertion') return;
       if (sel === null) { say(false, '先點橘框那張新牌。'); return; }
       var r = checkInsertion(arr, boundary, pos, order);
-      if (!r.ok) { say(false, r.msg); return; }
+      if (!r.ok) { flash(null); say(false, r.msg); return; }            // 插錯縫也算錯一次（零失誤那一關原本沒數到）
       arr = doInsert(arr, boundary, pos);
       sel = null; boundary++;
       body();
@@ -1550,7 +1463,7 @@
       if (freePassed) return;
       freePassed = true;
       if (!global.LABTEST) { finishAll(); return; }
-      lvNow = 1;
+      lvNow = 1; stop(); pl = null;
       /* ⚠️⚠️ 開挑戰之前一定要換一組新的，有兩個理由：
          ① 第 1 關問「上面那 N 筆用這個排序法要比幾次」——
             但畫面上那一排是他**剛剛排好的結果**，不是原始順序。
@@ -1588,7 +1501,7 @@
         box.innerHTML = head +
           '<div class="q">這一組 <b>' + items.length + '</b> 筆資料：' +
           '<b style="color:#4338ca">' + items.map(esc).join('、') + '</b><br>' +
-          '用<b>' + info.name + '</b>排好，總共要<b>比幾次</b>？' +
+          '用<b>' + info.name + '</b>' + (mode === 'insertion' ? '（<b>從手上的最後一張往前比</b>，遇到不比自己大的就停）' : '') + '排好，總共要<b>比幾次</b>？' +
           '<br><span style="font-size:12.5px">想不出來？下面的自動播放會幫你數 ——' +
           '但先自己猜一個。</span></div>' +
           '<div class="row"><input id="sl-g" type="number" min="1" placeholder="次數">' +
@@ -1600,13 +1513,13 @@
           '<br>目前這一題已經錯了 <b>' + errs + '</b> 次。</div></div>';
       } else {
         box.innerHTML = head +
-          '<div class="q">' + TESTS.worstAsk +
+          '<div class="q">' + (mode === 'insertion' ? TESTS.insAsk : TESTS.worstAsk).replace('<b>10</b>', '<b>' + WS + '</b>') +
           '<br><span style="font-size:12.5px">這一關<b>不必真的排</b> ——' +
-          '想想每一輪要看幾個。</span></div>' +
+          (mode === 'insertion' ? TESTS.insHow : '想想每一輪要看幾個。') + '</span></div>' +
           '<div class="row"><input id="sl-g" type="number" min="1" placeholder="次數">' +
           '<button data-g="3">送出答案</button></div></div>';
       }
-      box.innerHTML += '<div class="lt-say ' + testKind + '" id="sl-tsay">' +
+      box.innerHTML += '<div class="lt-say ' + testKind + '" id="sl-tsay"' + (testMsg ? '' : ' style="display:none"') + '>' +
                        (testMsg || '　') + '</div>';
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(Number(el.dataset.g)); };
@@ -1629,22 +1542,29 @@
           tsay('good', '猜中了 —— 真的是 <b>' + real + '</b> 次 ⭐<br>' +
                        '下一關：<b>已經換了一組新的</b>，這一次<b>全程不能點錯</b>。');
         } else {
+          var other = mode === 'insertion' ? frontCompares(items, order) : null;
+          if (other !== null && v === other) {
+            tsay('bad', '你數的是<b>從第一張往後比</b>（剛好 ' + v + ' 次，沒有數錯）。這一題問的是<b>從手上的最後一張往前比</b> ——' +
+                        '換個方向再數一次看看。');
+            return;
+          }
           tsay('bad', '你猜 ' + v + '，實際是 <b>' + real + '</b> 次。' +
                       '<br>用下面的自動播放按「下一步」數一遍，看看差在哪 —— 然後再猜一次。');
         }
         return;
       }
-      var want = TESTS.worstAns(TESTS.worstSize);
+      var want = TESTS.worstAns(WS), why = mode === 'insertion' ? TESTS.insWhy : TESTS.worstWhy;
+      if (WS !== TESTS.worstSize) why = why.replace('9＋8＋7＋…＋1 ＝ 45', (WS - 1) + '＋' + (WS - 2) + '＋…＋1 ＝ ' + want).replace('1＋2＋3＋…＋9 ＝ 45', '1＋2＋3＋…＋' + (WS - 1) + ' ＝ ' + want).replace('10 個裡', WS + ' 個裡');
       if (v === want) {
         cleared[3] = true; lvNow = 4;
-        tsay('good', '對了 —— <b>' + want + '</b> 次。' + TESTS.worstWhy +
+        tsay('good', '對了 —— <b>' + want + '</b> 次。' + why +
                      '<br>三關全過，證書拿到了 ★★★');
         render(); finishAll();
       } else {
-        tsay('bad', '不是 ' + v + ' 次。' + TESTS.worstWhy + '<br>再想一次。');
+        tsay('bad', '不是 ' + v + ' 次。' + why + '<br>再想一次。');
       }
     }
-    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); }
+    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); if (kind === 'bad' && opts.onMiss && lvNow !== 2) opts.onMiss(); if (kind === 'good' && opts.onStage) opts.onStage(); }
 
     /* ── 變數追蹤區（只有第 6 關開）─────────────────
        ★ 位置在「手動」和「自動」中間，順序是刻意的：
@@ -1656,7 +1576,7 @@
     function trace() {
       var box = host.querySelector('#sl-trace');
       if (!box) return;
-      if (!opts.trace || !passed) { box.innerHTML = ''; return; }
+      if (!opts.trace || opts.shell || !passed) { box.innerHTML = ''; return; }          // 下學期關卡頁：下一題「當一次電腦」就是親手做這一段
       /* 用課本的那一組（8、5、10、1、7）—— 學生對得回課本 p.193 的表。 */
       if (!tr) { tr = traceMin(opts.traceItems || [8, 5, 10, 1, 7], order); tAt = 0; }
       var s = tr.steps[tAt], vals = opts.traceItems || [8, 5, 10, 1, 7];
@@ -1704,13 +1624,17 @@
       var box = host.querySelector('#sl-auto');
       if (!box) return;
       if (opts.auto === false || !passed) { box.innerHTML = ''; return; }
-      if (!pl) { pl = plan(makeItems(opts.autoSize || 30, order), algo, order); at = 0; }
+      var same = lvNow === 1;
+      if (!pl) { pl = plan(same ? items.slice() : makeItems(opts.autoSize || 30, order), algo, order); at = 0; }
       var f = pl.frames[at];
       box.className = 'sl-auto';
       var last = at >= pl.frames.length - 1;
       box.innerHTML =
-        '<h4>📺 換 ' + f.arr.length + ' 筆資料，一步一步看它怎麼排</h4>' +
-        '<div class="lead">你剛剛用手排六個。同樣的方法，' + f.arr.length + ' 筆要比幾次？' +
+        (same
+          ? '<h4>📺 就是上面那一組 ' + f.arr.length + ' 筆，一步一步看它怎麼排</h4>' +
+            '<div class="lead">先自己猜一個次數送出，再按「下一步」數數看。'
+          : '<h4>📺 換 ' + f.arr.length + ' 筆資料，一步一步看它怎麼排</h4>' +
+            '<div class="lead">你剛剛用手只排幾個。同樣的方法，' + f.arr.length + ' 筆要比幾次？') +
         '<br><b>看不懂就按「下一步」</b> —— 每一步下面都會告訴你它剛才做了什麼。' +
         '想快轉再按「自動播放」。</div>' +
         '<div class="sl-bars" id="sl-bars"></div>' +
@@ -1718,23 +1642,8 @@
            不固定的話按一下「下一步」整頁就往上下彈一格。 */
         '<div class="sl-say" id="sl-say">' + (f.note || '　') + '</div>' +
         '<div class="sl-ctrl">' +
-        /* ★★ 老師 2026-08-18：「『🫧 氣泡排序法』不在課程內，
-             在旁加個補充介紹的按鈕，會有浮動視窗顯示簡介說明。」
-             （第 6、7 關都要 —— 這一區兩關共用，所以改一次兩邊都有。）
-           ⚠️ 課本第 6 章只教選擇與插入。氣泡放在這裡是**補充**，
-              但畫面上和另外兩顆長得一模一樣 ——
-              學生會以為它也是要考的，或是以為自己漏學了一種。
-           ⇒ 標一個「補充」，旁邊給一顆 ❓ 打開說明。 */
         ['selection', 'insertion', 'bubble'].map(function (m) {
           var extra = (m === 'bubble');
-          /* ⚠️ 老師 2026-08-18：「那個 ❓ 會跑出格子，排版不良，
-             『補充』標籤的型態可能比較適合。」
-             —— 原本是一顆圓的 ❓ 小按鈕：它和旁邊那排方形按鈕
-             既不同形狀也不同大小，夾在中間就變成一個突出的小方塊。
-             ⇒ 標籤**本身**就是按鈕：藥丸形、小一號、琥珀色，
-               形狀上明顯是「附註」而不是「另一個選項」。
-             ★ 這樣也少一個元素 —— 原本「靜態的補充字樣」和「❓ 按鈕」
-               其實在講同一件事，擺兩個只是把版面弄擠。 */
           return '<button data-algo="' + m + '"' +
                  (m === algo ? ' class="on"' : '') + '>' +
                  INFO[m].icon + ' ' + INFO[m].name + '</button>' +
@@ -1744,7 +1653,7 @@
         (last ? '<button data-again="1">↺ 再看一次</button>'
               : '<button data-step="1">⏭ 下一步</button>' +
                 '<button data-play="1">' + (timer ? '⏸ 暫停' : '▶ 自動播放') + '</button>') +
-        '<button data-new="1">🎲 換一組</button>' +
+        (same ? '' : '<button data-new="1">🎲 換一組</button>') +
         '<span class="num">第 ' + at + ' 步　比較次數 <b>' + f.n + '</b>' +
         (last ? '　✅ 排好了' : '') + '</span></div>';
       bars(f);
@@ -1761,13 +1670,6 @@
       });
     }
 
-    /* ── 補充說明的浮動視窗 ────────────────────────────
-       ★ 老師 2026-08-18 指定：氣泡排序法不在課程內，要有補充介紹。
-       ⚠️ 用**模態**（蓋一層黑幕）而不是展開一段文字：
-          展開的話整頁會往下推，學生剛才在看的長條就跑掉了。
-       ⚠️ 三件事一定要做，不然它會變成一個關不掉的東西：
-          ① 黑幕點下去要能關　② Esc 要能關　③ 一定要有一顆看得見的關閉鈕
-       ⚠️ 而且要講清楚「這一段不考」—— 補充教材最怕的是學生以為要背。 */
     /* ⚠️ 這一支用的是**裸的 document**，和 ensureStyle() 一樣 ——
        不要寫 global.document：這個檔案裡的 global 是外面傳進來的 window，
        在瀏覽器裡它剛好有 document，但在測試的替身 window 上沒有。
@@ -1839,7 +1741,19 @@
     }
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-    return { destroy: function () { stop(); host.innerHTML = ''; } };
+    return { /* 離開畫面再回來（level.html）：手排、第 1、2 關換一組新資料；回 false＝不用換 */
+             /* 愛心用完、離開回來：只換這一小關的題目，前面過的留著（大比拼：跑過的紀錄留著） */
+             again: function () {
+               if (mode === 'compare') { if (cmpOn === 1) return true; if (cmpShape) startShape(cmpShape); return true; }
+               if (lvNow > 3 || (passed && !lvNow)) return false;
+               WS = 8 + Math.floor(Math.random() * 6); newItems(); errs = 0; testMsg = ''; if (!lvNow) passed = false; render(); return true; },
+             fresh: function () { if (mode === 'compare' || lvNow > 2 || (passed && !lvNow)) return false; newItems(); errs = 0; if (!lvNow) passed = false; render(); return true; },
+             destroy: function () { stop(); host.innerHTML = ''; },
+             _predict: function (v) { setPred(v); },
+             _pred: function () { return cmpPred; },
+             _auto: function () { return { algo: algo, at: at, frames: pl && pl.frames.length,
+                                           compares: pl && pl.compares, playing: !!timer,
+                                           tAt: tAt, tSteps: tr && tr.steps.length }; } };
   }
 
   /** 這一步的目標與過關標準（說明見 searchlab.js 的同名函式）。 */
@@ -1852,14 +1766,13 @@
         why: '第 6、7 關你各排過一次，但<b>沒有把兩種放在一起比過</b>。' +
              '同一批資料、同一個結果，兩種排序法要比的次數卻不一樣 ——' +
              '<br>而且差別不在演算法本身，在<b>資料本來長什麼樣</b>。' +
-             /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-                ⇒ 入口寫在最上面的橫幅，不要只留在按鈕上。 */
              '<br>🎬 <b>動畫在哪裡</b>：先選<b>資料量</b>和<b>資料長相</b>，' +
              '再按「▶ 播放排序過程」—— 兩排長條會同時開始排，一根一根比給你看。' +
              '<br>💥 資料量調到 <b>' + CMP_BIG + ' 筆以上</b>，看的就不是「哪兩根在比」，' +
              '而是<b>一整片散亂的資料慢慢排成一道斜坡</b>。',
         pass: '① 三種資料長相（🎲 隨機、✅ 已經排好、🔄 完全相反）' +
-              '<b>都要讓兩種排序法比一場</b>；' +
+              '<b>都要讓兩種排序法比一場</b>' +
+              (lab && lab.predict ? '（每一場播放前<b>先拖 🃏 猜</b>插入排序要比幾次）' : '') + '；' +
               '<br>② 其中<b>至少一次</b>要用 <b>' + CMP_BIG + ' 筆以上</b>的資料量。'
       };
     }
@@ -1873,6 +1786,7 @@
   }
 
   global.SORTLAB = {
+    vary: function () { return { seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     INFO: INFO,
@@ -1881,6 +1795,7 @@
     _plan: plan,
     _runner: runner,
     _costOf: costOf,
+    _frontCompares: frontCompares,
     PLAN_MAX: PLAN_MAX,
     _traceMin: traceMin,
     TRACE_CODE: TRACE_CODE,

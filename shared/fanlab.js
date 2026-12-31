@@ -1,16 +1,21 @@
 /* =====================================================================
-   無段風扇：三個概念的檢核（5016B 第三節）
+   無段風扇：三個概念的檢核（上學期 第三節課）
    ---------------------------------------------------------------------
-   重點：風扇的轉動與可變電阻的讀取轉換。
-   骨架和其他節相同：**先講你認為會怎樣 → 再執行 → 說對了才算**（引擎在 shared/labkit.js）。
+
+   ★★ 骨架和前兩節一模一樣：**先講你認為會怎樣 → 再執行 → 說對了才算**。
+      引擎在 shared/labkit.js，這一支只寫這一節的內容。
 
      A 讀取轉換（能預測）　旋鈕在某個位置，先答「轉速是多少」再執行
      B 範圍（能解釋）　　　下限寫成 0 → 風扇不會反轉，中間也不停了
      C 自己調（能調整）　　填出兩個數字，做到指定的效果
 
-   這一節的核心是**負數**：程式寫的是「轉速 ← 類比對應（A7，−250，250）」，
-   所以旋鈕**正中間 = 0 = 停**，往兩邊各是正轉與反轉。
-   「類比對應」是專用積木，只填下限與上限兩個數字（不必自己處理 0～1023）。
+   ⚠️⚠️ 這一節的核心是**負數**：實際程式寫的是
+        轉速 ← 類比對應（A7，−250，250）
+      所以旋鈕**正中間 = 0 = 停**，往兩邊各是正轉與反轉。
+      ★ 舊草稿寫成 0～255，那是錯的 —— 中間那個「停」會整個不見。
+
+   ⚠️ 「類比對應」是一塊**專用積木**：只填下限與上限兩個數字，
+      不必自己處理 0～1023（那和上一節的「對應」不一樣，那塊要填四個）。
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -30,7 +35,7 @@
     hi = (hi === undefined) ? HI : hi;
     return Math.round(lo + (hi - lo) * pct / 100);
   }
-  /** 那個轉速代表什麼：反轉／停／正轉 */
+  /** 那個轉速代表什麼。★ 三種狀態：反轉／停／正轉。 */
   function stateOf(v) {
     if (v === 0) return 'stop';
     return v < 0 ? 'back' : 'fwd';
@@ -41,9 +46,12 @@
   }
 
   /* ── A：旋鈕在這裡，轉速是多少？ ─────────────────────
-     只取 5% 的倍數（一定整除、好念），避開兩端。
-     中間那個 0 最重要：旋鈕在正中間馬達是**停的**，學生最容易以為那是「一半的速度」。 */
+     ⚠️ 出題只取「算得出整數」而且**避開兩端**的位置。
+     ★★ 而且要**保證會抽到中間那個 0** —— 那是這一節最重要的一格：
+        旋鈕轉到正中間，馬達是**停的**。學生最容易以為那是「一半的速度」。 */
   function caseA(rng, prev) {
+    /* 0～100 之間，讓 −250+500*p/100 是整數 → p 是 0.2 的倍數即可；
+       取 5 的倍數最好念，而且一定整除。 */
     var spots = [];
     for (var p = 5; p <= 95; p += 5) spots.push(p);
     for (var g = 0; g < 40; g++) {
@@ -59,10 +67,10 @@
     var n = Number(t);
     return { ok: t !== '' && isFinite(n) && n === c.answer, answer: c.answer };
   }
-  /** 回饋要指出是哪一種想錯，不是只說數字不對 */
+  /** ⚠️ 回饋要指出**是哪一種想錯**，不是只說數字不對。 */
   function sayA(pred, c) {
     var t = String(pred).trim(), n = Number(t);
-    /* 最常見：把它當成 0～250 來算（忘了下限是負的） */
+    /* 最常見：把它當成 0～250 來算（忘了下限是負的）。 */
     if (isFinite(n) && n === Math.round(HI * c.pct / 100))
       return '⚠️ 你是照 **0 到 ' + HI + '** 算的。再看一次那一行：' +
              '下限是 **' + LO + '**，是**負的** —— 所以旋鈕在左半邊時，轉速會是負數。';
@@ -74,7 +82,9 @@
            '% 的位置，會落在哪裡？';
   }
 
-  /* ── B：三組情境，壞的都是「下限沒有寫成負的」───────── */
+  /* ── B：三組情境，壞的都是「範圍寫錯」─────────────────
+     ⚠️ 和前兩節一樣：三組不同的東西，壞的是同一個原因。
+        ★ 這一節的原因是**下限沒有寫成負的**。 */
   var CASES_B = [
     { key: 'fan', thing: '下限',
       code: '重複無限次｜轉速 ← 類比對應（A7，<b>0</b>，250）、設定馬達 = 轉速',
@@ -127,7 +137,6 @@
   ];
   function caseB(rng, prev) { return LK().pick(rng, CASES_B, prev); }
 
-  /* B 的第三階段：用自己的話說 */
   var SAY = {
     need: [
       { name: '負數代表反方向',
@@ -136,23 +145,34 @@
         any: ['中間', '0', '停', '零', '不動', '不會轉'] }
     ],
     min: 8,
-    full: 1
+    full: 1,
+    hints: [
+      '回想模擬器：旋鈕轉到最左邊時，風扇往哪裡轉？轉到正中央時，風扇在做什麼？',
+      '句型：「下限寫成＿＿＿，旋鈕轉到左邊時風扇會＿＿＿＿＿；轉到正中央時風扇會＿＿＿＿＿。」',
+      '風扇要能往兩個方向轉。旋鈕左右兩半，各要對應到哪一種轉法？兩半交界的地方，風扇應該在做什麼？'
+    ]
   };
   function saySpec(c) {
     c = c || CASES_B[0];
     var good = c.fixes.filter(function (f) { return f.good; })[0] || {};
-    return { need: SAY.need, full: SAY.full, min: SAY.min,
+    return { need: SAY.need, full: SAY.full, min: SAY.min, hints: SAY.hints,
              q: '為什麼下限要寫成負的？',
              src: ['為什麼下限要寫成負的', good.text || '', good.after || '', c.symptom] };
   }
   function judgeSay(text, c) { return LK().judgeSay(text, saySpec(c)); }
+  function reviewSay(text, res, opts, c) {
+    var spec = saySpec(c);
+    return LK().reviewSay(text, res, {
+      student: opts && opts.student, unit: '5016b-u3-B', q: spec.q, spec: spec
+    });
+  }
 
   /* ── C：自己填兩個數字 ──────────────────────────────
-     目標隨機，背不起來：
-         both   中間停、兩邊都會轉（−250～250）
+     ★ 目標隨機，所以背不起來：
+         both  中間停、兩邊都會轉（−250～250）
          oneway 只往一邊轉、轉到底最快（0～250）
-         rev    只往反邊轉（−250～0）
-     判定分得出「對調」「方向不對」「沒用滿」。 */
+         rev   只往反邊轉（−250～0）
+     ⚠️ 判定要分得出「方向不對」和「沒用滿」。 */
   var GOALS = [
     { key: 'both',   want: [-250, 250],
       text: '旋鈕**中間停**，往一邊正轉、往另一邊反轉，兩邊都要能到最快' },
@@ -168,9 +188,9 @@
     if (a === '' || b === '' || !isFinite(n1) || !isFinite(n2))
       return { ok: false, how: 'bad' };
     if (n1 === c.want[0] && n2 === c.want[1]) return { ok: true, how: 'fit' };
-    /* 對調：會動，但整個反過來 */
+    /* 對調 —— 會動，但整個反過來。 */
     if (n1 === c.want[1] && n2 === c.want[0]) return { ok: false, how: 'swap' };
-    /* 方向對但沒用滿（例如 −100～100） */
+    /* 方向對但沒用滿（例如 -100～100）。 */
     var sameSign = (n1 < 0) === (c.want[0] < 0) && (n2 > 0) === (c.want[1] > 0);
     if (sameSign) return { ok: false, how: 'range' };
     return { ok: false, how: 'dir' };
@@ -210,7 +230,7 @@
     st.id = 'fanlab-css'; st.textContent = CSS;
     document.head.appendChild(st);
   }
-  /** 風扇圖（labkit 那顆會轉的風扇）＋轉速數字＋狀態 */
+  /** 風扇圖：停的時候不要轉（★ 停就是停，動畫還在轉就自相矛盾）。 */
   function fanHtml(v) {
     var s = stateOf(v);
     return LK().fanHtml(v, HI) +
@@ -227,7 +247,7 @@
     var done = { A: false, B: false, C: false };
     var tries = { A: 0, B: 0, C: 0 };
     var aCase = caseA(rng, null), bCase = caseB(rng, null), cCase = caseC(rng, null);
-    var bPicked = false, bFix = null, sayText = '';
+    var bPicked = false, bFix = null, sayText = '', sayBusy = false, sayFails = 0;
 
     function tabs() {
       return LK().tabsHtml(['A', 'B', 'C'],
@@ -246,14 +266,16 @@
         '<div class="dl-ask">程式裡寫的是：<br>' +
         '<span style="font-family:monospace;font-size:14px">轉速 ← 類比對應（' + PIN +
           '，' + LO + '，' + HI + '）</span><br>' +
+        '<span class="dl-note">讀法：旋鈕轉到最左＝<b>' + LO + '</b>、最右＝<b>' + HI + '</b>，中間照比例（所以正中間＝0，停）。' +
+          '負數＝反轉、正數＝正轉。</span><br>' +
         '旋鈕現在轉到 <b>' + aCase.pct + '%</b>（0%＝最左、100%＝最右）。<br>' +
-        '⚠️ 先講：<b>轉速</b>會是多少？</div>' +
+        '⚠️ 先講：<b>轉速</b>會是多少？（填一個整數，反轉要寫負號，例如 -100）</div>' +
         '<div class="fn-stage">' +
           '<div class="fn-tick"><span>最左 0%</span><span>中間 50%</span><span>最右 100%</span></div>' +
           (show ? fanHtml(aCase.answer)
                 : '<div class="fn-fan">❓</div><div class="fn-state">按下去才知道</div>') +
         '</div>' +
-        '<div class="dl-row"><input class="dl-num" id="fn-pred" placeholder="?"> ' +
+        '<div class="dl-row">轉速 <input class="dl-num" id="fn-pred" placeholder="?"> ' +
         '<button class="dl-go" id="fn-runA">送出並執行</button></div>',
         msg, cls);
     }
@@ -268,9 +290,9 @@
       }
       var msg = sayA(el.querySelector('#fn-pred').value, aCase);
       var old = aCase;
-      aCase = caseA(rng, aCase);        // 猜錯換一題
+      aCase = caseA(rng, aCase);        // ★ 猜錯換一題
       viewA('', 'bad', false);
-      /* 先把剛才那一題的答案畫出來，只說「錯了」學不到東西 */
+      /* 先把剛才那一題的答案畫出來，再讓他往下 —— 只說「錯了」學不到東西。 */
       el.querySelector('.fn-stage').innerHTML =
         '<div class="fn-tick"><span>剛才那一題：' + old.pct + '%</span><span></span><span></span></div>' +
         fanHtml(old.answer);
@@ -279,7 +301,7 @@
       el.querySelector('.dl-wrap').appendChild(d);
     }
 
-    /* ── B ── 三階段：選修法 → 先講會發生什麼 → 用自己的話說 */
+    /* ── B ── 三階段（和前兩節同一套） */
     function goodFix() { return bCase.fixes.filter(function (f) { return f.good; })[0]; }
     function viewB(msg, cls) {
       var head =
@@ -298,7 +320,7 @@
       view(head +
         (bPicked
           ? '<div class="dl-note">✅ 你選的是：<b>' + esc(goodFix().text) + '</b></div>' +
-            LK().sayHtml({ q: saySpec(bCase).q, text: sayText })
+            LK().sayHtml({ q: saySpec(bCase).q, text: sayText, busy: sayBusy, hints: saySpec(bCase).hints, fails: sayFails })
           : bCase.fixes.slice().sort(function () { return rng() - 0.5; }).map(function (f) {
               return '<button class="dl-opt" data-fix="' + f.key + '">' + esc(f.text) + '</button>';
             }).join('')),
@@ -307,7 +329,7 @@
     function doB(key) {
       tries.B++;
       bFix = bCase.fixes.filter(function (x) { return x.key === key; })[0] || null;
-      viewB('', '');            // 還不執行，先問「你認為會發生什麼」
+      viewB('', '');            // ⚠️ 還不執行 —— 先問「你認為會發生什麼」
     }
     function doPred(key) {
       var f = bFix, predOk = (key === f.key);
@@ -326,8 +348,14 @@
       sayText = box ? box.value : '';
       var res = judgeSay(sayText, bCase);
       if (res.level !== 'none') return passB(res);
-      viewB('⚠️ 再想一次：如果下限是 0，旋鈕轉到**正中間**會得到什麼數字？' +
-            '那個數字代表馬達在做什麼？', 'bad');
+      sayBusy = true; viewB('', 'bad');
+      reviewSay(sayText, res, opts, bCase).then(function (r2) {
+        sayBusy = false;
+        if (r2.level !== 'none') return passB(r2);
+        sayFails++;
+        viewB('⚠️ ' + (res.why || '') + '　再想一次：如果下限是 0，旋鈕轉到**正中間**會得到什麼數字？' +
+              '那個數字代表馬達在做什麼？', 'bad');
+      });
     }
     function passB(res) {
       done.B = true; step = 'C';
@@ -339,10 +367,12 @@
     function viewC(msg, cls) {
       view(
         '<div class="dl-ask">🎚️ 目標：' + LK().md(cCase.text) + '<br>' +
-        '⚠️ 兩格都要自己填（馬達收得到的最大是 ' + HI + '）。</div>' +
+        '⚠️ 兩格都要自己填（馬達收得到的最大是 ' + HI + '，反轉最快是 ' + LO + '）。<br>' +
+        '<span class="dl-note"><b>第一格（下限）</b>＝旋鈕轉到<b>最左</b>時的轉速；<b>第二格（上限）</b>＝轉到<b>最右</b>時的轉速。' +
+        '停＝0，反轉要寫負號。</span></div>' +
         '<div class="fn-row">轉速 ← 類比對應（' + PIN + '，' +
-          '<input class="fn-n" id="fn-lo" placeholder="下限">，' +
-          '<input class="fn-n" id="fn-hi" placeholder="上限">）</div>' +
+          '<input class="fn-n" id="fn-lo" placeholder="最左">，' +
+          '<input class="fn-n" id="fn-hi" placeholder="最右">）</div>' +
         '<div class="dl-row"><button class="dl-go" id="fn-runC">送出並執行</button></div>',
         msg, cls);
     }
@@ -384,7 +414,7 @@
     LO: LO, HI: HI, PIN: PIN, CASES_B: CASES_B, GOALS: GOALS, SAY: SAY,
     speedAt: speedAt, stateOf: stateOf, sayState: sayState,
     caseA: caseA, judgeA: judgeA, sayA: sayA,
-    caseB: caseB, judgeSay: judgeSay,
+    caseB: caseB, judgeSay: judgeSay, reviewSay: reviewSay,
     caseC: caseC, judgeC: judgeC, sayC: sayC,
     mount: mount
   };

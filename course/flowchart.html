@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>流程圖與程式設計</title>
+  <title>程式設計｜資訊科技闖關系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
@@ -12,39 +12,6 @@
     .pop{animation:pop .35s ease-out both}
     @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
     .shake{animation:shake .3s}
-    /* ── 程式截圖點一下放大 ──────────────────────────
-       Scratch 積木上的字在卡片裡很小，投影出去更看不清楚。
-       遮罩用 position:fixed 蓋滿整個視窗；圖片用 object-fit:contain（積木圖被裁切等於白做）。 */
-    .zoomable{cursor:zoom-in}
-    #imgBox{position:fixed;inset:0;z-index:60;display:none;
-            background:rgba(15,23,42,.92);
-            align-items:center;justify-content:center;
-            overscroll-behavior:contain;touch-action:none}
-    #imgBox.on{display:flex}
-    #imgBox img{max-width:95vw;max-height:88vh;object-fit:contain;
-                border-radius:12px;background:#fff;
-                transition:transform .18s ease;cursor:zoom-in;
-                user-select:none;-webkit-user-drag:none}
-    #imgBox img.big{cursor:grab}
-    #imgBox img.big.dragging{cursor:grabbing;transition:none}
-    /* ⚠️ 按鈕要夠大：這一頁會投影，也會在手機上用。
-       44px 是能穩定點到的下限。 */
-    .zBtn{position:absolute;background:rgba(255,255,255,.14);color:#fff;
-          border:0;border-radius:999px;width:52px;height:52px;
-          font-size:26px;line-height:1;cursor:pointer;
-          display:flex;align-items:center;justify-content:center}
-    .zBtn:hover{background:rgba(255,255,255,.28)}
-    #zPrev{left:12px;top:50%;transform:translateY(-50%)}
-    #zNext{right:12px;top:50%;transform:translateY(-50%)}
-    #zClose{right:12px;top:12px}
-    #zHint{position:absolute;left:0;right:0;bottom:14px;text-align:center;
-           color:#cbd5e1;font-size:12px;font-weight:700;pointer-events:none}
-    /* ── 關卡小卡 ──────────────────────────────────
-       ★ 克制為主：這一頁要投影、也要在手機上讀得到。
-         裝飾只做三件事 —— 左緣的關卡色帶、卡片進場的時間差、
-         完成時的綠色光暈。其餘留白。
-       ⚠️ 色帶用 border-left 就好，不要背景漸層 ——
-          投影機把淡色漸層打出來是一片糊的。 */
     .unit-btn{border-left-width:6px}
     .unit-btn.c-blue{border-left-color:#60a5fa}
     .unit-btn.c-cyan{border-left-color:#22d3ee}
@@ -75,9 +42,13 @@
       .unit-btn{animation:none}
       .unit-btn:hover{transform:none}
     }
+    /* 互動＋流程圖：寬螢幕左右並排，窄螢幕上下 */
+    .flow-mix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:14px;align-items:start}
+    @media(max-width:1000px){.flow-mix{grid-template-columns:minmax(0,1fr)}}
   </style>
 <style>
 /* === 全站紙膠帶手作風套件（以 hub 為準，勿重複注入） === */
+body{ background-color:#e7e5e4 !important; background-image:linear-gradient(rgba(120,113,108,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,113,108,.06) 1px,transparent 1px) !important; background-size:26px 26px !important; }
 .tape{position:absolute;top:-14px;left:50%;transform:translateX(-50%) rotate(-3deg);width:76px;height:26px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.08);background:rgba(250,204,21,.3);z-index:5}
 .underline-doodle{background:linear-gradient(transparent 62%, rgba(250,204,21,.55) 62%)}
 /* 螢光筆畫重點：閱讀頁自動標示「」內的關鍵詞 */
@@ -85,17 +56,16 @@
 .hl-b{background:linear-gradient(transparent 52%, rgba(147,197,253,.7) 52%);font-weight:800;padding:0 1px;border-radius:2px}
 </style>
   <!-- 全站共用設定（要在 guard 之前載入）-->
-  <link rel="stylesheet" href="../shared/island.css?v=20261112c1">
+  <link rel="stylesheet" href="../shared/island.css?v=20261230a">
   <script src="../config.js"></script>
-  <script src="../shared/term.js?v=20261117f"></script>
-  <!-- 別的學期沒有這一頁（這一頁是有逐關流程圖的學期才有的）⇒ 回闖關基地 -->
+  <script src="../shared/term.js?v=20261230a"></script>
+  <!-- 別的學期沒有這一頁 ⇒ 回闖關基地 -->
   <script>if (!CONFIG.FLOWCHART) location.replace('hub.html');</script>
-<!-- 登入邏輯單一來源 -->
-<script src="../shared/auth.js"></script>
+  <script src="../shared/auth.js"></script>
   <!-- 身分守門：未從闖關基地登入者導回入口 -->
   <script src="../shared/guard.js"></script>
-  <script src="../shared/workup.js"></script>
-  <script src="../shared/island.js?v=20261117f"></script>
+  <script src="../shared/demostore.js"></script>
+  <script src="../shared/island.js?v=20261230a"></script>
 </head>
 <body class="min-h-screen ac-theme-bg">
   <div id="app"></div>
@@ -103,24 +73,52 @@
   <!-- 全站共用計分規則（單一來源） -->
   <script src="../shared/grading.js"></script>
   <script src="../shared/readhold.js"></script>
-<script>if (CONFIG.FLOWCHART) TERMSEL.include(CONFIG.FLOWCHART.CONTENT);</script>
+  <script src="../shared/puzzlestars.js"></script>   <!-- 星星由存下來的程式現算 -->
+  <script src="../shared/route.js"></script>
+  <script src="../shared/routemap.js"></script>
+  <script>if (CONFIG.FLOWCHART) TERMSEL.include(CONFIG.FLOWCHART.CONTENT);</script>
+  <!-- 概念檢測 -->
+  <script>if (CONFIG.FLOWCHART) TERMSEL.include('content/concept.js');</script>
+  <script src="../shared/answer.js"></script>
+  <script src="../shared/quiz.js"></script>
+  <script src="../shared/conceptlab.js"></script>
+  <script src="../shared/conceptlab2.js"></script>
+  <script src="../shared/conceptlab3.js"></script>   <!-- 概念互動（動手試一次） -->
+  <script src="../shared/flowhint.js"></script>   <!-- 拼流程圖錯了才出現的提示（要在 flowbuild.js 前面） -->
+  <script src="../shared/flowbuild.js"></script>   <!-- 流程圖：先畫好空格、拖卡片拼裝，也負責畫出正確的流程圖 -->
+  <!-- 積木拼圖：直接在網頁上拼積木，不必開 Scratch -->
+  <script src="../shared/blocks.js"></script>
+  <script src="../shared/drawjudge.js"></script>
+  <script src="../shared/algojudge.js"></script>
+  <script src="../shared/flowguide.js"></script>
+  <script src="../shared/stepguide.js"></script>
+  <script src="../shared/puzzle-levels.js"></script>
+  <script src="../shared/algojudge1.js"></script>
+  <script src="../shared/puzzle-levels1.js"></script>
+  <script src="../shared/puzzlejudge.js"></script>   <!-- 判定：重新執行學生的程式 -->
+  <script src="../shared/puzzlestore.js"></script>   <!-- 存檔（上下學期共用） -->
+  <script src="../shared/awayguard.js"></script>   <!-- 離開畫面就收起題目（上下學期共用） -->
+  <script src="../shared/puzzleui.js"></script>
   <!-- 晨星勇者的開放條件（十關都通關）—— 和遊戲頁同一支判斷 -->
   <script src="../shared/gamesave.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import * as FBS from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    const { getFirestore, doc, getDoc, setDoc, arrayUnion } = window.DEMOSTORE ? window.DEMOSTORE.wrap(FBS) : FBS;      // 測試模式的進度存在這個分頁
+
+    /* 題目、答案、判定：這一頁拿到之後就從 window 收走，Console 打名字拿不到；還要給別支程式用的就凍結，不能換掉。
+       ⚠️ 擋的是 Console。檔案本身在公開的網站上，肯去讀原始碼的還是讀得到 ——
+          所以教師後台會把每一份程式重新執行一次，程式不對的不算星。 */
+    const KIT = {};
+    ['PUZZLELEVELS1','PUZZLELEVELS','FLOWLEVELS','PUZZLEJUDGE','PUZZLESTORE','CONCEPTLAB','FLOWBUILD','PUZZLEUI'].forEach(k=>{ KIT[k]=window[k]; try{ delete window[k]; }catch(e){} });
+    ['AWAYGUARD','BLOCKS','FLOWGUIDE','STEPGUIDE','ALGOJUDGE','ALGOJUDGE1','DRAWJUDGE','PUZZLEKIT'].forEach(k=>{ const o=window[k]; if(!o) return;
+      Object.freeze(o); if(k==='AWAYGUARD') KIT.AWAY = o.watch; try{ Object.defineProperty(window, k, { value:o, writable:false, configurable:false }); }catch(e){} });
 
     const firebaseConfig = window.CONFIG.FIREBASE;   // 設定集中在 config.js
     const COLLECTION = window.CONFIG.COLLECTIONS.PROGRESS;
     const ROSTER = window.CONFIG.COLLECTIONS.ROSTER;
-    const SAVED_KEY = 'sid' + (window.CONFIG.TERM || '11501');   // 和闖關基地同一個登入紀錄
-    const STARS_PER_UNIT = (window.GRADING && window.GRADING.FLOWCHART_PER_UNIT) || 2;   // 規則定義在 shared/grading.js
-    /* 加分星（老師在「繳交審核」看過流程圖圖片才給）。
-       ⚠️ 數字也在 shared/grading.js（GRADING.BONUS），不要在這裡另外訂 ——
-          闖關基地那張卡是用 GRADING.starsWithBonus 算的，兩邊不同就會「同一份成績兩個數字」。 */
-    const B_IMG = ((window.GRADING || {}).BONUS || {}).img || 1;
-
+    const SAVED_KEY = 'sid' + window.CONFIG.TERM;   // 和闖關基地同一個登入紀錄
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -128,191 +126,7 @@
     // 十個單元的資料在 content/flowchart.js（審核頁也要用同一份）
     const UNITS = window.FLOW_UNITS;
 
-    /* ── 每個步驟的一句話說明 ────────────────────────────
-       ★ 為什麼要加：步驟卡上只有一句很短的術語（「用『插入』把物品放到
-         指定編號」），看得懂字但不見得知道它在做什麼、該排在誰前面。
-         學生只好用猜的，猜錯就扣次數 —— 那是在考手氣不是考理解。
-       ★ 但說明不能洩漏順序：這裡只講「這一步在做什麼、為什麼要它」，
-         絕不寫「這是第 3 步」或「要放在 XXX 後面」。
-       key 是步驟文字（去掉開頭的全形縮排空白），干擾用的步驟也要有 —— 
-       看懂了才知道它不屬於這一題。 */
-    const STEP_NOTES = {
-      '開始': '流程圖的起點，每張流程圖都從這裡出發',
-      '結束': '流程圖的終點',
-
-      // 1 班級置物櫃
-      '建立清單（置物櫃）': '先有櫃子才能放東西 —— 清單要先建立才能使用',
-      '用「添加」把物品放到最後一格': '接在現有資料的後面，不會影響前面的編號',
-      '用「插入」把物品放到指定編號': '塞進中間，後面的東西會整批往後挪一格',
-      '用「取代」更新指定格子的物品': '格子位置不變，只換裡面的內容',
-      '用「刪除」清空指定格子': '拿掉某一格，後面的會往前遞補',
-      '用「全部刪除」重置清單': '整個清空，回到什麼都沒有的狀態',
-
-      // 2 集合點名
-      '用「長度」取得班級總人數': '清單裡有幾筆資料＝班上有幾個人',
-      '輸入要查詢的姓名': '要先知道找誰，才能去名單裡比對',
-      '判斷：清單包含這個人嗎？': '菱形＝要做決定，答案只有「是」或「否」',
-      '是→說出「在名單內、第幾號」': '判斷成立時走的那一條路',
-      '否→說出「不在名單內」': '判斷不成立時走的那一條路',
-
-      // 3 演奏小星星
-      '把音階匯入清單': '把整首曲子的音一次存進清單',
-      '編號設為 1': '從第 1 個音開始 —— 這個變數負責記「現在演奏到第幾個」',
-      '重複（清單長度）次': '有幾個音就重複幾次，曲子多長都不必改程式',
-      '演奏清單第（編號）項的音': '迴圈內：把「現在這一個」音播出來',
-      '編號 = 編號 ＋ 1': '迴圈內：往下一個音移動，沒有這一步會一直播同一個音',
-
-      // 4 計算成績
-      '清空清單、總分設為 0': '重算之前要先歸零，不然會累加到上一次的結果',
-      '把成績匯入清單': '把每個人的分數存進清單',
-      '重複（清單長度）次：總分 = 總分 ＋ 清單第 i 項': '一筆一筆加起來，這是「累加」的標準寫法',
-      '平均 = 總分 ÷ 清單長度': '全部加完之後才算得出平均',
-      '判斷：平均 ≥ 60？': '菱形＝要做決定，用平均分數決定及不及格',
-      '是→顯示「及格」；否→顯示「不及格」': '兩條路各自的結果',
-
-      // 5 抽號碼
-      '用迴圈把 1～座號 加入清單': '先把全班座號準備好，才有得抽',
-      '重複（要抽的人數）次': '要抽幾個人就重複幾次',
-      '從 1～清單長度 隨機抽一個編號': '迴圈內：抽的是「第幾格」，不是號碼本身',
-      '說出抽中的號碼': '迴圈內：把抽到的結果講出來',
-      '從清單刪除該號碼（防重複）': '迴圈內：抽過就拿掉，下次才不會抽到同一個人',
-
-      // 6 撲克發牌
-      '用雙重迴圈建立 52 張牌': '4 種花色 × 13 個數字，用兩層迴圈組合出來',
-      '洗牌：隨機抽牌移到新清單，直到原牌堆清空': '打亂順序 —— 要先洗好才能發',
-      '點擊發牌': '事件：玩家按下去才開始發牌',
-      '依清單第 1 項換造型': '發牌時：最上面那張就是清單的第 1 項',
-      '刪除清單第 1 項': '發牌時：發出去的牌要從牌堆拿掉',
-      '清單為空→隱藏角色': '牌發完了，把牌堆藏起來',
-
-      // 7 動物點點名
-      '建立「全域變數」總數並歸零': '全域＝所有角色共用同一個數字',
-      '點擊動物→全域變數 ＋ 1（大家共用、接續累加）': '點哪一隻都加到同一個數字上',
-      '建立「角色變數」各自計數': '角色變數＝每個角色都有一份自己的',
-      '點擊某隻小貓→該角色變數 ＋ 1（各自獨立）': '只有被點的那一隻會加，其他不受影響',
-
-      // 8 戰車王
-      '設定每輛敵機的血量（角色變數）': '每架敵機各記各的血，才不會一起扣',
-      '偵測方向鍵→移動戰車': '事件：按方向鍵控制自己的戰車',
-      '按空白鍵→發射子彈分身': '事件：用分身當子彈，可以同時射很多發',
-      '判斷：子彈碰到敵機？': '菱形＝要做決定，有沒有打中',
-      '是→爆炸造型、刪除子彈、該敵機血量 －1': '打中之後要做的三件事',
-      '血量 = 0→敵機消失': '血扣完了才把敵機移除',
-
-      // 9 分身小貓
-      '隱藏本尊': '本尊只負責生分身，自己不出場',
-      '重複 N 次：編號 ＋1、建立分身': '先加編號再生分身，分身才會帶著不同的號碼',
-      '當分身產生': '事件：每一個分身出生時各自執行下面這段',
-      '繼承編號當作專屬 ID': '分身內：記住自己是第幾號',
-      '一邊走一邊說出自己的編號': '分身內：證明每一隻真的都不一樣',
-
-      // 10 螞蟻搬乳酪
-      '用分身產生大量螞蟻': '一次做出很多隻，不必複製角色',
-      '每隻螞蟻面朝乳酪前進': '每隻分身各自去找目標',
-      '判斷：碰到乳酪？': '菱形＝要做決定，找到了沒',
-      '是→狀態設為「搬運中」、乳酪跟隨螞蟻': '找到之後改變狀態，乳酪才會跟著走',
-      '判斷：回到蟻穴？': '菱形＝要做決定，搬到家了沒',
-      '是→分數 ＋1、乳酪重置回起點': '搬到家才得分，然後重新開始下一輪'
-    };
-    /** 放進 HTML 前先逸出，Mermaid 程式碼裡有 --> 這種符號 */
     function esc(t){ return String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-    /** 取步驟說明（步驟文字前面可能有全形縮排空白，要先去掉） */
-    function stepNote(s){ return STEP_NOTES[String(s).replace(/^[　\s]+/, '')] || ''; }
-
-
-    /* ── 流程圖 → Mermaid 程式碼 ──────────────────────────
-       學生排完之後，把同一張流程圖變成 Mermaid 語法，
-       貼到 mermaid.ai 就會長出真正的流程圖（有方框、菱形、箭頭）。
-
-       ★ 為什麼值得做：排卡片排出來的是「順序」，但流程圖真正的重點是
-         **形狀有意義** —— 圓角是起訖、矩形是處理、菱形是判斷、
-         平行四邊形是輸入輸出。看到自己排的東西變成正式的流程圖，
-         那些形狀才會從課本上的圖變成自己畫得出來的東西。
-       ★ 形狀依步驟文字判斷，規則就是課本教的那一套：
-         開始／結束 → 圓角     判斷／？ → 菱形
-         輸入／說出／顯示／演奏 → 平行四邊形     其餘 → 矩形 */
-    function mermaidShape(text){
-      if(text==='開始' || text==='結束') return ['([', '])'];
-      if(/判斷|？|\?$/.test(text))       return ['{', '}'];
-      if(/^輸入|說出|顯示|演奏|換造型/.test(text)) return ['[/', '/]'];
-      return ['[', ']'];
-    }
-    function toMermaid(steps){
-      const out = ['flowchart TD'];
-      const id = i => 'S' + i;
-      let pending = [];          // 還在等著接到下一個節點的節點
-      let lastDecision = null;   // 最近一個菱形（是／否 要從它分出去）
-      let parent = null;         // 縮排步驟的上層節點
-      let chain = null;          // 縮排段落目前接到哪一個
-
-      steps.forEach((raw, i) => {
-        const indented = /^[　\s]/.test(raw);
-        const text = String(raw).replace(/^[　\s]+/, '');
-        const [o, c] = mermaidShape(text);
-        out.push('    ' + id(i) + o + '"' + text.replace(/"/g, "'") + '"' + c);
-
-        if(indented){
-          // 縮排＝上一個節點的內容（迴圈裡面、或事件底下）
-          out.push('    ' + id(chain === null ? parent : chain) + ' --> ' + id(i));
-          chain = i;
-          return;
-        }
-        // 離開縮排段落：如果上層是迴圈，最後一步要繞回去
-        if(chain !== null && parent !== null){
-          if(/重複|迴圈/.test(String(steps[parent]).replace(/^[　\s]+/, ''))){
-            out.push('    ' + id(chain) + ' --> ' + id(parent));
-            pending = [parent];
-          } else {
-            pending = [chain];
-          }
-          chain = null;
-        }
-
-        // 「是→…」「否→…」要從最近的菱形分出去，並標上是／否
-        const both = /是→/.test(text) && /否→/.test(text);
-        const yes = !both && /^是→/.test(text);
-        const no  = !both && /^否→/.test(text);
-        if((yes || no) && lastDecision !== null){
-          out.push('    ' + id(lastDecision) + ' -->|' + (yes ? '是' : '否') + '| ' + id(i));
-          pending = pending.filter(x => x !== lastDecision).concat(i);
-        } else {
-          pending.forEach(pv => out.push('    ' + id(pv) + ' --> ' + id(i)));
-          pending = [i];
-        }
-
-        if(/判斷|？/.test(text)) lastDecision = i;
-        parent = i;
-      });
-      return out.join('\n');
-    }
-    /** Mermaid 官方網站沒有「用網址帶程式碼」的公開格式，所以做成「複製 → 貼上」 */
-    const MERMAID_SITE = 'https://mermaid.ai/';
-
-    /* ── Mermaid 面板（過關畫面與關卡列表的「🧜 流程圖代碼」共用）────────
-       這段程式碼是 toMermaid(u.steps)：來自單元定義的**正確步驟**，每個學生都一樣，
-       不是學生的作品 ⇒ 不用存，排對過的關卡隨時都能再拿到。 */
-    function mermaidPanel(u){
-      return `              <details class="text-left bg-indigo-50 border border-indigo-200 rounded-xl mb-5" open>
-                <summary class="cursor-pointer px-4 py-3 font-bold text-indigo-800 text-sm">
-                  🧜 把這張流程圖變成真的圖（Mermaid）
-                </summary>
-                <div class="px-4 pb-4">
-                  <p class="text-xs text-indigo-900/70 leading-relaxed mb-2">
-                    下面是這張流程圖的 <b>Mermaid 程式碼</b>。複製起來貼到
-                    <a href="${MERMAID_SITE}" target="_blank" rel="noopener" class="underline font-bold">mermaid.ai</a>，
-                    就會畫出正式的流程圖。<br>
-                    注意形狀：<b>圓角</b>＝開始／結束、<b>矩形</b>＝處理、
-                    <b>菱形</b>＝判斷、<b>平行四邊形</b>＝輸入／輸出。
-                  </p>
-                  <pre id="mmd-code" class="bg-white border border-indigo-200 rounded-lg p-3 text-[11px] leading-relaxed overflow-auto max-h-56 whitespace-pre">${esc(toMermaid(u.steps))}</pre>
-                  <div class="flex flex-wrap gap-2 mt-2">
-                    <button id="copy-mmd" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition">📋 複製程式碼</button>
-                    <a href="${MERMAID_SITE}" target="_blank" rel="noopener" class="bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs font-bold px-4 py-2 rounded-lg transition">開啟 Mermaid →</a>
-                  </div>
-                </div>
-              </details>`;
-    }
-
     const COLORS = {
       blue:'bg-blue-100 text-blue-600 border-blue-400', cyan:'bg-cyan-100 text-cyan-600 border-cyan-400',
       purple:'bg-purple-100 text-purple-600 border-purple-400', green:'bg-green-100 text-green-600 border-green-400',
@@ -365,63 +179,62 @@
     }
 
     // 各單元的程式設計素材（影片、專案連結、截圖、測驗題庫）— 來源：Scratch 進階程式設計
-    const G='https://raw.githubusercontent.com/su-yung-sheng/classroom/refs/heads/main/';
     const PROG = {
-      '2-1-1A':{ video:'84cCkGKsPsI', project:'1312098402', imgs:[G+'11501-2-1-1(1)-1.png',G+'11501-2-1-1(1)-2.png'], quiz:[
+      '2-1-1A':{ video:'84cCkGKsPsI', quiz:[
         {q:'在 Scratch 清單中，第一個項目的編號（索引）是多少？',o:['0','1','-1','A'],a:1},
         {q:'若要刪除清單中所有的東西，該使用哪個積木？',o:['刪除第 1 項','替換第 1 項內容','刪除清單的所有項目','隱藏清單'],a:2},
         {q:'若要將新物品加到置物櫃的「最後一個空位」，應使用哪個積木？',o:['插入...到清單','添加...到清單','替換第 1 項','刪除項目'],a:1},
         {q:'「插入物品到第 3 項」後，原本在第 3 項的物品會如何？',o:['永遠消失','被新物品取代','往後移變成第 4 項','往前移變成第 2 項'],a:2},
         {q:'如果想把第 2 項的物品「直接換成」別的東西，最適合用哪個積木？',o:['替換第 2 項內容','插入到第 2 項','添加到最後','隱藏清單'],a:0} ] },
-      '2-1-1B':{ video:'bu5sIhT_8ys', project:'1312098637', imgs:[G+'11501-2-1-1(2)-1.png',G+'11501-2-1-1(2)-2.png'], quiz:[
+      '2-1-1B':{ video:'bu5sIhT_8ys', quiz:[
         {q:'要判斷「小明」是否在名單內，最快速的積木是？',o:['如果 1=1','清單包含 小明 嗎？','重複執行直到...','詢問並等待'],a:1},
         {q:'如何取得目前班級總共有多少人？',o:['清單的長度','變數設為 0','隨機取數','移動 10 步'],a:0},
         {q:'想要知道「小華」是幾號（在清單的第幾個位置），該使用哪個功能？',o:['項目 小華 的位置','包含 小華 嗎？','刪除 小華','添加 小華'],a:0},
         {q:'在迴圈中依序點名時，通常會建立一個變數當作什麼？',o:['角色顏色','背景音量','索引值（如：座號）','畫面座標'],a:2},
         {q:'若清單長度顯示是 30，代表什麼意思？',o:['第一個名字叫30','名單裡總共有30筆資料','學生的最高分是30','點名需要花30秒'],a:1} ] },
-      '2-1-2':{ video:'mSTXHTgzFNk', project:'1312098678', imgs:[G+'11501-2-1-2-1.png',G+'11501-2-1-2-2.png'], quiz:[
+      '2-1-2':{ video:'mSTXHTgzFNk', quiz:[
         {q:'在演奏過程中，用來控制目前讀到第幾個音符的工具通常是？',o:['背景顏色','造型編號','變數（如：編號）','滑鼠座標'],a:2},
         {q:'若要讓整首音樂的節奏變快，應該調整什麼？',o:['改變外觀顏色','改變聲音音量','減少清單長度','演奏音符 ... 拍'],a:3},
         {q:'為了依序從清單拿出每一個音階，通常會搭配哪一種迴圈？',o:['重複無限次','如果...那麼','重複執行 (清單長度) 次','等待直到'],a:2},
         {q:'要讀取清單中「目前的音階」，積木應該怎麼組合？',o:['清單的第 (編號) 項','刪除第 1 項','添加音階','包含音階嗎？'],a:0},
         {q:'為什麼要把音樂存進清單，而不是放一堆演奏積木？',o:['因為顏色比較好看','防止電腦壞掉','為了程式碼精簡且容易管理','可以順便進行點名'],a:2} ] },
-      '2-1-3':{ video:'gNS_IuKD6K8', project:'1312098703', imgs:[G+'11501-2-1-3-1.png'], quiz:[
+      '2-1-3':{ video:'gNS_IuKD6K8', quiz:[
         {q:'計算平均分數時，總分的除數應該設為多少？',o:['固定除以 10','目前的秒數','清單的長度','隨機數字'],a:2},
         {q:'若要清除之前的舊資料重新計算，程式開頭應先做什麼？',o:['隱藏所有變數','移動角色到原點','刪除清單的所有項目','換成下一個造型'],a:2},
         {q:'在迴圈累加總分時，應該將「總分」變數加上什麼？',o:['數字 10','清單的第 (編號) 項','清單的總長度','隨機取數'],a:1},
         {q:'如何用積木判斷算出來的平均是否及格？',o:['如果 (平均 < 60)','如果 (長度 = 60)','包含 60 嗎？','刪除第 60 項'],a:0},
         {q:'若忘記在程式開始時將「總分」變數設為0，會發生什麼事？',o:['程式直接當機','無法輸入新成績','總分會連前一次的結果一起加進去','清單資料會不見'],a:2} ] },
-      '2-1-4':{ video:'NWy1XDujWVc', project:'1312098720', imgs:[G+'11501-2-1-4-1.png',G+'11501-2-1-4-2.png'], quiz:[
+      '2-1-4':{ video:'NWy1XDujWVc', quiz:[
         {q:'為了確保已經抽中的人不會再被抽到，抽出號碼後必須執行什麼動作？',o:['停止全部腳本','從清單中刪除該項','將編號變數設為 0','說出你好'],a:1},
         {q:'抽籤時，隨機取數的範圍應該設為 1 到多少？',o:['固定 99','固定 10','清單的長度','今天的日期'],a:2},
         {q:'想要將 1 到 26 號自動加進清單，最適合用什麼方法？',o:['自己手打添加積木 26 次','使用計次迴圈配合變數累加','隨機取數 1~26','廣播訊息給 26 個人'],a:1},
         {q:'抽籤時，為什麼隨機取數的最大值必須是「清單的長度」而不是固定數字？',o:['這樣才不會抽到因為刪除而變成空白的格子','因為規定只能填長度','為了讓遊戲畫面好看','這樣比較好背'],a:0},
         {q:'若要連續抽出 5 個號碼，應該把抽籤的積木邏輯放在哪裡？',o:['如果...那麼','重複執行 5 次','當背景換成','廣播訊息'],a:1} ] },
-      '2-1-5':{ video:'BgS2CIveXpY', project:'1312098747', imgs:[G+'11501-2-1-5-1.png',G+'11501-2-1-5-2.png'], quiz:[
+      '2-1-5':{ video:'BgS2CIveXpY', quiz:[
         {q:'如何將「紅心」與「A」兩個資料組合成「紅心A」？',o:['相加 (+)','字串組合','如果...那麼','計時器'],a:1},
         {q:'一副標準的撲克牌（不含鬼牌）總共有幾張？',o:['13 張','26 張','48 張','52 張'],a:3},
         {q:'發牌動畫中，為什麼發完一張牌後要「刪除清單第 1 項」？',o:['開容量滿了','為了確保發過的牌不會再出現，並讓下一張遞補','為了切換角色的造型','可以讓電腦跑得變快'],a:1},
         {q:'建立 52 張牌庫時，利用「雙重迴圈」（迴圈包迴圈），外層與內層分別控制什麼？',o:['音量與顏色','花色與數字','大小與位置','廣播與接收'],a:1},
         {q:'從原始牌堆隨機抽取一張，放到新的洗牌清單，這被稱為什麼演算法的基礎？',o:['洗牌演算法','排序演算法','尋路演算法','碰撞偵測演算'],a:0} ] },
-      '2-2-1':{ video:'iJCyqohNtoA', project:'1312098793', imgs:[G+'11501-2-2-1-1.png'], quiz:[
+      '2-2-1':{ video:'iJCyqohNtoA', quiz:[
         {q:'若要替每隻怪物記錄各自專屬的「生命值」，適合建立哪種變數？',o:['全域變數','角色變數（僅適用當前角色）','清單','廣播訊息'],a:1},
         {q:'關於「全域變數」的特性，下列何者正確？',o:['只有建立它的角色才能修改','無法被顯示在舞台上','所有角色都可以共同讀寫','每次點擊綠旗一定會自動歸零'],a:2},
-        {q:'當一隻小貓廣播了「點名」，為什麼其他動物會跟著做動作？',o:['因為動物們很聰明','原因為有使用「當收到訊息」積木','因為大家設定了一樣的顏色','因為有設定相同的計時器'],a:1},
+        {q:'當一隻動物廣播了「點名」，為什麼其他動物會跟著做動作？',o:['因為動物們很聰明','原因為有使用「當收到訊息」積木','因為大家設定了一樣的顏色','因為有設定相同的計時器'],a:1},
         {q:'如果計數器變數是「全域」的，點擊不同角色時數字會如何變化？',o:['各自獨立從頭計算','互相覆蓋最後都變成 0','接續著上一個數字一起累加','會變成無法辨識的亂碼'],a:2},
         {q:'「僅適用當前角色」的變數，在畫面上產生分身時會有什麼效果？',o:['所有分身共用同一個變數數值','每個分身都會有自己獨立的一份變數','分身會因為讀取不到變數而消失','會讓遊戲發生錯誤當機'],a:1} ] },
-      '2-2-2':{ video:'R4X1hVSrF88', project:'1312098819', imgs:[G+'11501-2-2-2-1.png',G+'11501-2-2-2-2.png',G+'11501-2-2-2-3.png'], quiz:[
+      '2-2-2':{ video:'R4X1hVSrF88', quiz:[
         {q:'若要讓戰車前進，應該使用哪個指令？',o:['移動 10 點','旋轉 15 度','改變大小','定位到隨機'],a:0},
         {q:'判斷子彈是否打中對手，應使用哪個積木？',o:['碰到顏色','距離鼠標','碰到 [對手角色名稱]','響度 > 10'],a:2},
         {q:'若要讓發射出的子彈往戰車的「前方」飛，子彈產生時的第一步是？',o:['改變外觀顏色','面朝戰車的方向並定位到戰車','放大尺寸','刪除分身'],a:1},
         {q:'敵軍被子彈打中後要獨立扣血，這個「血量」變數應該設定為？',o:['全域變數','角色變數（僅適用當前角色）','清單結構','廣播事件'],a:1},
         {q:'按下空白鍵發射子彈，為了不要讓原本的子彈角色飛出去，我們通常會怎麼做？',o:['建立子彈的分身去發射','把子彈隱藏就好','換一個背景','發出爆炸的聲音'],a:0} ] },
-      '2-3-1':{ video:'rDJ2tZ-h9MM', project:'1312098844', imgs:[G+'11501-2-3-1-1.png'], quiz:[
+      '2-3-1':{ video:'rDJ2tZ-h9MM', quiz:[
         {q:'針對分身專屬的行為，積木開頭應該接哪個事件？',o:['當背景換成...','當收到訊息...','當分身產生...','當綠旗被點擊...'],a:2},
         {q:'為了防止電腦跑不動（LAG），不需要的分身應該怎麼處理？',o:['隱藏起來','刪除此分身','改變顏色特效','換下一個造型'],a:1},
         {q:'為了讓每隻分身有專屬的編號(ID)，必須在建立分身前改變什麼變數？',o:['全域變數','角色變數（僅適用當前角色）','滑鼠的 X 座標','系統計時器'],a:1},
         {q:'為什麼在開始產生分身前，通常會將「本尊」隱藏起來？',o:['因為本尊的造型比較醜','確保畫面上只有受程式完整控制的分身群組','會比較節省電腦電力','這是 Scratch 官方的嚴格規定'],a:1},
-        {q:'如果要一次產生 10 隻小貓，最聰明（精簡程式）的做法是？',o:['把角色直接複製 10 次','使用「重複 10 次」包住「建立分身」','在螢幕上狂點滑鼠','建立 10 個不同的變數'],a:1} ] },
-      '2-3-2':{ video:'zRXISRqhhG0', project:'1312098868', imgs:[G+'11501-2-3-2-1.png',G+'11501-2-3-2-2.png'], quiz:[
+        {q:'如果要一次產生 10 個分身，最聰明（精簡程式）的做法是？',o:['把角色直接複製 10 次','使用「重複 10 次」包住「建立分身」','在螢幕上狂點滑鼠','建立 10 個不同的變數'],a:1} ] },
+      '2-3-2':{ video:'zRXISRqhhG0', quiz:[
         {q:'要讓乳酪看起來像被螞蟻搬著走，應讓乳酪不停執行哪個積木？',o:['定位到 [螞蟻]','一直旋轉','持續改變顏色','把自己隱藏起來'],a:0},
         {q:'如何讓螞蟻知道乳酪在哪個方向並前進？',o:['移動 10 點','定位到 隨機位置','面朝 [乳酪]','碰到邊緣就反彈'],a:2},
         {q:'螞蟻碰到乳酪後，要知道自己正在「搬運中」，可以設定什麼來記錄狀態？',o:['全域廣播','播放音效','狀態變數 (例如：已拿到食物=1)','更換背景圖片'],a:2},
@@ -443,39 +256,70 @@
       '2-3-2':'很多螞蟻去找乳酪、搬回蟻穴得分。'
     };
 
-    // 依當前單元組出候選元件（正確步驟＋來自其他單元的陷阱）
-    // 產生候選元件：正確步驟 + 陷阱；並補到「偶數」讓兩欄排版對齊
-    function buildCandidates(u){
-      const pool = [];
-      UNITS.forEach(x=>{ if(x.id!==u.id) x.steps.forEach(s=>{ if(s!=='開始'&&s!=='結束'&&!u.steps.includes(s)) pool.push(s); }); });
-      const bank = shuffle([...new Set(pool)]);
-      let need = 3;                                   // 基本陷阱數
-      if((u.steps.length + need) % 2 !== 0) need++;   // 總數湊成偶數（版面兩欄才不會落單）
-      const distractors = bank.slice(0, Math.min(need, bank.length));
-      return shuffle([...u.steps, ...distractors]);
-    }
-
     // 體驗／測試模式開關由根目錄 config.js 的 DEMO_MODE 統一控制
-    const IS_DEMO_MODE = !(window.SITE && window.SITE.DEMO_MODE === false);
-    let state = { status: IS_DEMO_MODE ? 'menu' : 'loading',
-                  studentId: IS_DEMO_MODE ? '1410101' : '',
-                  studentName: IS_DEMO_MODE ? '測試島民' : '', slowNote:'', mmdUnit:null, done:{},
-                  progStars:{}, imgUnits:{}, imgReview:{}, unit:null, candidates:[], selected:{}, selMsg:'', placed:[], pool:[], mistakes:0,
-                  qIdx:0, qPicked:null, qScore:0, refOpen:false, leadOpen:false, graderOpen:false,
-                  readLeft:0, hintUsed:false, hintLeft:0, selTries:0,
+    const IS_DEMO_MODE = !(window.SITE && window.SITE.DEMO_MODE === false), DEMO_SID = '1410101';
+    let state = { status: IS_DEMO_MODE ? 'menu' : 'loading', viewMode:'island',      // 'island' 島嶼探險｜'list' 關卡清單
+                  studentId: IS_DEMO_MODE ? DEMO_SID : '', studentName: IS_DEMO_MODE ? '測試島民' : '', slowNote:'', mmdUnit:null, done:{},
+                  progStars:{}, unit:null, qIdx:0, qPicked:null, qScore:0, refOpen:false, leadOpen:false, readLeft:0,
                   quizSet:[], quizPassed:false, qPulled:false,
                   leadDone:false,      // 前導教材「Scratch 清單學習機」是否已通過結業測驗
-                  leadMsg:'',          // 前導教材完成紀錄存不進去時的提示
-                  viewMode:'island' }; // 'island' (動森島嶼探險) | 'list' (卡片清單)
+                  gateMsg:'' };        // 點到鎖住的關卡時，顯示在列表上方的說明
 
     /* ===== 關卡開放 =====
-       十關全部開放，順序學生自己決定。
-       作品星：有接 Apps Script 評分服務（config.js 的 GRADER_URL）就上傳評分，
-       沒接就是「交給老師」，作品星不計。
-       「通關了沒」（晨星勇者的開放條件）用 shared/grading.js 的 GRADING.GATE.cleared。 */
-    const GRADER_URL = String((window.CONFIG && window.CONFIG.GRADER_URL) || '').trim();
-    const WORK = !!GRADER_URL;      // 有沒有作品星
-    const GATE = (window.GRADING && window.GRADING.GATE) || { cleared: function(){ return false; } };
+       規則在 shared/grading.js（GATE、openAll）和 shared/route.js（學習地圖），這裡只呼叫。
+       根目錄 config.js 的 UNLOCK_BY_ROUTE 沒打開 ⇒ 全部開放。 */
+    // grading.js 沒載進來時「全部鎖住」而不是「全部放行」——
+    // 規則檔載入失敗只是網路問題，不該變成整班可以隨便跳關。
+    const GATE = (window.GRADING && window.GRADING.GATE) || {
+      cleared:  function(){ return false; },
+      openUpTo: function(){ return 0; },
+      isOpen:   function(){ return false; },
+      reason:   function(){ return '闖關規則沒有載入成功，請重新整理頁面；若一直這樣請找老師。'; }
+    };
+    const OPEN_ALL = !!(window.GRADING && window.GRADING.openAll && window.GRADING.openAll(window.CONFIG));
+    /* ── 積木拼圖 ──
+       基本題 2⭐（通關）、變化題①② 依難度各 1～2⭐。存檔在 shared/puzzlestore.js，星數由 shared/puzzlestars.js 現算。
+       開下一關：看存著的基本題程式現在重跑一次對不對（只看「做完幾題」的話，主控台寫一個數字就開了）。 */
+    /* ── 概念檢測（做法和 level.html 相同）──
+       流程圖拼好 → 概念檢測（五題，講到 3 題才往下）→ 積木拼圖。給的是概念星，不算在 100 裡，也不當開關卡的鑰匙。
+       已經拿到這一關積木星星的不強迫（卡片上可以自己點進去補）。 */
+    function cqOf(u){ return (window.CONFIG.CONCEPT_QUIZ && window.QUIZ && u && (window.CONCEPT_QUIZ||{})[u.id]) || null; }
+    function cqDone(u){ return (Number(((state.quizDone||{})[u.id]||{}).score)||0) >= ((window.GRADING||{}).QUIZ_PASS||3); }
+    function cqStars(u){ return window.GRADING ? window.GRADING.quizStars(state.quizDone||{}, u.id) : 0; }
+    const PUZ = !!(window.CONFIG.PUZZLE && KIT.PUZZLEUI && KIT.PUZZLELEVELS1 && KIT.PUZZLESTORE && KIT.PUZZLEJUDGE);
+    const PST = PUZ ? KIT.PUZZLESTORE.make({ term: window.CONFIG.PUZZLE_SET, judge: KIT.PUZZLEJUDGE, sid: ()=>state.studentId, map: ()=>state.puzzle, write: puzWrite }) : null;
+    function puzLevel(u){ return PUZ && u ? KIT.PUZZLELEVELS1.find(x=>x.unit===u.id) || null : null; }
+    function puzCount(u){ const z=(state.puzzle||{})[u.id]||{}; return PUZ ? Math.min(3, Number(z.n)||0) : 0; }
+    function progOk(u){ return Number((state.progStars||{})[u.id]||0) >= 2 || !!(PST && PST.opened(u.id)); }
+    function gateStars(){
+      const o = Object.assign({}, state.progStars||{});
+      if(PST) UNITS.forEach(u=>{ if(PST.opened(u.id)) o[u.id]=Math.max(Number(o[u.id])||0, 2); });
+      return o;
+    }
+    /* 學習地圖的路線（{學期}/config.js 的 ROUTE）：第 4、7 關前面還有「先做」（運算思維、閱讀）。 */
+    function RT(){
+      if(!window.ROUTE || !window.CONFIG.ROUTE) return null;
+      const d = window.ROUTE.fromProgress(state.doc||{}, state.roster, window.CONFIG); d.unitStars = gateStars();
+      return window.ROUTE.evaluate(window.CONFIG.ROUTE, d, window.CONFIG.UNITS);
+    }
+    function routeCap(){ const rt = RT(); if(!rt) return Infinity; let n = window.ROUTE.unitCap(rt, UNITS); return n; }
+    /** 老師放行到第 n 個 Stage ⇒ 前面 Stage 的關卡當作已經通過（只管往下走，不給星） */
+    function passMap(){ const rt = RT(); return rt ? rt.assumeCleared : {}; }
+    function openUpTo(){ return OPEN_ALL ? UNITS.length : Math.min(routeCap(), GATE.openUpTo(UNITS, state.leadDone, state.done, gateStars(), null, passMap())); }
+    function unitOpen(no){ return OPEN_ALL ? true : Number(no) <= routeCap() && GATE.isOpen(no, UNITS, state.leadDone, state.done, gateStars(), null, passMap()); }
+    function lockReason(no){ 
+      if(OPEN_ALL) return '';
+      let t = GATE.reason(no, UNITS, state.leadDone, state.done, gateStars(), null, passMap());
+      if(!t && Number(no) > routeCap()) return esc(window.ROUTE.lockText(RT())).replace(/^🔒\s*/, '') + '。請從 <a href="hub.html" class="underline font-black">闖關基地</a> 的學習地圖進去做。';
+      return t;
+    }
+    /** 點到鎖住的關卡：把原因顯示在列表上方，並捲回頂端讓學生看得到 */
+    function refuse(no){
+      state.gateMsg = lockReason(no);
+      if(!state.leadDone) state.leadOpen = true;   // 卡在前導 → 順手展開教材，不用再找
+      render();
+      window.scrollTo({ top:0, behavior:'smooth' });
+    }
 
     // 自動畫重點：把「」內的關鍵詞塗上螢光筆；數字＋單位（例如 52 張、1 到 26）用藍色
     function mark(t){
@@ -484,7 +328,39 @@
         .replace(/(\d+(?:\s*[～~-]\s*\d+)?\s*(?:張|次|項|個|人|拍|秒|分))/g, '<span class="hl-b">$1</span>');
     }
 
-    const READ_SECONDS = 30;   // 閱讀頁強制停留秒數（切走畫面會暫停）
+    /* ★ 閱讀頁強制停留秒數（切走畫面會暫停）：
+         第一次 10 秒；這一關「被退回重讀」一次 ⇒ 20 秒；兩次以上 ⇒ 30 秒。
+         「被退回重讀」＝ 流程圖檢查錯太多次。
+       ⚠️ 次數以「日期＋關卡」記在資料庫（modules.flowchart.readFails = { 今天: { 關卡: 次數 } }），
+          重開視窗、換電腦都還在；隔天這一關重新從 10 秒算。
+          ⚠️ 不放 localStorage：電腦教室有還原卡，而且換一台電腦就沒了。 */
+    const READ_STEPS = [10, 20, 30];
+
+    /** 'YYYY-MM-DD'（本地時間，和老師、學生看到的日期一致） */
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    /** 這一關今天被退回重讀幾次 */
+    function readFailsOf(u) {
+      const day = (state.readFails && state.readFails.day === todayKey()) ? state.readFails.units : {};
+      return Number((day || {})[u && u.id]) || 0;
+    }
+    /** 被退回重讀：這一關今天的次數 +1，存進資料庫（存失敗不擋人，這次開著的視窗照樣算） */
+    async function bumpReadFail(u) {
+      if (!u) return;
+      const day = todayKey();
+      if (!state.readFails || state.readFails.day !== day) state.readFails = { day, units: {} };
+      state.readFails.units[u.id] = readFailsOf(u) + 1;
+      if (!state.studentId) return;
+      try {
+        /* ★ mergeFields：整個 readFails 換成「只有今天」那一份 —— 舊日期自己清掉，欄位不會越長越大。
+           別的欄位（units、星數、加分…）一個都不碰。 */
+        await setDoc(doc(db, COLLECTION, state.studentId),
+          { modules: { flowchart: { readFails: { [day]: Object.assign({}, state.readFails.units) } } } },
+          { mergeFields: ['modules.flowchart.readFails'] });
+      } catch (e) { console.error('閱讀時間的錯誤次數沒存進去（不影響闖關）', e); }
+    }
 
     /* 這一關要強制讀幾秒。
        ⚠️ 已經排對過流程圖的關卡回傳 0 —— 強制停留是為了「第一次別亂點」，
@@ -493,20 +369,16 @@
           排錯太多次被退回重讀時也一樣：他本來就會通關的關卡，
           再罰他讀一次沒有意義。 */
     function readSecondsFor(u) {
-      return (u && state.done[u.id]) ? 0 : READ_SECONDS;
+      if (state.cqBack) return READ_STEPS[0];                 // 概念檢測退回來的：和下學期一樣重讀 10 秒
+      return (u && state.done[u.id]) ? 0 : READ_STEPS[Math.min(readFailsOf(u), READ_STEPS.length - 1)];
     }
-    const HINT_SECONDS = 10;   // 選件頁提示顯示秒數（只有一次機會）
-    const SELECT_TRIES = 3;    // 選元件可確認的次數，用完退回重讀
-    let readHold = null, hintTimer = null;
+    let readHold = null;
     function clearTimers(){
       if(readHold){ readHold.stop(); readHold=null; }
-      if(hintTimer){ clearInterval(hintTimer); hintTimer=null; }
     }
 
-    /* ── 閱讀倒數 ──────────────────────────────────────
-       ★ 規則在 shared/readhold.js，這裡只管畫面文字。
-         什麼叫「離開」（切分頁／並列視窗焦點跑掉）、寬限幾秒、
-         什麼時候從頭算、保險絲（hasFocus() 一直回 false 的環境不會卡死）—— 全部在那一支。
+    /* ── 閱讀倒數 ──
+       規則在 shared/readhold.js（什麼叫離開、寬限幾秒、什麼時候從頭算），這裡只管畫面文字。
        ★ 直接改按鈕文字，不整頁重繪 —— 避免內嵌教材 iframe 被重載。 */
     function paintRead(v){
       const btn = document.getElementById('begin-sel');
@@ -546,124 +418,6 @@
         }
       });
     });
-    /* ===== 上傳 .sb3 → Apps Script 和範例比對給星 =====
-       星數由 Apps Script 用老師的身分寫進資料庫（學生改不到），這裡只負責送檔、顯示結果、重讀進度。
-       ⚠️ 不整頁 render()：結果要留在畫面上讓學生看完「還缺什麼」。 */
-    document.addEventListener('click', async (e) => {
-      const btn = e.target.closest('#work-send');
-      if (!btn) return;
-      const out = document.getElementById('work-result');
-      const f = (document.getElementById('work-file').files || [])[0];
-      const say = (html, cls) => { out.innerHTML = `<div class="rounded-lg px-3 py-2 border ${cls}">${html}</div>`; };
-      if (!f) { say('請先選擇 .sb3 檔案。', 'bg-amber-50 border-amber-200 text-amber-800'); return; }
-      if (!/\.sb3$/i.test(f.name)) { say('要傳 Scratch 存出來的 <b>.sb3</b> 檔。', 'bg-amber-50 border-amber-200 text-amber-800'); return; }
-      if (f.size > 20 * 1024 * 1024) { say('檔案太大了（超過 20MB），請把用不到的音效、造型刪掉再存一次。', 'bg-amber-50 border-amber-200 text-amber-800'); return; }
-      btn.disabled = true; btn.textContent = '評分中…（約 5～15 秒）';
-      out.innerHTML = '';
-      try {
-        const b64 = await new Promise((res, rej) => {
-          const r = new FileReader();
-          r.onload = () => res(String(r.result).split(',')[1] || '');
-          r.onerror = () => rej(new Error('讀不到這個檔案'));
-          r.readAsDataURL(f);
-        });
-        if (!auth.currentUser) throw new Error('登入狀態不見了，請回闖關基地重新登入。');
-        const idToken = await auth.currentUser.getIdToken();
-        /* ⚠️ 不設 Content-Type（預設 text/plain）：Apps Script 不處理跨網域的預檢請求 */
-        const resp = await fetch(GRADER_URL, { method: 'POST',
-          body: JSON.stringify({ kind: 'grade', idToken, unit: btn.dataset.unit, unitNo: Number(btn.dataset.no), total: UNITS.length, b64 }) });
-        const r = await resp.json();
-        if (!r.ok) throw new Error(r.message || '評分失敗');
-        const lv = r.levels || {};
-        const star = r.stars > 0 ? '⭐'.repeat(r.stars) : '還沒有星';
-        const best = (r.bestStars > r.stars) ? `<div class="text-xs text-slate-500 mt-1">（這一關你最好的成績是 ${'⭐'.repeat(r.bestStars)}，星數取最高，不會變低）</div>` : '';
-        say(`<div class="text-lg font-black">${r.score} 分　${star}</div>
-             <div class="text-xs text-slate-600 mt-1">積木 ${lv.block}%　位置 ${lv.place}%　設定值 ${lv.value}%</div>
-             <div class="mt-2">${esc(r.message || '')}</div>${best}
-             ${r.stars < 3 ? '<div class="mt-2 text-xs font-bold">改好之後再存一次、再傳一次就好。</div>' : '<div class="mt-2 text-xs font-bold">🏆 和範例一致！</div>'}`,
-            r.stars >= 3 ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : r.stars === 2 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-300 text-rose-900');
-        if (state.studentId) { loadProgress(state.studentId).catch(() => {}); }
-      } catch (err) {
-        const msg = (err && err.message) || '';
-        say(/Failed to fetch|NetworkError|Load failed/i.test(msg)
-              ? '連不到評分服務 —— 請檢查網路，等一下再試；還是不行就告訴老師。'
-              : esc(msg), 'bg-rose-50 border-rose-200 text-rose-800');
-      } finally {
-        btn.disabled = false; btn.textContent = '送出評分';
-      }
-    });
-
-    let _graderWired = false;
-    function wireGraderHeight(){
-      if(_graderWired) return;
-      _graderWired = true;
-      window.addEventListener('message', (e) => {
-        const d = e.data;
-        if(!d) return;
-        const cur = document.getElementById('grader-frame');
-        if(!cur || e.source !== cur.contentWindow) return;   // 只收自家評分站的
-        if(d.type === 'graderHeight'){
-          const h = Number(d.h) || 0;
-          if(h > 200 && h < 4000) cur.style.height = h + 'px';
-          return;
-        }
-        /* 評分完成：捲到結果，讓學生知道好了 */
-        if(d.type === 'graderDone'){
-          const bar = document.getElementById('grade-done');
-          /* 話要看星數講：三星才恭喜他離開，兩星要先講「還有 3 星可以拿」 */
-          const msg = document.getElementById('grade-done-msg');
-          if(msg){
-            const st = (d.star === null || d.star === undefined) ? null : Number(d.star);
-            if(st === 0){
-              msg.textContent = '⚠️ 還沒通關（要 75 分以上）。看上面「可以再加強的地方」，改完在上面再傳一次。';
-              msg.className = 'text-sm font-black text-rose-700 mb-2';
-            }else if(st !== null && st < 3){
-              msg.textContent = '✅ 已通關 ' + st + ' 星，星數已更新 —— 還可以挑戰 3 星！'
-                              + '改好程式在上面直接再傳一次就好，重測只會變好不會變差。';
-              msg.className = 'text-sm font-black text-orange-700 mb-2';
-            }else{
-              msg.textContent = '🏆 評分完成，星數已經更新';
-              msg.className = 'text-sm font-black text-emerald-800 mb-2';
-            }
-          }
-          if(bar) bar.classList.remove('hidden');
-          setTimeout(() => {
-            const f2 = document.getElementById('grader-frame');
-            if(f2) f2.scrollIntoView({ behavior:'smooth', block:'center' });
-          }, 350);
-          /* ★ 悄悄把進度重讀一次，星數才是新的。
-             ⚠️ **絕對不可以**跟著 render() —— 整頁重繪會把 iframe 換掉，
-                學生剛拿到的評分結果就不見了。 */
-          if(state.studentId){ loadProgress(state.studentId).catch(()=>{}); }
-        }
-      });
-    }
-
-    // 選件頁提示：顯示 10 秒後自動收起（每關只有一次機會）
-    // 用 state.hintLeft 記錄剩餘秒數，即使中途重繪（例如點選元件）也不會中斷
-    function paintHint(){
-      const box = document.getElementById('hint-box');
-      const btn = document.getElementById('hint-btn');
-      if(!box || !btn) return;
-      if(state.hintLeft > 0){
-        box.classList.remove('hidden');
-        btn.textContent = `💡 提示顯示中…${state.hintLeft} 秒`;
-      }else{
-        box.classList.add('hidden');
-        btn.textContent = state.hintUsed ? '📖 回上一步重新閱讀' : '💡 提示（只有 1 次，顯示 10 秒）';
-      }
-    }
-    function showHint(){
-      state.hintUsed = true;
-      state.hintLeft = HINT_SECONDS;
-      paintHint();
-      if(hintTimer) clearInterval(hintTimer);
-      hintTimer = setInterval(() => {
-        state.hintLeft--;
-        if(state.hintLeft <= 0){ state.hintLeft = 0; clearInterval(hintTimer); hintTimer = null; }
-        paintHint();
-      }, 1000);
-    }
     const LEAD = { href:'whatislist.html', title:'Scratch 清單學習機', note:'寫程式前先搞懂「清單（陣列）」怎麼存放一整排資料。' };
 
     // 內嵌參考教材面板（用 iframe 直接把教材放進本關頁面）
@@ -680,13 +434,13 @@
     }
 
     // ===== 認證與登入 =====
-    // AUTH.attachSession()：已經有身分（例如剛在闖關基地用學校 Google 帳號登入）
-    //    就不要再匿名登入，否則會把 Google 身分蓋掉，安全規則的 isOwner() 失效。
+    // AUTH.attachSession()：已經有身分（剛在闖關基地登入）就不要再匿名登入，
+    //    否則會把學生身分蓋掉，安全規則的 isOwner() 失效。
     AUTH.attachSession(auth, signInAnonymously, onAuthStateChanged);
     onAuthStateChanged(auth, user=>{
       if(user){
         const saved = sessionStorage.getItem(SAVED_KEY) || state.studentId;
-        if(saved && window.CONFIG.isSid(saved) && (!IS_DEMO_MODE || saved !== '1410101')) autoLogin(saved);
+        if(saved && window.CONFIG.isSid(saved) && (!IS_DEMO_MODE || saved !== DEMO_SID)) autoLogin(saved);
       }
     });
     /* 連線慢（autoLogin 要讀名冊＋進度兩次）：只補一行提示，不換畫面 */
@@ -704,18 +458,21 @@
     async function loadProgress(sid){
       try{
         const snap = await getDoc(doc(db, COLLECTION, sid));
-        const mods = (snap.exists() && snap.data().modules) || {};
+        const data = window.PUZZLESTARS.apply(snap.exists() ? snap.data() : {}, { sid });     // 程式的星星由存下來的程式算
+        const mods = data.modules || {};
         const units = (mods.flowchart && mods.flowchart.units) || [];
         state.done = {}; units.forEach(u=>state.done[u]=true);
-
-        // 各單元的程式星數（由 Apps Script 評分寫入）→ 有星數就代表這關的程式完成了
-        state.progStars = (mods.scratch && mods.scratch.unitStars) || {};
-        /* 老師審核給的加分星（交流程圖圖片）：讀進來，「逐關加總」才會和闖關基地那張卡一樣 */
-        state.imgUnits = (mods.flowchart && mods.flowchart.imgUnits) || {};
-        /* 退件原因：老師在「繳交審核」寫的，這一頁讀出來告訴學生要補件 */
-        state.imgReview = (mods.flowchart && mods.flowchart.imgReview) || {};
+        // 閱讀時間：今天每一關被退回重讀幾次（不是今天的一律不算 ⇒ 隔天從 10 秒重新開始）
+        { const rf = (mods.flowchart && mods.flowchart.readFails) || {}, day = todayKey();
+          state.readFails = { day, units: Object.assign({}, rf[day] || {}) }; }
         // 前導教材：hub 也讀同一個 modules.list
         state.leadDone = !!(mods.list && mods.list.status === 'pass');
+        state.labDone = Object.assign({}, (mods.flowchart && mods.flowchart.lab) || {});
+        state.puzzle = JSON.parse(JSON.stringify((mods.flowchart && mods.flowchart.puzzle) || {}));
+        state.progStars = (mods.scratch && mods.scratch.unitStars) || {};
+        state.quizDone = Object.assign({}, (mods.scratch && mods.scratch.quiz) || {});
+        state.doc = data;          // 學習地圖要看整份進度（運算思維、閱讀）
+        if(PST) setTimeout(()=>PST.retry(), 1500);          // 上次沒存進雲端的草稿，補上去
       }catch(e){ console.error('讀進度失敗',e); }
     }
 
@@ -727,7 +484,7 @@
       if(!d || d.type !== 'lead-done' || d.module !== 'list') return;
       if(!state.studentId || state.leadDone) return;
       state.leadDone = true;                                   // 先更新畫面，不讓學生空等
-      state.leadMsg = '';
+      state.gateMsg = '';
       render();
       try{
         await setDoc(doc(db, COLLECTION, state.studentId), {
@@ -736,7 +493,7 @@
       }catch(err){
         console.error('前導完成寫入失敗', err);
         state.leadDone = false;
-        state.leadMsg = '前導教材的完成紀錄沒存進去（可能是網路問題）。請重新整理再試一次，若還是不行請找老師。';
+        state.gateMsg = '前導教材的完成紀錄沒存進去（可能是網路問題）。請重新整理再試一次，若還是不行請找老師。';
         render();
       }
     });
@@ -744,28 +501,81 @@
       state.studentId = sid;
       try{
         const r = await getDoc(doc(db, ROSTER, sid));
-        if(r.exists()) state.studentName = (r.data() || {}).name || '';
+        if(r.exists()){
+          const d = r.data();
+          state.roster = d;                    // 闖關路線：老師的放行旗標 stage_pass
+          state.studentName = d.name||'';
+        }
       }catch(e){}
       await loadProgress(sid);
-      state.status='menu'; render();
+      state.status='menu'; render(); openFromUrl();
+    }
+    /** 闖關基地的地圖直接點某一關：flowchart.html?unit=2-1-3。沒開放的照樣擋，並說明還差什麼 */
+    function openFromUrl(){
+      { try{ const id = new URLSearchParams(location.search).get('unit'), u = UNITS.find(x=>x.id===id); if(u){ history.replaceState(null, '', 'flowchart.html'); goUnit(u); } }catch(e){} }
     }
     // 程式設計階段：測驗從題庫「5 選 3」，全對才算通過（通過才解鎖程式截圖）
     const QUIZ_PICK = 3;
     function newQuizSet(u){ return shuffle([...(PROG[u.id].quiz||[])]).slice(0, QUIZ_PICK); }
-    function startProgram(){
-      if(!state.unit) return;
+    /** 打開一關：從還沒做完的那一步接下去（沒拼過流程圖的從讀資料開始） */
+    function goUnit(u){
+      if(!unitOpen(u.no)){ refuse(u.no); return; }
+      state.gateMsg='';
+      if(!state.done[u.id]){ startUnit(u); return; }
+      clearTimers(); state.unit=u; state.refOpen=false; startProgram();
+    }
+    function startConcept(u){ if(!unitOpen(u.no)){ refuse(u.no); return; } clearTimers(); state.unit=u; state.status='concept'; render(); }
+    /** 概念檢測的成績：只寫 modules.scratch.quiz；歷程只記「進步的部分」 */
+    async function saveQuiz(unitId, score){
+      if(!state.studentId || !unitId ) return;
+      try{
+        const ref = doc(db, COLLECTION, state.studentId), snap = await getDoc(ref);
+        const quiz = ((((snap.exists() && snap.data().modules) || {}).scratch || {}).quiz) || {};
+        const before = window.GRADING.quizStars(quiz, unitId), next = Object.assign({}, quiz);
+        /* 重做拿比較低 ⇒ 不蓋掉原本的 */
+        if(quiz[unitId] && Number(quiz[unitId].score) >= Number(score)) return;
+        next[unitId] = { score: Number(score) || 0, at: new Date().toISOString().slice(0, 16) };
+        const gain = Math.max(0, window.GRADING.quizStars(next, unitId) - before);
+        const payload = { modules: { scratch: { quiz: { [unitId]: next[unitId] } } } };
+        if(gain > 0) payload.history = arrayUnion({ module: 'scratch', unit: unitId, at: Date.now(), stars: gain, score: Number(score) || 0, kind: 'quiz' });
+        await setDoc(ref, payload, { merge: true });
+      }catch(e){ console.warn('概念檢測成績沒存成功（不影響闖關）', e); }
+    }
+    function openConcept(u){
+      const host = document.getElementById('concept-host'), Q = cqOf(u); if(!host || !Q) return;
+      /* 過了的先給看成績，要重寫再按（和下學期相同） */
+      if(cqDone(u) && !state.cqAgain){
+        const n=cqStars(u);
+        host.innerHTML = `<h2 class="text-xl font-black mb-2">🧠 概念檢測</h2>
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3 text-emerald-900"><div class="font-black text-lg">上次答對 ${state.quizDone[u.id].score} / ${window.QUIZ.N_TOTAL}</div>
+            這一關拿到 <b>🧠 ${n} 顆概念星</b>${n<3?'（五題全講到就是 3 顆，可以再寫一次）':''}</div>
+          <button id="cq-go" class="mt-3 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl px-4 py-3">去拼積木 →</button>
+          <button id="cq-again" class="mt-2 w-full border-2 border-indigo-200 text-indigo-700 font-black rounded-xl px-4 py-3">🔁 再寫一次</button>`;
+        document.getElementById('cq-go').onclick = ()=>startProgram(true);
+        document.getElementById('cq-again').onclick = ()=>{ state.cqAgain=true; openConcept(u); };
+        return;
+      }
+      state.cqAgain = false;
+      window.QUIZ.mount(host, Object.assign({ hintBtn:'💡 提示（回頭看閱讀資料）', failText:'回去把閱讀資料再看一遍' }, Q), {
+        unit: u.id, student: state.studentId,
+        onNone: ()=>startProgram(true),
+        onScore: s=>{ const old=Number(((state.quizDone||{})[u.id]||{}).score)||0; state.quizDone=Object.assign({}, state.quizDone, { [u.id]:{ score:Math.max(old, s) } }); saveQuiz(u.id, s); },
+        onPass: ()=>startProgram(true),
+        onFail: s=>{ saveQuiz(u.id, s); if(cqDone(u)){ openConcept(u); return; } startUnit(u, true); }          // 不到 3 題 ⇒ 回去重讀（和下學期相同）
+      });
+    }
+    function startProgram(skip){
+      if(!state.unit || !unitOpen(state.unit.no)){ refuse(state.unit ? state.unit.no : 1); return; }
+      if(skip !== true && cqOf(state.unit) && !cqDone(state.unit) && !progOk(state.unit)){ startConcept(state.unit); return; }
       state.quizSet = newQuizSet(state.unit);
       state.qIdx=0; state.qPicked=null; state.qScore=0; state.quizPassed=false; state.qPulled=false;
       state.status='program'; render();
     }
-    /* 作答只重畫測驗那一塊（全對時再加畫截圖區）：整頁 render() 會讓教學影片從頭開始、
-       評分結果消失。找不到那一塊才退回整頁重繪。 */
+    /* 作答只重畫測驗那一塊：整頁重畫會讓教學影片從頭開始、拆掉拼到一半的工作區。 */
     function quizRedraw(){
       const box = document.getElementById('quiz-box');
       if(!box){ render(); return; }
       box.innerHTML = quizAreaHTML();
-      const im = document.getElementById('prog-imgs');
-      if(im && state.unit && PROG[state.unit.id]) im.innerHTML = progImgsHTML(PROG[state.unit.id]);
     }
     function retryQuiz(){                      // 沒全對 → 重新抽 3 題再來
       state.quizSet = newQuizSet(state.unit);
@@ -783,16 +593,6 @@
       if(state.qIdx>=state.quizSet.length && state.qScore===state.quizSet.length) state.quizPassed=true;
       quizRedraw();
     }
-    /* 程式截圖區（鎖住／已解鎖）。從 render 搬出來：測驗全對時只重畫這一塊。 */
-    function progImgsHTML(p){
-      return p.imgs&&p.imgs.length?(state.quizPassed
-                    ? `<div><div class="text-xs font-black text-orange-500 mb-2">🖼️ 程式截圖／範例　<span class="text-emerald-600">（已解鎖）</span><span class="text-slate-400 font-bold ml-1">・點圖可放大</span></div><div class="grid gap-2 ${p.imgs.length>1?'sm:grid-cols-2':''}" data-zoomgroup>${p.imgs.map(src=>`<img src="${src}" class="rounded-lg border border-slate-200 w-full zoomable" data-zoom loading="lazy" alt="程式截圖">`).join('')}</div></div>`
-                    : `<div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-5 text-center">
-                         <div class="text-3xl mb-1">🔒</div>
-                         <div class="text-sm font-black text-slate-600">程式截圖／範例尚未解鎖</div>
-                         <div class="text-xs text-slate-500 mt-1">先看完影片，完成下方的<b>自我檢核測驗（${QUIZ_PICK} 題全對）</b>就會顯示。</div>
-                       </div>`):'';
-    }
     /* 自我檢核測驗的那一塊（從 render 搬出來，離開／回來時只重畫這一塊）。 */
     function quizAreaHTML(){
       const total=(state.quizSet||[]).length; const q=(state.quizSet||[])[state.qIdx];
@@ -805,16 +605,11 @@
       }
       return state.qIdx>=total
         ? (state.qScore===total
-          ? `<div class="text-center py-4">
-               <div class="text-4xl mb-2">🎉</div>
-               <p class="font-black text-emerald-700 text-lg">全對！${total} / ${total} 通過檢核</p>
-               <p class="text-sm text-slate-500 mt-1">已解鎖上方的<b>程式截圖／範例</b>，可以對照著實作了。</p>
-               <p class="text-sm font-bold text-emerald-700 mt-3 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">👉 寫好程式後，${!WORK ? '照<b>右邊「繳交你的作品」</b>的說明交出 .sb3' : '到<b>右邊的「程式評分」</b>上傳 .sb3 就能拿星星'}</p>
-             </div>`
+          ? `<div class="text-center py-4"><div class="text-4xl mb-2">🎉</div><p class="font-black text-emerald-700 text-lg">全對！${total} / ${total}</p></div>`
           : `<div class="text-center py-4">
                <div class="text-4xl mb-2">🤔</div>
                <p class="font-black text-amber-700 text-lg">答對 ${state.qScore} / ${total}，還要再加油！</p>
-               <p class="text-sm text-slate-500 mt-1">要<b>全部答對</b>才能解鎖程式截圖。回去看看影片，再挑戰一次吧！</p>
+               <p class="text-sm text-slate-500 mt-1">回去看看影片，再挑戰一次吧！</p>
                <button id="retry-quiz" class="mt-4 bg-orange-500 hover:bg-orange-600 text-white font-bold px-6 py-3 rounded-xl transition">🔄 換 ${total} 題再挑戰</button>
              </div>`)
         : `<div class="text-xs text-slate-400 mb-2">第 ${state.qIdx+1} / ${total} 題</div>
@@ -829,19 +624,9 @@
            ${state.qPicked!=null?`<div class="mt-3 text-right"><button id="next-q" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2 rounded-lg transition">${state.qIdx<total-1?'下一題 →':'看結果 →'}</button></div>`:''}`;
     }
     /* ── 作答中離開畫面 ⇒ 收題、回來換一題 ──
-       和章節測驗（quiz-engine.js 的 QUIZ_SWAP_ON_LEAVE）、記憶補給站同一個做法：
-       ‧ 離開（切分頁、切視窗、並列視窗焦點跑掉）⇒ **題目文字立刻從網頁裡拿掉**
-         （拿掉而不只是蓋住：瀏覽器的 AI「詢問這個網頁」讀的是網頁文字）。
-       ‧ 回來 ⇒ 換成這一輪沒有的題目，離開時查到的答案對新題目沒用。
-       ⚠️ 不扣分、不算答錯 —— 誤判（跳通知、切輸入法）的代價只是換一題。
-       ⚠️⚠️ 這一頁有兩個 iframe（教學影片、右邊的評分站）。點進去時視窗也會 blur，
-          但那不是離開 —— 影片本來就是要看的。⇒ blur 之後等一拍再看
-          document.activeElement：焦點跑進自己頁面的 iframe 時，它就是那個 iframe。
-          ⛔ 不用 hasFocus()：有些環境（內嵌瀏覽器、看板模式）它永遠回 false。
-       ⚠️⚠️ 只重畫測驗那一塊（paintQuizBox），**不可以 render()**：
-          整頁重繪會把評分站 iframe 一起換掉 —— 學生切去 Scratch 存檔、
-          回來時如果評分正在跑，結果就沒了。
-       ★ 只在「題目顯示中、還沒作答」時收：已經公布對錯的那一題、結果畫面都不收。 */
+       題目文字立刻從網頁裡拿掉（瀏覽器的 AI「詢問這個網頁」讀的是網頁文字），回來換一題新的。不扣分、不算答錯。
+       ⚠️ 點進教學影片時視窗也會 blur，但那不是離開 ⇒ 等一拍再看 document.activeElement 是不是自己頁面的 iframe。
+       ⚠️ 只重畫測驗那一塊，不可以 render()：會拆掉拼到一半的工作區。 */
     function quizLive(){
       return state.status==='program' && state.qPicked==null
           && state.qIdx < (state.quizSet||[]).length;
@@ -874,82 +659,146 @@
     window.addEventListener('blur', ()=>{
       setTimeout(()=>{
         const a = document.activeElement;
-        if(a && a.tagName === 'IFRAME') return;       // 點進影片／評分站，不是離開
+        if(a && a.tagName === 'IFRAME') return;       // 點進影片，不是離開
         pullQuiz();
       }, 0);
     });
     window.addEventListener('focus', backQuiz);
-    /* 登出：清掉登入紀錄、回闖關基地（整頁重載，上一個人的狀態自然歸零） */
-    function logout(){
-      sessionStorage.removeItem(SAVED_KEY);
-      const hub = (window.CONFIG && window.CONFIG.HUB_PAGE) || 'hub.html';
-      location.replace(hub);
-    }
-
     // ===== 遊戲邏輯 =====
     function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-    function startUnit(u){
-      if(!u) return;
+    /** back＝概念檢測沒到 3 題，回來重讀：讀完直接回去再寫，流程圖不用重拼 */
+    function startUnit(u, back){
+      // 最後一道關門：不管從哪裡被呼叫，鎖住的關卡就是進不去
+      if(!u || !unitOpen(u.no)){ refuse(u ? u.no : 1); return; }
       clearTimers();
-      state.unit=u; state.status='read'; state.refOpen=false; state.graderOpen=false;
-      state.readLeft=readSecondsFor(u); state.hintUsed=false;   // 每關重新計時、提示機會重置
+      state.unit=u; state.status='read'; state.refOpen=false; state.graderOpen=false; state.cqBack=!!back;
+      state.readLeft=readSecondsFor(u);   // 每關重新計時
       render();
     }
-    /* 停計時器一律走 clearTimers()，不要在各處自己動內部變數 */
-    function beginSelect(){ clearTimers(); const u=state.unit; state.candidates=buildCandidates(u); state.selected={}; state.selMsg=''; state.status='select'; render(); }
-    function toggleSelect(step){ state.selected[step]=!state.selected[step]; state.selMsg=''; render(); }
-    function confirmSelect(){
-      const chosen = Object.keys(state.selected).filter(s=>state.selected[s]);
-      const need = state.unit.steps;
-      const missing = need.filter(s=>!state.selected[s]).length;
-      const extra = chosen.filter(s=>!need.includes(s)).length;
-      if(missing===0 && extra===0){ state.placed=[]; state.pool=shuffle(need); state.mistakes=0; state.status='play'; render(); return; }
-
-      // 選錯：用掉一次機會，三次用完就退回重新閱讀
-      state.selTries++;
-      const left = SELECT_TRIES - state.selTries;
-      if(left <= 0){
-        clearTimers();
-        state.status='read'; state.readLeft=readSecondsFor(state.unit); state.hintUsed=false; state.hintLeft=0; state.selTries=0;
-        state.selMsg='';
-        render();
-        setTimeout(()=>alert('三次都沒挑對，先回去把步驟再讀一次，我們再來一次！'), 50);
-        return;
-      }
-      state.selMsg = `再想想～${missing?`還少了 ${missing} 個需要的步驟`:''}${missing&&extra?'、':''}${extra?`多選了 ${extra} 個用不到的`:''}。還有 ${left} 次機會，用完要回去重讀喔！`;
-      render();
+    /* ── 讀完資料 → 動手玩＋拼流程圖（同一個畫面）→ 概念檢測 → 積木拼圖 ── */
+    function labOn(u){ return !!(window.CONFIG && window.CONFIG.CONCEPT_LABS && u && u.lab && KIT.CONCEPTLAB); }
+    function afterRead(){
+      const u = state.unit;
+      if (state.cqBack && cqOf(u)) { state.cqBack = false; startConcept(u); return; }
+      startMix(u);
     }
-    function pickStep(idx){
-      const step = state.pool[idx];
-      const nextCorrect = state.unit.steps[state.placed.length];
-      if(step === nextCorrect){
-        state.placed.push(step);
-        state.pool.splice(idx,1);
-        if(state.placed.length === state.unit.steps.length) finishUnit();
-        else render();
-      } else {
-        state.mistakes++;
-        // 錯誤次數超過待排積木總數 → 退回重新閱讀
-        if(state.mistakes > state.unit.steps.length){
-          clearTimers();
-          state.status='read'; state.readLeft=readSecondsFor(state.unit); state.hintUsed=false; state.hintLeft=0;
-          state.selTries=0; state.selMsg=''; state.mistakes=0;
-          render();
-          setTimeout(()=>alert('排錯太多次了，先回去把流程再讀一次，等一下就會順很多！'), 50);
-          return;
+    /* ===== 互動＋流程圖，同一個畫面 =====
+       左邊玩概念互動，每過一題就拿到幾張流程圖卡片（混了用不到的）；右邊的流程圖先畫好、
+       格子是空的，把卡片拖進去；全部拿齊才能檢查，拼對就顯示完整的流程圖（shared/flowbuild.js）。
+       ⚠️ 檢查錯 5 次（4 格以下的 3 次） ⇒ 回去重讀（bumpReadFail，閱讀秒數加長）；拼對 ⇒ finishUnit。
+       ⚠️ 玩過的題數記在 state.mixWon：被退回重讀、再回來時，卡片直接給；以前玩過這一關互動的（labDone）一開始就全部給。
+       ⚠️ 這個畫面**不可以 render()**：整頁重畫會把玩到一半的互動和拼到一半的流程圖拆掉。 */
+    const MIX_TRIES = 5, MIX_TRIES_FEW = 3;     // 格子少（4 格以下）的流程圖只給 3 次，不然一張一張試也會過
+    function mixOn(u){ return !!(window.CONFIG && window.CONFIG.FLOW_MIX && KIT.FLOWBUILD && labOn(u) && flowOf(u)); }
+    /* ── 這一關拿到哪一個版本 ──
+       ★ 題目由「學號＋版本」算出來（puzzle-levels1.js）。流程圖還沒拼好之前，離開畫面再回來就換一個版本；
+         拼好的那一刻版本跟著存（puzzle[關卡].v），之後的流程圖、積木拼圖都用同一個版本。
+       ★ 還沒拼好就重新整理 ⇒ 也是新的版本。以前就拼好、沒有記版本的 ⇒ 0。 */
+    function verOf(u){
+      const z=(state.puzzle||{})[u.id]||{};
+      if(z.v!=null) return Number(z.v)||0;
+      if((state.done||{})[u.id]) return 0;
+      state.ver = state.ver || {};
+      if(state.ver[u.id]==null) state.ver[u.id] = 1 + Math.floor(Math.random()*1e6);
+      return state.ver[u.id];
+    }
+    /** 換一個版本（一定和現在這一個不一樣）；早就拼好、只是回來重做的 ⇒ 版本固定，回 false */
+    function newVer(u){
+      if(((state.puzzle||{})[u.id]||{}).v!=null || (state.done||{})[u.id]) return false;
+      const was = JSON.stringify([flowOf(u).spec, flowOf(u).parts]);
+      for(let i=0;i<30;i++){ state.ver[u.id] = 1 + Math.floor(Math.random()*1e6); if(JSON.stringify([flowOf(u).spec, flowOf(u).parts]) !== was) break; }
+      return true;
+    }
+    /** 這一關的流程圖＝積木拼圖基本題的引導（同一份）；含題目和操作說明 */
+    function flowOf(u){ const L=(KIT.PUZZLELEVELS1||[]).find(x=>x.unit===(u||{}).id); if(!L) return null; const t=L.tasks(Number(state.studentId)||0, verOf(u))[0]; return t.flow ? { q:t.q, spec:t.spec, parts:t.guide, traps:t.flow.traps, any:t.flow.any } : null; }
+    function mixTop(u){ const f=flowOf(u); return `<p class="text-base font-bold text-slate-700 leading-relaxed">🎯 ${f.q}</p>${specHTML(f)}`; }
+    function specHTML(f){ return `<div class="flex flex-wrap gap-2 mt-2">${f.spec.map(x=>`<span class="bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-1 text-sm font-bold text-slate-700">${x[0]}　<b class="text-indigo-700">${x[1]}</b></span>`).join('')}</div>`; }
+    function startMix(u){ clearTimers(); state.status='mix'; render(); }
+    function openMix(u){
+      const rounds = (KIT.CONCEPTLAB.INFO[u.lab]||{}).rounds || 3;
+      let fb = null;
+      const deal = (tried, note) => {
+      const f = flowOf(u), tries = KIT.FLOWBUILD.nodes(f.parts).length <= 4 ? MIX_TRIES_FEW : MIX_TRIES;
+      const had = (state.labDone||{})[u.id] ? rounds : wonOf(u);
+      if(fb) fb.stop();
+      fb = KIT.FLOWBUILD.mount(document.getElementById('flow-side'), {
+        unit:u.id, parts:f.parts, any:f.any, traps:f.traps, batches:rounds, give:had, max:tries, tries:Math.min(tried||0, tries-1), note,
+        onBack: s=>{ const other=newVer(u), q=document.getElementById('mix-top'); if(q) q.innerHTML=mixTop(u); deal(s.tries, '你剛剛離開了這個畫面，' + (other ? '<b>題目和流程圖都換了一份</b>。先看上面的題目，再重新拼。' : '重新拼一次。')); },
+        onOk: ()=>{ if(((state.puzzle||{})[u.id]||{}).v==null) puzWrite(u.id, { v: verOf(u) });
+          finishUnit(true); const b=document.getElementById('mix-done'); if(b) b.classList.remove('hidden'); },
+        onOut: ()=>{
+          clearTimers(); bumpReadFail(u);
+          state.status='read'; state.readLeft=readSecondsFor(u); render();
+          const sec=readSecondsFor(u);
+          setTimeout(()=>alert('檢查錯了 ' + tries + ' 次，先回去把流程再讀一次（這次要讀 ' + sec + ' 秒）。玩過的互動不用重玩，卡片會直接給你。'), 50);
         }
-        render();
-        setTimeout(()=>{ const el=document.getElementById('pool'); if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300);} }, 0);
-      }
+      });
+      };
+      deal(0, '');
+      if(KIT.AWAY) KIT.AWAY(document.getElementById('mix-top'), { plain:true, when:()=>!fb.state.done });
+      KIT.CONCEPTLAB.mount(document.getElementById('lab-host'), { kind:u.lab, big:true, endText:'去拼流程圖 →',
+        from: (state.labDone||{})[u.id] ? 0 : wonOf(u),                      // 上次玩到第幾題就從那裡接（下課也不用重玩）
+        onWin:(k, n, b)=>{ if(k+1>=n) saveLabDone(u, b); else if(PUZ && k+1 > wonOf(u)) puzWrite(u.id, { w: k+1 });          // 玩完最後一題就記，不必等他按左邊的按鈕
+          state.mixWon=Object.assign({}, state.mixWon, {[u.id]: Math.max(k+1, (state.mixWon||{})[u.id]||0)}); fb.give(state.mixWon[u.id]); },
+        onPass:()=>{ const x=document.getElementById('flow-side'); if(x) x.scrollIntoView({behavior:'smooth',block:'start'}); } });
     }
-    async function finishUnit(){
+    /** 互動已經過了幾題：這次玩的，或上次存著的 */
+    function wonOf(u){ return Math.max(Number((state.mixWon||{})[u.id])||0, Number(((state.puzzle||{})[u.id]||{}).w)||0); }
+    async function saveLabDone(u, badge){
+      state.labDone = Object.assign({}, state.labDone || {}, { [u.id]: true });
+      if (!state.studentId ) return;
+      try {
+        await setDoc(doc(db, COLLECTION, state.studentId), { modules: { flowchart: { lab: { [u.id]: Number(badge) || 1 } } } }, { merge: true });
+      } catch (e) { console.warn('動手試一次的紀錄沒存成功（不影響闖關）', e); }
+    }
+    /* ===== 積木拼圖：掛上去、存檔 =====
+       存在 modules.flowchart.puzzle[關卡]，格式、草稿節流、補存都在 shared/puzzlestore.js（下學期共用）。 */
+    let puz = null;
+    async function puzWrite(uid, part){
+      state.puzzle = state.puzzle || {};
+      state.puzzle[uid] = Object.assign({}, state.puzzle[uid], part);
+      if(!state.studentId ) return true;
+      try{
+        await setDoc(doc(db, COLLECTION, state.studentId), { modules:{ flowchart:{ puzzle:{ [uid]: part } } } }, { merge:true });
+        return true;
+      }catch(e){ console.error('積木拼圖沒存進去', e); return false; }
+    }
+    /** 過關：重新執行一次 → 存檔 → 給星。訊息寫在右上角；沒存成功的話可以按「再存一次」 */
+    let puzAgain = null;
+    async function puzSubmit(u, i, prog, log){
+      const say = (x, again)=>{ const m=document.getElementById('puzzle-save'); puzAgain = again; if(!m) return; m.textContent = x[1]; if(again){ const b=document.createElement('button'); b.id='puzzle-retry'; b.className='underline font-black ml-1'; b.textContent='再存一次'; m.appendChild(b); } };
+      say(['','⏳ 過關！正在存檔…'], null);
+      const x = await PST.pass(u.id, i, prog, log, verOf(u)); puzStar(u.id, x.r);
+      say(KIT.PUZZLESTORE.tell(x), x.saved ? null : ()=>puzSubmit(u, i, prog, log));
+    }
+    function closePuzzle(){ if(!puz) return; const p = puz; puz = null; try{ p.stop(); }catch(e){} PST.flush(); }
+    function puzStar(uid, r){
+      if(!r || !r.ok) return;
+      state.progStars = Object.assign({}, state.progStars, { [uid]: Math.max(Number((state.progStars||{})[uid])||0, Number(r.star)||0) });
+    }
+    function openPuzzle(u){
+      const host = document.getElementById('puzzle-host'), L = puzLevel(u); if(!host || !L) return;
+      const n = puzCount(u); PST.onWrite = ok => { if(puz) puz.note(ok); };
+      puz = KIT.PUZZLEUI.mount(host, {
+        level: L, sid: Number(state.studentId) || 0, ver: verOf(u), weights: KIT.PUZZLEJUDGE.weights(u.id),
+        state: { done: [n>0, n>1, n>2], saved: [0,1,2].map(k=>PST.saved(u.id, k)), marks: [0,1,2].map(k=>PST.marks(u.id, k)) },
+        guideTitle: mixOn(u) ? '🧩 你拼好的流程圖：照著它拼積木' : '',
+        next: { text: '回關卡列表', always: true, go: ()=>{ clearTimers(); state.status='menu'; render(); } },
+        onSave: (i, prog, marks) => PST.draft(u.id, i, prog, verOf(u), marks),
+        onPass: (i, programs, log) => { puzSubmit(u, i, puz.state.saved[i] || [], log); }
+      });
+    }
+    document.addEventListener('visibilitychange', ()=>{ if(document.hidden && PST) PST.flush(); });
+    window.addEventListener('pagehide', ()=>{ if(PST) PST.flush(); });
+    /** stay＝先存檔、畫面留在原地（互動＋流程圖的那一頁，自己按「看成果」才走） */
+    async function finishUnit(stay){
       const already = !!state.done[state.unit.id];
       state.done[state.unit.id]=true;
-      state.status='clear'; render();
-      if(!already){
+      if(!stay){ state.status='clear'; render(); }
+      if(!already ){
         const now = Date.now();
         try{
-          /* ★ 合計（level／stars）改成「資料庫裡已完成的關卡 ∪ 這一關」再算，避免跨電腦作答時匯總欄位記少。 */
+          /* 合計改成「資料庫裡已完成的關卡 ∪ 這一關」再算（換電腦、開兩個分頁時才不會記少） */
           try{
             const snap = await getDoc(doc(db, COLLECTION, state.studentId));
             const fm = (snap.exists() && snap.data().modules && snap.data().modules.flowchart) || {};
@@ -958,19 +807,17 @@
           const count = Object.keys(state.done).length;
           await setDoc(doc(db, COLLECTION, state.studentId), {
             studentId: state.studentId,
-            modules: { flowchart: { status: count>=UNITS.length?'pass':'in-progress', level: count, stars: window.GRADING.flowchartStars(count), source:'auto', units: arrayUnion(state.unit.id), updatedAt: now } },
-            history: arrayUnion({ module:'flowchart', unit: state.unit.id, at: now, stars: STARS_PER_UNIT }),
+            modules: { flowchart: { status: count>=UNITS.length?'pass':'in-progress', level: count, source:'auto', units: arrayUnion(state.unit.id), updatedAt: now } },
+            history: arrayUnion({ module:'flowchart', unit: state.unit.id, at: now, stars: 0 }),
             updatedAt: now
           }, { merge:true });
         }catch(e){ console.error('回報失敗',e); }
       }
     }
 
-    /* ── 🌟 晨星勇者（十關都通關之後開放的獎勵遊戲）──────────
-       ★ 開放條件：GRADING.GATE.cleared（流程圖排對；有接評分服務再加上作品 ≥ 2⭐），
-         判斷寫在 shared/gamesave.js 的 GAMESAVE.unlocked —— 遊戲頁自己也用同一支再查一次，
-         直接貼網址進去一樣擋得住。
-       ★ 不算星：遊戲紀錄存在 games.morningstar，不在 modules 底下。 */
+    /* ── 🌟 晨星勇者（完成十關之後開放）──
+       開放條件寫在 shared/gamesave.js 的 GAMESAVE.unlocked，遊戲頁自己也用同一支再查一次。
+       不算星：遊戲紀錄存在 games.morningstar，不在 modules 底下。 */
     function morningstarCard(){
       const G = window.GAMESAVE;
       if(!G) return '';
@@ -983,7 +830,7 @@
             <div class="flex-1">
               <div class="text-xs font-black tracking-widest text-amber-300">十關全部完成 · 獎勵關卡</div>
               <div class="text-xl font-black">晨星勇者</div>
-              <div class="text-sm opacity-90 leading-relaxed">一趟約二十分鐘的冒險。背包是一份清單、怪物會分身 ——
+              <div class="text-sm opacity-90 leading-relaxed">一趟約三十分鐘的冒險，有頭目戰、通關後還有傳說模式。背包是一份清單、怪物會分身、酒館要洗牌發牌 ——
                 你學過的程式觀念全都藏在裡面。不計星，進度存在你自己的帳號。</div>
             </div>
             <div class="font-black text-amber-300 flex-shrink-0">出發 →</div>
@@ -996,120 +843,190 @@
             <div class="flex-1">
               <div class="text-xs font-black tracking-widest">獎勵關卡</div>
               <div class="text-lg font-black text-slate-600">🌟 晨星勇者</div>
-              <div class="text-sm leading-relaxed">十關都通關（${!WORK ? '流程圖都排對' : '流程圖排對、程式拿到 2⭐ 以上'}）就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
+              <div class="text-sm leading-relaxed">十關的積木拼圖都過了基本題就會開放。目前 <b>${g.done} / ${g.total}</b> 關。</div>
             </div>
           </div>
         </div>`;
     }
 
-    // ===== 畫面 =====
-    /* render() 用 innerHTML 換掉整個畫面：換狀態時要捲回頂端，不然看到的是新畫面的中段。
-       ⚠️ 只有**換狀態**時才捲。同一個畫面內的重繪（答一題、開合教材面板）
-          也捲回頂端的話會更煩 —— 學生每答一題就被拉回最上面。
-       ⚠️ 用 instant 不用 smooth：畫面才剛被 innerHTML 整個換掉，
-          再疊一段平滑捲動，看起來是兩件事在打架。 */
-    let _lastStatus = null;
-    function render(){
-      paintView();
-      if(state.status !== _lastStatus){
-        _lastStatus = state.status;
-        const m = document.getElementById('fc-float-modal');
-        if (m) m.scrollTop = 0;
-      }
-    }
-
-    function paintView(){
-      const el=document.getElementById('app');
-      let modalEl = document.getElementById('fc-float-modal');
-      if (!modalEl) {
-        modalEl = document.createElement('div');
-        modalEl.id = 'fc-float-modal';
-        modalEl.className = 'ac-float-backdrop hidden';
-        document.body.appendChild(modalEl);
-      }
-
-      /* ⚠️ 逾時不再換成登入畫面，只補一行「比較慢」的提示。
-         換畫面會讓學生以為要重新登入，而那個登入頁根本沒有功能。 */
-      if(state.status==='loading'){ el.innerHTML=`<div class="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-500 font-bold text-lg"><div>系統連線中…</div>${state.slowNote?`<div class="text-sm text-slate-400 font-normal">${state.slowNote}</div>`:''}</div>`; return; }
-
-      // ★ 只有真正在 menu 狀態（或背景還沒有掛載過島嶼）時，才重新繪製背景的 3D 蒸氣齒輪木工村！
-      //   當進入 read / select / play / clear / program / mermaid 時，保留背景 3D 島嶼持續運轉，把作答畫面渲染在浮動視窗 modalEl 中！
-      if(state.status==='menu' || !el.querySelector('#fc-island-mount')){
-        if (state.status === 'menu') {
-          modalEl.classList.add('hidden');
-          modalEl.innerHTML = '';
-        }
-        const doneCount = Object.keys(state.done).length;
-        // 程式設計：由評分星數認定（0 星不算通關）
-        const progStarTotal = Object.values(state.progStars||{}).reduce((a,b)=>a+(Number(b)||0),0);
-        const progDoneCount = Object.values(state.progStars||{}).filter(v=>Number(v)>0).length;
-        /* 加分星要一起顯示，否則交過作業的學生會看到
-           「闖關基地 55⭐、點進來 45⭐」——同一份成績兩個數字。
-           ★ 算法走 GRADING.bonusStars（和 hub、教師端同一支）。 */
-        const bonusAll = (window.GRADING ? window.GRADING.bonusStars(state.imgUnits,'img') : 0);
-        const grand = doneCount*STARS_PER_UNIT + progStarTotal + bonusAll;
-        /* ── 關卡小卡 ─────────────────────────────────────────
-              ① 標籤列：第 N 關 · 代號
-              ② 標題 ＋ 完整說明（desc，不截斷）
-              ③ 右側兩軌星星，各自一列（🧩 流程圖／🐱 程式）
-              ④ 底部一句「現在該做什麼」
-              ⑤ 流程圖排完之後的捷徑：「直接去程式設計」「流程圖代碼」 */
-        const cards = UNITS.map(u=>{
-          const done = !!state.done[u.id];
-          const c = COLORS[u.color] || COLORS.purple;
-          const st = Number((state.progStars||{})[u.id]||0);
-          const both = WORK ? (done && st >= 2) : done;   // 兩軌都完成（程式要 2⭐ 以上；沒有作品星就只看流程圖）
-          /* 外框：完成的關卡給綠框＋光暈 */
-          const shell = both
-              ? 'bg-white border-emerald-300 ring-2 ring-emerald-100 shadow-sm hover:shadow-lg hover:-translate-y-1'
-              : 'bg-white border-slate-200 shadow-sm hover:border-purple-300 hover:shadow-lg hover:-translate-y-1';
-          /* 兩軌各一列。★ 右對齊成一欄，一眼看得出「這一關拿了幾顆」。 */
-          const track = (icon, label, on, txt, cls) =>
-            `<span class="block text-sm font-black whitespace-nowrap ${on?cls:'text-slate-300'}" title="${label}">${icon} ${txt}</span>`;
-          /* 星數一律由實際星數產生（排對 2 顆＋交圖加分 1 顆），「逐關加總 ＝ 闖關基地卡片上的數字」 */
-          const bar = (n, cap) => '★'.repeat(Math.max(0,n)) + '☆'.repeat(Math.max(0,cap-n));
-          const imgOn = !!(state.imgUnits||{})[u.id];
-          /* 退件（已經給分的就不算退件 —— 老師給分時會一併清掉，這裡再保險一次） */
-          const imgRej = !imgOn && (state.imgReview||{})[u.id];
-          const flowSt = done ? STARS_PER_UNIT + (imgOn?B_IMG:0) : 0;
-          const flowTxt = bar(flowSt, STARS_PER_UNIT + B_IMG);
-          /* 底部那一句：講「現在該做什麼」，不是講狀態。
-             ⚠️ 三種狀態三句話 —— 學生看的是下一步，不是形容詞。 */
-          /* 話要講「還差什麼」；2⭐ 也算兩軌完成，但「直接去程式設計」按鈕要一直在，讓他能挑戰 3⭐ */
-          const nextLine = (WORK && both && st < 3) ? '✅ 兩軌都完成了 —— 程式還有 3⭐ 可以拿，再傳一次就好'
-            : (!WORK && both) ? '✅ 流程圖完成了 —— 記得把程式作品交給老師'
-            : both ? '✅ 兩軌都完成了，點進去可以重做'
-            : done ? '🐱 流程圖排好了 —— 接著去寫程式'
-                   : '👉 點進去排流程圖';
-          return `
+    /* ── 關卡清單：每張卡片最下面是這一關的三步（流程圖 → 概念檢測 → 積木拼圖），做過的可以直接點回去 ── */
+    function menu100(openTo){
+      const GR = window.GRADING, bar = (n, cap)=>{ n=Math.max(0,Math.min(cap,Number(n)||0)); return '★'.repeat(n)+'☆'.repeat(cap-n); }, rt = RT();
+      const track = (icon, tip, on, txt, cls)=>`<span class="block text-sm font-black whitespace-nowrap ${on?cls:'text-slate-300'}" title="${tip}">${icon} ${txt}</span>`;
+      const cards = UNITS.map(u=>{
+        const open = u.no<=openTo, done=!!state.done[u.id], pass=progOk(u), pn=puzCount(u), st=Number((state.progStars||{})[u.id])||0, W=GR.puzzleWeights(u.id), max=W[0]+W[1]+W[2], q=cqStars(u), hasQ=!!cqOf(u);
+        const c = COLORS[u.color] || COLORS.purple, canProg = done && (!hasQ || cqDone(u) || pass);
+        const shell = !open ? 'locked bg-slate-50 border-slate-200 opacity-70 cursor-not-allowed'
+          : pass ? 'bg-white border-emerald-300 ring-2 ring-emerald-100 shadow-sm hover:shadow-lg hover:-translate-y-1'
+                 : 'bg-white border-slate-200 shadow-sm hover:border-purple-300 hover:shadow-lg hover:-translate-y-1';
+        const line = !open ? '🔒 完成前面的任務才會開啟' : pass ? (pn<3 && st<max ? '✅ 已通關 —— 變化題還可以多拿 '+(max-st)+'⭐' : '✅ 已通關，點進去可以再看一次')
+          : !done ? '👉 點進去開始這一關' : hasQ && !cqDone(u) ? '🧠 流程圖拼好了 —— 接著做概念檢測' : '🧱 接著拼積木，做完基本題就通關';
+        const pill = (k, label, cls)=>`<span data-step="${k}" data-no="${u.no}" role="button" class="inline-block mt-2 mr-2 text-[11px] font-black ${cls} px-2.5 py-1 rounded-full transition">${label}</span>`;
+        return `
             <button data-unit="${u.no}" class="unit-btn c-${u.color} text-left rounded-2xl border-2 ${shell} transition p-4 relative overflow-hidden">
               <span class="absolute right-3 top-2 text-5xl font-black text-slate-900/5 select-none pointer-events-none">${String(u.no).padStart(2,'0')}</span>
               <div class="flex items-start gap-3">
-                <div class="w-12 h-12 rounded-2xl ${c.split(' ').slice(0,2).join(' ')} flex items-center justify-center text-2xl flex-shrink-0 border ${c.split(' ')[2]}">${u.icon}</div>
+                <div class="w-12 h-12 rounded-2xl ${c.split(' ').slice(0,2).join(' ')} flex items-center justify-center text-2xl flex-shrink-0 border ${c.split(' ')[2]}">${open?u.icon:'🔒'}</div>
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-slate-400 font-mono">第 ${u.no} 關 · ${u.id}</div>
                   <div class="font-black text-lg leading-tight">${u.title}</div>
                 </div>
                 <div class="text-right flex-shrink-0 relative">
-                  ${track('🧩','流程圖：排對 +'+STARS_PER_UNIT+'⭐'+(imgOn?'，交圖加分 +'+B_IMG+'⭐':'，最後一顆是交圖加分'),done,flowTxt,'text-emerald-500')}
-                  ${!WORK ? '' : track('🐱','程式設計：和範例比對，最多 3⭐',st>0,bar(st,3),'text-amber-500')}
+                  ${track('🧩','作品星：基本題 '+W[0]+' 顆（通關）、變化題① '+W[1]+' 顆、變化題② '+W[2]+' 顆',st>0,bar(st,max),'text-amber-500')}
+                  ${hasQ?track('🧠','概念星：概念檢測五題講到幾題',q>0,bar(q,3),'text-indigo-500'):''}
                 </div>
               </div>
               <p class="mt-2 text-sm leading-relaxed text-slate-600">${u.desc || u.subtitle || ''}</p>
-              <p class="mt-3 text-xs font-bold ${both?'text-emerald-600':'text-purple-600'}">${nextLine}</p>
-              ${[imgRej ? ['🖼️ 流程圖圖片', imgRej] : null].filter(Boolean).map(([lab, r]) =>
-                `<div class="mt-2 text-xs leading-relaxed bg-rose-50 border border-rose-300 text-rose-800 rounded-lg px-2.5 py-1.5">
-                   ↩️ <b>老師看過你的${lab}，還差一點：</b>${esc(r.reason||'')}
-                   <span class="block text-rose-600">改好之後到 Google Classroom${r.work?'「'+esc(r.work)+'」':'的這份作業'}重新繳交，老師會再看一次。</span>
-                   <span class="block text-rose-500 text-[11px] mt-0.5">（已經重新繳交了嗎？這段話要等老師再看過、給分之後才會消失，不用重複上傳。）</span>
-                 </div>`).join('')}
-              ${done?`<span data-prog="${u.no}" class="go-prog inline-block mt-2 text-[11px] font-black ${st>=3?'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300':'bg-orange-500 hover:bg-orange-600 text-white'} px-2.5 py-1 rounded-full transition">${
-                st===0 ? '🐱 直接去程式設計 →'
-                : st<3 ? '🐱 再傳一次，挑戰 '+(st+1)+' 星 →'
-                       : '🐱 再去程式設計'}</span>`:''}
-              ${done?`<span data-mmd="${u.no}" class="go-mmd inline-block mt-2 ml-2 text-[11px] font-black bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-300 px-2.5 py-1 rounded-full transition" title="排對過就隨時看得到，不用重排">🧜 流程圖代碼</span>`:''}
+              <p class="mt-3 text-xs font-bold ${pass?'text-emerald-600':open?'text-purple-600':'text-slate-400'}">${line}</p>
+              ${open && canProg ? pill('prog', pn===0?'🧱 直接去拼積木 →':pn<3?'🧱 再拼一題（'+pn+'/3）→':'🧱 再去拼積木', pn>=3?'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-300':'bg-orange-500 hover:bg-orange-600 text-white') : ''}
+              ${open && done && hasQ ? pill('quiz', cqDone(u)?'🧠 概念檢測 ✓':'🧠 去做概念檢測 →', cqDone(u)?'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300':'bg-purple-600 hover:bg-purple-700 text-white') : ''}
+              ${open && done ? pill('flow','🧜 看流程圖','bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-300') : ''}
             </button>`;
-        }).join('');
+      }).join('');
+      return `
+              <div class="max-w-4xl mx-auto">
+                <div class="bg-white/90 border-2 border-amber-200 rounded-2xl px-4 py-3 mb-4 text-stone-600 text-xs sm:text-sm font-medium leading-relaxed">
+                  ${OPEN_ALL ? '<b class="text-emerald-700">十關全部開放</b>，順序自己決定' : '<b class="text-emerald-700">關卡依序開放</b>，通關就打開下一關'}：拼流程圖 → 概念檢測（🧠 最多 3⭐）→ 積木拼圖（基本題 <b>2⭐ 就通關</b>，變化題再加星）。看不懂先讀 <a href="reference.html" class="text-amber-800 underline font-black">📖 參考說明</a>。
+                </div>
+                ${state.gateMsg?`<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 mb-4 text-sm text-amber-800 leading-relaxed pop">🔒 <b>這一關還沒開啟：</b>${state.gateMsg}</div>`
+                  : rt && rt.next && !OPEN_ALL ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-3 mb-4 text-sm text-amber-800 leading-relaxed">🔒 <b>下一道門：${rt.next.title}</b>　還差：${rt.next.missing.join('、')}</div>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
+                ${morningstarCard()}
+              </div>`;
+    }
+    // ===== 島嶼 =====
+    let island = null;
+    function closeIsland(){ if(island){ try{ island.destroy(); }catch(e){} island = null; } }
+    /** 前導教材「清單學習機」：島嶼、清單共用的浮動視窗 */
+    function leadWindow(){
+      return `<div id="lead-backdrop" class="ac-float-backdrop">
+          <div class="ac-float-window theme-craft p-5 sm:p-7 max-w-5xl mx-auto pop">
+            <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 發條機器人前導工坊</div>
+            <div class="border-2 border-teal-400 rounded-2xl overflow-hidden shadow-lg bg-white">
+              <div class="bg-teal-50 px-4 py-2.5 flex items-center justify-between border-b border-teal-200">
+                <span class="text-sm font-black text-teal-800">${state.leadDone?'✅':'🔰'} 前導教材：${LEAD.title}</span>
+                <button id="toggle-lead-close" class="text-xs font-black text-teal-700 hover:text-teal-950 bg-white px-3 py-1 rounded-full border border-teal-300">✕ 收合教材 (Esc)</button>
+              </div>
+              <iframe src="${LEAD.href}${state.leadDone?'?done=1':''}" class="w-full block bg-white" style="height:70vh;border:0" title="${LEAD.title}" loading="lazy"></iframe>
+              <div class="text-[11px] text-slate-400 px-3 py-1.5 text-center bg-teal-50">${state.leadDone?'已經通過了，隨時可以回來複習':'考過結業測驗就會自動記錄完成'}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+    /** 這一關現在做到哪裡 → 一句話（島上的對話框用） */
+    function unitLine(u){
+      const st = Number((state.progStars||{})[u.id])||0, max = window.GRADING.unitMax(u.id);
+      return !state.done[u.id] ? '先讀資料、動手玩一次，再拼出流程圖。'
+        : cqOf(u) && !cqDone(u) && !progOk(u) ? '流程圖拼好了，接著做概念檢測。'
+        : !progOk(u) ? '接著拼積木，做完基本題就通關。'
+        : st < max ? '已通關！變化題還可以多拿 ' + (max - st) + '⭐。' : '三題都做完了，點進去可以再看一次。';
+    }
+    function openBoard(){
+      if(!window.AC_ISLAND || typeof window.AC_ISLAND.openBoardModal !== 'function') return;
+      const GR = window.GRADING;
+      const rows = UNITS.map(u=>{
+        const st = Number((state.progStars||{})[u.id])||0, ok = progOk(u);
+        return `<details class="group bg-white rounded-xl border-2 ${ok?'border-emerald-300':'border-amber-200'} overflow-hidden">
+            <summary class="cursor-pointer list-none px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-amber-50/60 transition">
+              <span class="flex items-center gap-2 min-w-0"><span class="text-lg">${u.icon}</span>
+                <span class="text-xs font-black px-2 py-0.5 rounded-full ${ok?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-800'}">第 ${String(u.no).padStart(2,'0')} 關</span>
+                <span class="font-black text-sm text-slate-800 truncate">${u.title}</span></span>
+              <span class="text-xs font-bold ${st?'text-amber-600':'text-slate-400'} whitespace-nowrap">🧩 ${st}/${GR.unitMax(u.id)}　🧠 ${cqStars(u)}/3</span>
+            </summary>
+            <div class="px-4 pb-3.5 pt-2 border-t border-amber-100 bg-amber-50/30 text-xs sm:text-sm text-slate-600 leading-relaxed">${mark(u.desc)}</div>
+          </details>`; }).join('');
+      window.AC_ISLAND.openBoardModal({
+        badge: '⚙️ 蒸氣齒輪木工村 · 闖關規則', icon: '📋', title: '程式設計闖關指南', theme: 'theme-craft', maxWidth: 'max-w-3xl',
+        bodyHtml: `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm text-slate-700 mb-4">
+            <div class="bg-white border-2 border-amber-200 rounded-xl p-3"><div class="font-black text-amber-900 mb-0.5">① 動手玩、拼流程圖</div>讀完資料先玩一次，拿到卡片再拼出流程圖。</div>
+            <div class="bg-white border-2 border-amber-200 rounded-xl p-3"><div class="font-black text-amber-900 mb-0.5">② 概念檢測（最多 3🧠）</div>用自己的話回答五題，講到三題就能往下。</div>
+            <div class="bg-white border-2 border-amber-200 rounded-xl p-3"><div class="font-black text-amber-900 mb-0.5">③ 積木拼圖（4～6⭐）</div>基本題 2⭐ 就通關；變化題①② 再加星。</div>
+          </div>
+          <div class="space-y-2 max-h-[46vh] overflow-y-auto pr-1">${rows}</div>`
+      });
+    }
+    function mountIsland(mountEl){
+      if(!mountEl || !window.AC_ISLAND) return;
+      const unitCoords = [
+        { x: 20, y: 68, kind: 'craft-forge'     }, // 01 班級置物櫃（蒸氣齒輪鍛造屋）
+        { x: 35, y: 62, kind: 'craft-watermill' }, // 02 集合點名（動力水車木工坊）
+        { x: 24, y: 47, kind: 'craft-clockwork' }, // 03 演奏小星星（精密鐘錶機關屋）
+        { x: 42, y: 44, kind: 'craft-minecart'  }, // 04 計算成績（晶石礦車轉運站）
+        { x: 58, y: 48, kind: 'craft-sawmill'   }, // 05 抽號碼（蒸氣圓鋸木工屋）
+        { x: 74, y: 63, kind: 'craft-forge'     }, // 06 撲克發牌（蒸氣齒輪鍛造屋）
+        { x: 77, y: 42, kind: 'craft-watermill' }, // 07 動物點點名（動力水車木工坊）
+        { x: 32, y: 24, kind: 'craft-minecart'  }, // 08 戰車王（晶石礦車轉運站）
+        { x: 52, y: 23, kind: 'craft-sawmill'   }, // 09 分身機器人（蒸氣圓鋸木工屋）
+        { x: 70, y: 22, kind: 'craft-clockwork' }  // 10 螞蟻搬乳酪（精密鐘錶機關屋）
+      ];
+      const openTo = openUpTo(), GR = window.GRADING;
+      /* 建議下一關：和闖關基地的學習地圖同一支（shared/routemap.js），只挑程式關卡 */
+      const todo = UNITS.find(u=>u.no <= openTo && !progOk(u));
+      const nodes = UNITS.map((u, i)=>{
+        const st = Number((state.progStars||{})[u.id])||0, max = GR.unitMax(u.id), ok = progOk(u), open = u.no <= openTo, next = !!todo && todo.id === u.id && state.leadDone;
+        return {
+          id: u.id, x: unitCoords[i].x, y: unitCoords[i].y, kind: unitCoords[i].kind, sign: String(u.no).padStart(2,'0'),
+          icon: u.icon, tag: '第 ' + u.no + ' 關', title: u.title, shortTitle: u.title,
+          desc: unitLine(u), pass: ok,
+          starsText: st || cqStars(u) ? '🧩 ' + st + '/' + max + '　🧠 ' + cqStars(u) + '/3' : '',
+          statusLabel: ok ? '已通關' : '待挑戰', flagText: next ? '👉 建議下一關' : '', flagKind: next ? 'next' : '',
+          locked: !open, lockReason: open ? '' : String(lockReason(u.no)).replace(/<[^>]+>/g, ''),
+          actions: [
+            { label: ok ? '再進去看看 →' : state.done[u.id] ? '接著做 →' : '開始這一關 →', primary: true, onClick: ()=>goUnit(u) },
+            ...(state.done[u.id] ? [{ label: '看流程圖', onClick: ()=>{ clearTimers(); state.mmdUnit = u; state.status = 'mermaid'; render(); } }] : [])
+          ]
+        };
+      });
+      nodes.push({ id: 'fc-lead-node', x: 16, y: 32, kind: 'craft-robot', icon: state.leadDone ? '✅' : '🤖', tag: '發條機器人控制塔',
+        title: '前導教材：' + LEAD.title, shortTitle: '清單學習機',
+        desc: state.leadDone ? '已通過清單特訓！隨時可以回來複習清單積木。' : '十座工坊都會用到清單積木：先走完清單特訓、考過結業測驗再開始闖關！',
+        pass: state.leadDone, starsText: state.leadDone ? '已通過' : '前導教材',
+        flagText: !state.leadDone ? '🔰 建議先做' : '', flagKind: 'next', locked: false,
+        actions: [{ label: '打開清單學習機 🔰', primary: true, onClick: ()=>{ state.leadOpen = true; render(); } }] });
+      nodes.push({ id: 'fc-board-node', x: 52, y: 58, kind: 'board', icon: '📋', tag: '島民佈告欄', title: '📋 程式設計闖關指南', shortTitle: '闖關規則看板',
+        desc: '一關三步：拼流程圖 → 概念檢測 → 積木拼圖。按 Space 看規則和十關進度。', pass: false, starsText: '闖關指南', statusLabel: '看板提示', locked: false,
+        actions: [{ label: '📖 打開闖關指南 →', primary: true, onClick: openBoard }] });
+      if(window.GAMESAVE){
+        const g = window.GAMESAVE.unlocked(UNITS, state.done, state.progStars, GATE, !!(window.DEMOSTORE && window.DEMOSTORE.on()));
+        nodes.push({ id: 'morningstar', x: 86, y: 22, kind: 'craft-temple', icon: '🌟', tag: '黃金雙齒輪神殿', title: '🌟 晨星勇者', shortTitle: '晨星勇者神殿',
+          desc: '十座工坊全部通關後開放的 RPG 冒險！背包是一份清單、怪物會分身，把學過的程式觀念都用上。',
+          pass: g.ok, starsText: g.done + '/' + g.total + ' 關', statusLabel: g.ok ? '已解鎖' : '未開放',
+          locked: !g.ok, lockReason: '十關都通關後開放（目前 ' + g.done + '/' + g.total + '）',
+          actions: [{ label: '出發冒險 🌟', href: 'morningstar.html', primary: true }] });
+      }
+      island = window.AC_ISLAND.mount(mountEl, {
+        pageId: 'flowchart', variant: 'code', playerName: state.studentName || state.studentId || '島民', startX: 50, startY: 76,
+        initialSelectedId: state.leadDone && todo ? todo.id : 'fc-lead-node', nodes
+      });
+    }
+
+    // ===== 畫面 =====
+    /* 換狀態時捲回頂端；同一個畫面內的重繪（答一題、開合教材面板）不捲。 */
+    let _lastStatus = null;
+    function render(){
+      paintView();
+      if(state.status !== _lastStatus){
+        _lastStatus = state.status;
+        const m = document.getElementById('fc-float-modal'); if(m) m.scrollTop = 0;
+      }
+    }
+
+    function paintView(){
+      closePuzzle();                       // 積木拼圖還開著 ⇒ 先收好、把拼到一半的存起來
+      const el=document.getElementById('app');
+      if(state.status==='loading'){ el.innerHTML=`<div class="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-500 font-bold text-lg"><div>系統連線中…</div>${state.slowNote?`<div class="text-sm text-slate-400 font-normal">${state.slowNote}</div>`:''}</div>`; return; }
+
+
+      /* 關卡的每一步都開在島上的浮動視窗裡（和原本一樣）：背景的島嶼、清單留著，只有回到 menu 才重畫 */
+      let modalEl = document.getElementById('fc-float-modal');
+      if(!modalEl){ modalEl = document.createElement('div'); modalEl.id='fc-float-modal'; modalEl.className='ac-float-backdrop hidden'; document.body.appendChild(modalEl); }
+      if(state.status==='menu' || !el.querySelector('header')){
+        if(state.status==='menu'){ modalEl.classList.add('hidden'); modalEl.innerHTML=''; }
+        const GR = window.GRADING, stars = UNITS.reduce((a,u)=>a+Math.min(GR.unitMax(u.id), Number((state.progStars||{})[u.id])||0),0);
+        const list = state.viewMode === 'list' || !window.AC_ISLAND;
+        const vb = (k, on, t)=>`<button type="button" data-fc-view="${k}" class="fc-view-btn px-3 py-1 rounded-full text-xs font-black transition ${on?'bg-emerald-500 text-white shadow':'text-stone-600 hover:text-stone-900'}">${t}</button>`;
+        closeIsland();
         el.innerHTML = `
           <div class="w-full max-w-[96vw] xl:max-w-[1680px] mx-auto px-2 sm:px-4 pt-2 pb-4">
             <header class="ac-hud mb-2 relative pop">
@@ -1117,287 +1034,38 @@
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span class="text-2xl">⚙️</span>
                   <h1 class="text-base sm:text-lg font-black text-amber-950 leading-tight">流程圖與程式設計</h1>
-                  <span class="ac-pill text-xs">
-                    <span class="text-emerald-700">🧩 流程圖 ${doneCount}/${UNITS.length}</span>
-                    <span class="text-stone-300 mx-1">·</span>
-                    <span class="text-orange-700">🐱 程式 ${progDoneCount}/${UNITS.length}</span>
-                    <span class="text-stone-300 mx-1">·</span>
-                    <span class="text-amber-700">⭐ 合計 ${grand}</span>
-                  </span>
+                  <span class="ac-pill text-xs"><span class="text-emerald-700">✅ 通關 ${UNITS.filter(progOk).length}/${UNITS.length}</span>
+                    <span class="text-stone-300 mx-1">·</span><span class="text-amber-700">🧩 作品星 ${stars}/${GR.moduleMax().scratch}</span>
+                    <span class="text-stone-300 mx-1">·</span><span class="text-indigo-700">🧠 概念星 ${UNITS.reduce((a,u)=>a+cqStars(u),0)}/${UNITS.length*3}</span></span>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap shrink-0">
-                  ${state.viewMode === 'list' ? `
+                  ${list ? `
                     <a href="reference.html" class="ac-pill ac-pill-btn bg-amber-100 border-amber-300 text-amber-900 text-xs">📖 參考說明</a>
                     <button id="toggle-lead" class="ac-pill ac-pill-btn text-xs ${state.leadDone?'bg-emerald-50 border-emerald-300 text-emerald-800':'bg-teal-100 border-teal-400 text-teal-900'}">
                       <span>${state.leadDone?'✅':'🔰'} 前導：${LEAD.title}</span>
                       <span class="text-xs font-black">${state.leadOpen?'▾ 收合':'▸ 展開'}</span>
-                    </button>
-                  ` : ''}
+                    </button>` : ''}
                   <div class="inline-flex rounded-full bg-amber-100/80 p-1 border-2 border-amber-200">
-                    <button type="button" data-fc-view="island" class="fc-view-btn px-3 py-1 rounded-full text-xs font-black transition ${state.viewMode!=='list'?'bg-emerald-500 text-white shadow':'text-stone-600 hover:text-stone-900'}">🏝️ 島嶼探險</button>
-                    <button type="button" data-fc-view="list" class="fc-view-btn px-3 py-1 rounded-full text-xs font-black transition ${state.viewMode==='list'?'bg-emerald-500 text-white shadow':'text-stone-600 hover:text-stone-900'}">📋 關卡清單</button>
+                    ${vb('island', !list, '🏝️ 島嶼探險')}${vb('list', list, '📋 關卡清單')}
                     <span class="self-center px-2 text-[10px] font-black text-amber-800" title="按 M 鍵切換島嶼／清單">⌨ M</span>
                   </div>
                   <a href="hub.html" class="ac-pill ac-pill-btn text-xs" title="按 Esc 鍵也可返回主島">✈️ 回主島</a>
                 </div>
               </div>
             </header>
-            ${(()=>{ /* 有退件就在最上面講，不要讓他一關一關翻才發現 */
-              const n = UNITS.filter(u => !(state.imgUnits||{})[u.id] && (state.imgReview||{})[u.id]).length;
-              return n ? `<div class="bg-rose-50 border-2 border-rose-300 rounded-2xl px-4 py-2.5 mb-2 flex items-start gap-3">
-                <span class="text-xl flex-shrink-0">↩️</span>
-                <div class="flex-1 text-xs sm:text-sm text-rose-800 leading-relaxed"><b>老師已經看過你交的作業，有 ${n} 關需要補件。</b>
-                  標了「↩️ 補件」的關卡寫著原因，改好之後到 Google Classroom 重新繳交就可以拿到加分⭐。</div>
-              </div>` : ''; })()}
-            ${state.leadMsg?`<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-2 mb-2 text-xs sm:text-sm text-amber-800 leading-relaxed pop">⚠️ ${state.leadMsg}</div>`:''}
-            ${state.leadOpen?`
-              <div id="lead-backdrop" class="ac-float-backdrop">
-                <div class="ac-float-window theme-craft p-5 sm:p-7 max-w-5xl mx-auto pop">
-                  <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 發條機器人前導工坊</div>
-                  <div class="border-2 border-teal-400 rounded-2xl overflow-hidden shadow-lg bg-white">
-                    <div class="bg-teal-50 px-4 py-2.5 flex items-center justify-between border-b border-teal-200">
-                      <span class="text-sm font-black text-teal-800">${state.leadDone?'✅':'🔰'} 前導教材：${LEAD.title}</span>
-                      <button id="toggle-lead-close" class="text-xs font-black text-teal-700 hover:text-teal-950 bg-white px-3 py-1 rounded-full border border-teal-300">✕ 收合教材 (Esc)</button>
-                    </div>
-                    <iframe src="${LEAD.href}${state.leadDone?'?done=1':''}" class="w-full block bg-white" style="height:70vh;border:0" title="${LEAD.title}" loading="lazy"></iframe>
-                    <div class="text-[11px] text-slate-400 px-3 py-1.5 text-center bg-teal-50">前導教材已嵌在此，${state.leadDone?'看完往下繼續闖關':'考過結業測驗就會自動記錄完成'}</div>
-                  </div>
-                </div>
-              </div>`:''}
-            ${state.viewMode !== 'list' ? `
-              <div id="fc-island-mount" class="mb-6"></div>
-            ` : `
-              <div class="max-w-4xl mx-auto">
-                <div class="bg-white/90 border-2 border-amber-200 rounded-2xl px-4 py-3 mb-4 text-stone-600 text-xs sm:text-sm font-medium">
-                  <b class="text-emerald-700">十關全部開放</b>，順序自己決定：排流程圖(+${STARS_PER_UNIT}⭐) → ${WORK ? '寫 Scratch 上傳評分（最多 3⭐）' : '寫 Scratch，作品交給老師'}。看不懂先讀 <a href="reference.html" class="text-amber-800 underline font-black">📖 參考說明</a>。
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
-                ${morningstarCard()}
-              </div>
-            `}
+            ${!list && state.gateMsg ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl px-4 py-2 mb-2 text-sm text-amber-800 leading-relaxed pop">🔒 ${state.gateMsg}</div>` : ''}
+            ${state.leadOpen ? leadWindow() : ''}
+            ${list ? menu100(openUpTo()) : '<div id="fc-island-mount" class="mb-6"></div>'}
           </div>`;
-
-        if (state.viewMode !== 'list' && window.AC_ISLAND) {
-          const mountEl = document.getElementById('fc-island-mount');
-          const unitCoords = [
-            { x: 20, y: 68, kind: 'craft-forge'     }, // 01 班級置物櫃（蒸氣齒輪鍛造屋）
-            { x: 35, y: 62, kind: 'craft-watermill' }, // 02 集合點名（動力水車木工坊）
-            { x: 24, y: 47, kind: 'craft-clockwork' }, // 03 演奏小星星（精密鐘錶機關屋）
-            { x: 42, y: 44, kind: 'craft-minecart'  }, // 04 計算成績（晶石礦車轉運站）
-            { x: 58, y: 48, kind: 'craft-sawmill'   }, // 05 抽號碼（蒸氣圓鋸木工屋）
-            { x: 74, y: 63, kind: 'craft-forge'     }, // 06 撲克發牌（蒸氣齒輪鍛造屋）
-            { x: 77, y: 42, kind: 'craft-watermill' }, // 07 動物點點名（動力水車木工坊）
-            { x: 32, y: 24, kind: 'craft-minecart'  }, // 08 戰車王（晶石礦車轉運站）
-            { x: 52, y: 23, kind: 'craft-sawmill'   }, // 09 分身小貓（蒸氣圓鋸木工屋）
-            { x: 70, y: 22, kind: 'craft-clockwork' }  // 10 螞蟻搬乳酪（精密鐘錶機關屋）
-          ];
-          const firstTodo = UNITS.find(u => {
-            const done = !!state.done[u.id];
-            const st = Number((state.progStars||{})[u.id]||0);
-            return !(WORK ? (done && st >= 2) : done);
-          });
-          const islandNodes = UNITS.map((u, idx) => {
-            const done = !!state.done[u.id];
-            const st = Number((state.progStars||{})[u.id]||0);
-            const both = WORK ? (done && st >= 2) : done;
-            const imgOn = !!(state.imgUnits||{})[u.id];
-            const imgRej = !imgOn && (state.imgReview||{})[u.id];
-            const flowSt = done ? STARS_PER_UNIT + (imgOn ? B_IMG : 0) : 0;
-            const totalSt = flowSt + (WORK ? st : 0);
-            const pos = unitCoords[idx] || { x: 50, y: 50, kind: 'cottage-amber' };
-
-            const actions = [];
-            if (done) {
-              actions.push({
-                label: st === 0 ? '🐱 寫程式 / 評分 →' : (st < 3 ? `🐱 挑戰 ${st+1}⭐ →` : '🐱 程式設計 →'),
-                primary: true,
-                onClick: () => { clearTimers(); state.unit = u; state.refOpen = false; startProgram(); }
-              });
-              actions.push({
-                label: '🧩 重排流程圖',
-                primary: false,
-                onClick: () => { startUnit(u); }
-              });
-              actions.push({
-                label: '🧜 流程圖代碼',
-                primary: false,
-                onClick: () => { clearTimers(); state.mmdUnit = u; state.status = 'mermaid'; render(); }
-              });
-            } else {
-              actions.push({
-                label: '🧩 開始排流程圖 →',
-                primary: true,
-                onClick: () => { startUnit(u); }
-              });
-            }
-
-            let descTxt = u.desc || u.subtitle || '';
-            if (imgRej && imgRej.reason) {
-              descTxt = `↩️ 老師退件提醒：${imgRej.reason}（改好請至 Classroom 重交）｜ ` + descTxt;
-            }
-
-            return {
-              id: u.id,
-              x: pos.x,
-              y: pos.y,
-              kind: pos.kind,
-              icon: u.icon,
-              badge: String(u.no).padStart(2, '0'),
-              tag: `第 ${u.no} 關 · ${u.id}`,
-              title: `${String(u.no).padStart(2, '0')}. ${u.title}`,
-              shortTitle: u.title,
-              desc: descTxt,
-              pass: both,
-              starsText: totalSt > 0 ? `⭐${totalSt}` : '',
-              statusLabel: both ? '已完成' : (done ? '流程圖完成' : '待挑戰'),
-              flagText: imgRej ? '↩️ 需補件' : (firstTodo && firstTodo.id === u.id ? '👉 推薦下一關' : ''),
-              flagKind: imgRej ? 'warn' : 'next',
-              locked: false,
-              actions: actions
-            };
-          });
-
-          // 前導教材：發條機器人控制塔
-          islandNodes.push({
-            id: 'lead-list',
-            x: 16,
-            y: 32,
-            kind: 'craft-robot',
-            icon: state.leadDone ? '✅' : '🤖',
-            tag: '發條機器人控制塔',
-            title: `前導教材：${LEAD.title}`,
-            shortTitle: '清單學習機',
-            desc: state.leadDone ? '已通過清單特訓！隨時可以啟動發條機器人複習清單積木。' : '十座蒸氣工坊都會用到清單積木：先啟動發條機器人走完清單特訓、考過結業測驗再開始闖關！',
-            pass: state.leadDone,
-            starsText: state.leadDone ? '已通過' : '必讀前導',
-            flagText: !state.leadDone ? '🔰 建議先做' : '',
-            flagKind: 'next',
-            locked: false,
-            actions: [{ label: state.leadOpen ? '收合前導教材' : '打開清單學習機 🔰', primary: true, onClick: () => { state.leadOpen = !state.leadOpen; render(); } }]
-          });
-
-          // 📋 島民闖關規則＆參考說明看板（純檢視規則與參考說明，不直接跳關，保留 3D 島嶼探索互動性）
-          function openFlowchartBoardModal() {
-            if (!window.AC_ISLAND || typeof window.AC_ISLAND.openBoardModal !== 'function') return;
-            const unitsAccordionHtml = UNITS.map(u => {
-              const done = !!state.done[u.id];
-              const st = Number((state.progStars||{})[u.id]||0);
-              const detailsHtml = (u.details || []).map((d, i) => `
-                <li class="flex gap-2 items-start text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  <span class="flex-shrink-0 w-5 h-5 rounded-full bg-purple-100 text-purple-700 text-xs font-black flex items-center justify-center mt-0.5">${i+1}</span>
-                  <span>${mark(d)}</span>
-                </li>`).join('');
-              return `
-                <details class="group bg-white rounded-xl border-2 ${done ? 'border-emerald-300' : 'border-amber-200'} overflow-hidden">
-                  <summary class="cursor-pointer list-none px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-amber-50/60 transition">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="text-lg flex-shrink-0">${u.icon}</span>
-                      <span class="text-xs font-black px-2 py-0.5 rounded-full ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">第 ${String(u.no).padStart(2,'0')} 關</span>
-                      <span class="font-black text-sm text-slate-800 truncate">${u.title}</span>
-                      ${done ? `<span class="text-xs font-black text-emerald-600">✅ 流程圖${WORK && st>0 ? ` · 🐱${st}⭐` : ''}</span>` : ''}
-                    </div>
-                    <span class="text-xs font-bold text-amber-700 group-open:rotate-180 transition-transform">▾ 展開說明</span>
-                  </summary>
-                  <div class="px-4 pb-3.5 pt-2 border-t border-amber-100 bg-amber-50/30 space-y-2.5">
-                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${mark(u.desc)}</p>
-                    <ol class="space-y-1.5">${detailsHtml}</ol>
-                  </div>
-                </details>`;
-            }).join('');
-
-            const bodyHtml = `
-              <div class="bg-white rounded-2xl border-2 border-amber-200 p-4 mb-4 shadow-sm">
-                <div class="font-black text-amber-900 text-sm mb-2">🦫 齒輪海狸師傅 · 闖關與計分規則</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm text-slate-700">
-                  <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-3">
-                    <div class="font-black text-purple-800 mb-0.5">① 排流程圖（+${STARS_PER_UNIT}⭐）</div>
-                    <div>走向工坊按 Space → 讀完題目 → 挑出元件 → 排出正確流程圖過關。</div>
-                  </div>
-                  <div class="bg-orange-50/80 border border-orange-200 rounded-xl p-3">
-                    <div class="font-black text-orange-800 mb-0.5">② 寫 Scratch（${WORK ? '最多 3⭐' : '交作品'}）</div>
-                    <div>${WORK ? '完成自我檢核解鎖參考圖，上傳 .sb3 比對評分（2⭐ 過關、3⭐ 滿分）。' : '完成自我檢核解鎖參考圖，寫好 .sb3 交給老師。'}</div>
-                  </div>
-                  <div class="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3">
-                    <div class="font-black text-emerald-800 mb-0.5">③ 10 關自由選</div>
-                    <div>十座工坊全部開放！全部完成後可解鎖北方「🌟 晨星勇者神殿」。</div>
-                  </div>
-                </div>
-              </div>
-              <div class="text-xs font-black text-amber-900 mb-2">📖 十關參考說明書（點選可展開閱讀步驟；要闖關請按 Esc 返回島嶼走向該座工坊）：</div>
-              <div class="space-y-2 max-h-[46vh] overflow-y-auto pr-1">${unitsAccordionHtml}</div>
-            `;
-
-            window.AC_ISLAND.openBoardModal({
-              badge: '⚙️ 蒸氣齒輪木工村 · 島民闖關規則＆參考說明書',
-              icon: '📋',
-              title: '流程圖＆程式設計 闖關指南',
-              theme: 'theme-craft',
-              maxWidth: 'max-w-3xl',
-              bodyHtml: bodyHtml,
-              footerHint: '💡 看完說明後請按 Esc 返回 3D 島嶼，操作角色走向工坊按 Space 開始闖關'
-            });
-          }
-
-          islandNodes.push({
-            id: 'fc-board-node',
-            x: 52,
-            y: 58,
-            kind: 'board',
-            icon: '📋',
-            tag: '島民佈告欄',
-            title: '📋 流程圖＆程式設計看板',
-            shortTitle: '闖關規則看板',
-            speaker: '🦫 齒輪海狸師傅 · 島民佈告欄',
-            desc: `10 關自由選：先排流程圖 (+${STARS_PER_UNIT}⭐) 再寫 Scratch，按 Space 開啟參考說明書。`,
-            pass: false,
-            starsText: '闖關指南',
-            statusLabel: '看板提示',
-            locked: false,
-            actions: [
-              { label: '📖 打開參考說明書 →', primary: true, onClick: openFlowchartBoardModal }
-            ]
-          });
-
-          // 🌟 晨星勇者黃金齒輪神殿
-          if (window.GAMESAVE) {
-            const g = window.GAMESAVE.unlocked(UNITS, state.done, state.progStars, GATE);
-            islandNodes.push({
-              id: 'morningstar',
-              x: 86,
-              y: 22,
-              kind: 'craft-temple',
-              icon: '🌟',
-              tag: '黃金雙齒輪神殿',
-              title: '🌟 晨星勇者',
-              shortTitle: '晨星勇者神殿',
-              desc: '十座蒸氣工坊全部完成後開放的 RPG 冒險！背包是一份清單、怪物會分身，把學過的程式觀念都用上。',
-              pass: g.ok,
-              starsText: `${g.done}/${g.total} 關`,
-              statusLabel: g.ok ? '已解鎖' : '未開放',
-              locked: !g.ok,
-              lockReason: `十關都通關（${!WORK ? '流程圖都排對' : '流程圖排對且程式 ≥ 2⭐'}）後開放（目前 ${g.done}/${g.total}）`,
-              actions: [{ label: '出發冒險 🌟', href: 'morningstar.html', primary: true }]
-            });
-          }
-
-          window.AC_ISLAND.mount(mountEl, {
-            pageId: 'flowchart',
-            variant: 'code',
-            playerName: state.studentName || state.studentId || '島民',
-            startX: 50,
-            startY: 76,
-            initialSelectedId: (firstTodo && firstTodo.id) || UNITS[0].id,
-            nodes: islandNodes
-          });
-        }
-        if (state.status === 'menu') return;
+        if(!list) mountIsland(document.getElementById('fc-island-mount'));
+        if(state.status==='menu') return;
       }
+      modalEl.classList.remove('hidden');
 
       if(state.status==='read'){
         const u=state.unit; const c=COLORS[u.color]||COLORS.purple;
-        modalEl.classList.remove('hidden');
         modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-4xl mx-auto px-5 sm:px-8 py-7">
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:56rem">
             <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 機關設計藍圖</div>
             <div class="flex items-center justify-between mb-4">
               <button id="back-menu" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
@@ -1416,163 +1084,73 @@
                 <div class="text-sm font-black text-indigo-500 mb-2">📖 情境說明</div>
                 <p class="text-lg sm:text-xl text-slate-800 leading-loose mb-6 bg-indigo-50/60 border-l-4 border-indigo-300 rounded-r-xl px-4 py-3">${mark(u.desc)}</p>
 
-                <div class="text-sm font-black text-purple-500 mb-3">🧩 完成步驟（先讀懂，等一下要自己挑出來）</div>
+                <div class="text-sm font-black text-purple-500 mb-3">🧩 這一關在做什麼（先讀懂，等一下要自己拼出來）</div>
                 <ol class="space-y-3">
                   ${u.details.map((d,i)=>`<li class="flex gap-3 items-start text-lg sm:text-xl text-slate-800 bg-white border border-slate-100 rounded-xl px-3 py-2.5 shadow-sm"><span class="flex-shrink-0 w-8 h-8 rounded-full bg-purple-100 text-purple-700 text-base font-black flex items-center justify-center mt-0.5">${i+1}</span><span class="leading-loose">${mark(d)}</span></li>`).join('')}
                 </ol>
-                <p class="text-xs text-slate-400 mt-4">💡 <span class="hl">黃色</span>是關鍵動作、<span class="hl-b">藍色</span>是數量，等一下挑元件時就靠它們判斷。</p>
+                <p class="text-xs text-slate-400 mt-4">💡 <span class="hl">黃色</span>是關鍵動作、<span class="hl-b">藍色</span>是數量，等一下拼流程圖時就靠它們判斷。</p>
                 ${refPanel(u)}
               </div>
             </div>
             ${state.readLeft > 0
               ? `<button id="begin-sel" disabled class="mt-5 w-full bg-slate-300 text-white font-bold text-lg py-3 rounded-xl cursor-not-allowed transition">請先仔細閱讀…（還要 ${state.readLeft} 秒）</button>`
               : `<button id="begin-sel" class="mt-5 w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-lg py-3 rounded-xl active:scale-95 transition">我讀完了，開始闖關 →</button>
-                 ${state.done[u.id] ? `<p class="text-xs text-emerald-600 font-bold mt-2 text-center">✓ 這一關你已經排對過了，不用再等 ${READ_SECONDS} 秒</p>` : ''}`}
-            <p class="text-xs text-slate-400 mt-3 text-center">先把上面的步驟讀懂，等一下要自己挑出正確的元件　·　也可對照 <a href="reference.html" class="text-purple-600 underline">完整參考說明</a></p>
+                 ${state.done[u.id] ? `<p class="text-xs text-emerald-600 font-bold mt-2 text-center">✓ 這一關你已經拼好過了，不用再等</p>` : ''}`}
+            ${(!state.done[u.id] && readFailsOf(u) > 0)
+              ? `<p class="text-xs text-amber-600 font-bold mt-2 text-center">⏱ 這一關今天被退回重讀 ${readFailsOf(u)} 次，閱讀時間是 ${readSecondsFor(u)} 秒（明天會重新從 ${READ_STEPS[0]} 秒算）</p>` : ''}
+            <p class="text-xs text-slate-400 mt-3 text-center">先把上面的步驟讀懂，${state.cqBack?'讀完會直接回到概念檢測，流程圖不用重拼':'等一下要自己拼流程圖'}　·　也可對照 <a href="reference.html" class="text-purple-600 underline">完整參考說明</a></p>
           </div>`;
         startReadCountdown();
         return;
       }
 
-      if(state.status==='select'){
-        const u=state.unit;
-        const chips = state.candidates.map((s,i)=>{
-          const on = !!state.selected[s];
-          return `<button data-sel="${i}" class="sel-chip text-left rounded-lg px-3 py-2.5 text-sm font-medium border-2 transition active:scale-95 ${on?'bg-purple-600 text-white border-purple-600':'bg-white border-slate-200 hover:border-purple-300'}">${on?'✓ ':''}${s}</button>`;
-        }).join('');
-        const chosenCount = Object.keys(state.selected).filter(s=>state.selected[s]).length;
-        modalEl.classList.remove('hidden');
+      if(state.status==='mix'){
+        const u=state.unit, seen=(state.labDone||{})[u.id];
         modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-3xl mx-auto px-5 sm:px-8 py-7">
-            <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 挑選機關零件</div>
-            <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
-              <div class="flex items-center gap-2 flex-wrap">
-                <button id="back-menu" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
-                <button id="back-read" type="button" class="text-purple-800 hover:text-purple-950 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full text-xs font-bold">📖 上一步：重讀題目</button>
-              </div>
-              <div class="text-xs font-bold text-amber-800">第 ${u.no} 關 · 步驟 1／2：選元件</div>
-            </div>
-            <div class="flex items-start gap-3 mb-5 pop">
-              <div class="text-3xl flex-shrink-0">🤖</div>
-              <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-none shadow-sm p-4">
-                <p class="text-sm text-slate-700 leading-relaxed"><b>${u.title}</b>：${INTRO[u.id]||''}</p>
-                <p class="text-sm text-purple-700 font-bold mt-2">先想想：這個流程圖<u>需要哪些步驟</u>？把需要的選起來——裡面藏了幾個用不到的陷阱喔！</p>
-              </div>
-            </div>
-            <div class="flex items-center justify-end mb-2">
-              <button id="hint-btn" class="text-xs font-bold ${state.hintUsed?'bg-amber-100 hover:bg-amber-200 text-amber-800 border-amber-300':'bg-amber-400 hover:bg-amber-500 text-white border-amber-500'} border px-3 py-1.5 rounded-full transition">${state.hintLeft>0?`💡 提示顯示中…${state.hintLeft} 秒`:(state.hintUsed?'📖 回上一步重新閱讀':'💡 提示（只有 1 次，顯示 10 秒）')}</button>
-            </div>
-            <div id="hint-box" class="${state.hintLeft>0?'':'hidden'} bg-amber-50 border-2 border-amber-300 rounded-xl p-4 mb-3">
-              <div class="text-xs font-black text-amber-700 mb-2">💡 這一關的完成步驟（10 秒後自動收起）</div>
-              <ol class="space-y-1.5">
-                ${u.details.map((d,i)=>`<li class="flex gap-2.5 items-start text-base sm:text-lg text-amber-900"><span class="flex-shrink-0 w-7 h-7 rounded-full bg-amber-200 text-amber-800 text-sm font-black flex items-center justify-center">${i+1}</span><span class="leading-relaxed">${mark(d)}</span></li>`).join('')}
-              </ol>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">${chips}</div>
-            ${state.selMsg?`<div class="bg-amber-50 border border-amber-200 text-amber-700 text-sm rounded-lg px-3 py-2 mb-3">🤖 ${state.selMsg}</div>`:''}
-            <div class="flex items-center justify-between">
-              <span class="text-xs text-slate-500">已選 ${chosenCount} 個　·　可確認 <b class="text-purple-600">${SELECT_TRIES - state.selTries}</b> / ${SELECT_TRIES} 次</span>
-              <button id="confirm-sel" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-lg active:scale-95 transition">確認選擇，開始拼圖 →</button>
-            </div>
-            <p class="text-xs text-slate-400 mt-3 text-center">看不懂？先讀 <a href="reference.html" class="text-purple-600 underline">參考說明</a></p>
-          </div>`;
-        return;
-      }
-
-      if(state.status==='play'){
-        const u=state.unit;
-        /* 依「排到第幾步」給不同的一句話。
-           第一步最卡 —— 學生盯著十幾張卡片不知道從哪裡下手，
-           其實流程圖永遠從「開始」出發，那是規則不是答案。
-           之後就用「你已經排到 XXX 了」把注意力帶回前一步，
-           順序題真正要想的就是「做完這件事，接下來最合理的是什麼」。 */
-        const last = state.placed[state.placed.length-1];
-        const nudge = state.placed.length === 0
-          ? '👉 先找「開始」—— 每張流程圖都從它出發，最後以「結束」收尾。'
-          : (state.pool.length === 1
-              ? '👉 只剩最後一張了，把它放上去收尾吧。'
-              : `👉 已經排到「${last}」了。做完這一步之後，接下來最合理的是什麼？`);
-        const placedHtml = state.placed.map((s,i)=>`
-          <div class="pop">
-            <div class="flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2 w-full">
-              <span class="w-5 h-5 rounded-full bg-purple-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${i+1}</span>
-              <span class="text-sm font-medium">${s}</span>
-            </div>
-            ${i<u.steps.length-1?'<div class="text-purple-300 text-center leading-none text-lg">↓</div>':''}
-          </div>`).join('');
-        /* 每張卡片附一句「這一步在做什麼」。
-           只有術語的話學生只能用猜的，猜錯還要扣次數 —— 那是考手氣不是考理解。
-           說明刻意不提順序，該想的還是要自己想。 */
-        const poolHtml = state.pool.map((s,i)=>{
-          const note = stepNote(s);
-          return `
-          <button data-pick="${i}" class="pick-btn text-left bg-white border-2 border-slate-200 hover:border-purple-400 rounded-lg px-3 py-2.5 shadow-sm active:scale-95 transition">
-            <div class="text-sm font-medium">${s}</div>
-            ${note?`<div class="text-xs text-slate-400 font-normal mt-1 leading-snug">${note}</div>`:''}
-          </button>`;
-        }).join('');
-        modalEl.classList.remove('hidden');
-        modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-3xl mx-auto px-5 sm:px-8 py-7">
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:1400px">
             <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 組裝流程圖齒輪</div>
-            <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
-              <div class="flex items-center gap-2 flex-wrap">
-                <button id="back-menu" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
-                <button id="back-select" type="button" class="text-purple-800 hover:text-purple-950 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full text-xs font-bold">← 上一步：重選元件</button>
+            <div class="flex items-center justify-between mb-3">
+              <button id="back-menu" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
+              <div class="text-xs font-bold text-amber-800">第 ${u.no} 關 · 動手玩、拼流程圖</div>
+            </div>
+            <div class="mb-3">
+              <h2 class="text-xl font-black">${u.icon} ${u.title}</h2>
+              <div id="mix-top">${mixTop(u)}</div>
+            </div>
+            <div class="flow-mix">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 pop">
+                ${seen?'<p class="text-xs font-bold text-emerald-700 mb-2">✓ 這個互動你玩過了，卡片已經全部給你。想再玩一次也可以。</p>':''}
+                <div id="lab-host"></div>
               </div>
-              <div class="text-xs ${state.mistakes >= state.unit.steps.length ? 'text-red-500 font-bold' : 'text-amber-800 font-bold'}">錯誤 ${state.mistakes} / ${state.unit.steps.length} 次（超過就要回去重讀）</div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-5 pop">
-              <div class="text-xs text-purple-600 font-bold mb-1">第 ${u.no} 關</div>
-              <h2 class="text-xl font-black">${u.title} — 排出正確流程圖</h2>
-
-              <!-- ★ 這個程式到底要做什麼。
-                   原本這段只出現在前一頁的閱讀畫面，排列時就看不到了 ——
-                   等於要學生一邊回想目標一邊排順序。
-                   排序考的是「先後關係」，不是記憶力，所以目標一直放著。 -->
-              <div class="mt-3 bg-purple-50 border border-purple-200 rounded-xl px-4 py-3">
-                <div class="text-xs font-black text-purple-700 mb-1">🎯 這個程式要做什麼</div>
-                <p class="text-sm text-purple-900/80 leading-relaxed">${u.desc}</p>
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 pop">
+                <div id="flow-side"></div>
+                <button id="mix-done" class="hidden mt-3 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition">看成果 →</button>
+                <details class="mt-3"><summary class="cursor-pointer text-xs font-bold text-slate-500 hover:text-purple-600">📖 再看一次這一關的重點</summary>
+                  <ul class="mt-2 space-y-1 text-xs text-slate-500 leading-relaxed list-disc list-inside">${(u.details||[]).map(d=>`<li>${d}</li>`).join('')}</ul></details>
               </div>
-
-              <!-- 排到哪裡就提示到哪裡。不說答案，只把「現在該想什麼」講清楚。 -->
-              <p class="text-slate-600 text-sm mt-3 font-medium">${nudge}</p>
-              <p class="text-slate-400 text-xs mt-1">每張卡片下面那行灰字，是這一步在做什麼 —— 看懂了再決定它該排在哪。</p>
-
-              <details class="mt-3">
-                <summary class="cursor-pointer text-xs font-bold text-slate-500 hover:text-purple-600">📖 再看一次這一關的重點</summary>
-                <ul class="mt-2 space-y-1 text-xs text-slate-500 leading-relaxed list-disc list-inside">
-                  ${(u.details||[]).map(d=>`<li>${d}</li>`).join('')}
-                </ul>
-              </details>
             </div>
-            <div class="mb-2 text-xs font-black text-purple-600">🧩 流程圖（${state.placed.length}/${u.steps.length}）</div>
-            <div class="bg-white/90 border-2 border-dashed border-amber-300 rounded-xl p-4 mb-6 min-h-[80px]">
-              ${state.placed.length?placedHtml:'<div class="text-slate-400 text-sm text-center py-4">點下方步驟開始排列…</div>'}
-            </div>
-            <div class="text-xs font-black text-amber-900 mb-2">👇 選出下一步</div>
-            <div id="pool" class="grid grid-cols-1 sm:grid-cols-2 gap-2">${poolHtml||'<div class="text-emerald-600 font-bold">全部排完了！</div>'}</div>
           </div>`;
+        openMix(u);
         return;
       }
 
-      /* 「再看一次流程圖代碼」——只給**排對過**的關卡，純檢視、不動進度。
-         ⚠️ 沒排過的關卡看不到：那等於直接給答案。 */
+      /* 再看一次流程圖：只給拼好過的關卡（沒拼過的看到就等於直接給答案） */
       if(state.status==='mermaid'){
         const u = state.mmdUnit;
-        modalEl.classList.remove('hidden');
         modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-3xl mx-auto px-5 sm:px-8 py-7">
-            <div class="ac-window-badge">🧜 蒸氣齒輪木工村 · 流程圖代碼</div>
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:48rem">
+            <div class="ac-window-badge">🧜 蒸氣齒輪木工村 · 流程圖</div>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 pop">
               <div class="text-[11px] text-slate-400 font-mono">第 ${u.no} 關 · ${u.id}</div>
               <h2 class="font-black text-2xl mb-1">${u.title}</h2>
               <p class="text-sm text-slate-500 mb-4">
-                你已經排對過這一關的流程圖，程式碼隨時可以再拿 —— 不用重排。
+                你已經拼好這一關的流程圖，拼積木時可以回來對照。
               </p>
-              ${mermaidPanel(u)}
+              <div class="bg-violet-50 rounded-xl border border-violet-200 p-4 mb-4">${KIT.FLOWBUILD.picture(flowOf(u).parts)}</div>
               <div class="flex flex-wrap gap-2">
                 <button id="back-menu2" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-5 py-2.5 rounded-lg transition">回關卡列表</button>
+                <button id="redo-unit" class="bg-white hover:bg-slate-50 border-2 border-indigo-200 text-indigo-700 font-bold px-5 py-2.5 rounded-lg transition">🔁 重讀資料、再玩一次</button>
+                <a href="hub.html" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-lg transition inline-flex items-center">🏠 回闖關基地</a>
               </div>
             </div>
           </div>`;
@@ -1580,123 +1158,84 @@
       }
       if(state.status==='clear'){
         const u=state.unit;
-        const fc = u.steps.map((s,i)=>`<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-purple-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0">${i+1}</span><span class="text-sm">${s}</span></div>${i<u.steps.length-1?'<div class="text-purple-300 text-center leading-none">↓</div>':''}`).join('');
-        const doneCount = Object.keys(state.done).length;
-        modalEl.classList.remove('hidden');
         modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-xl mx-auto px-5 sm:px-8 py-7">
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:36rem">
             <div class="ac-window-badge">🎉 蒸氣齒輪木工村 · 機關組裝完成</div>
             <div class="bg-white rounded-2xl border border-emerald-200 shadow-lg p-6 text-center pop">
               <div class="text-5xl mb-2">🎉</div>
               <h2 class="text-2xl font-black text-emerald-700 mb-1">流程圖完成！</h2>
-              <p class="text-slate-500 text-sm mb-4">${u.title}　獲得 <b class="text-amber-500">+${STARS_PER_UNIT}⭐</b>（累積 ${doneCount*STARS_PER_UNIT}⭐）</p>
-              <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 text-left space-y-1 mb-4">${fc}</div>
+              <p class="text-slate-500 text-sm mb-4">${u.title}　·　${cqOf(u) && !cqDone(u) ? '接下來是概念檢測，再用積木把它拼出來' : '接下來照著它拼積木'}</p>
+              <div class="bg-violet-50 rounded-xl border border-violet-200 p-4 mb-4"><div class="text-sm font-black text-violet-700 mb-2">🧩 正確的流程圖</div>${KIT.FLOWBUILD.picture(flowOf(u).parts)}</div>
 
-              <!-- 把剛排好的流程圖變成 Mermaid 程式碼。
-                   排卡片排出來的是「順序」，但流程圖真正的重點是形狀有意義：
-                   圓角起訖、矩形處理、菱形判斷、平行四邊形輸入輸出。
-                   貼到 Mermaid 看到它長成正式的流程圖，那些形狀才會變成
-                   自己畫得出來的東西，而不只是課本上的圖。 -->
-              ${mermaidPanel(u)}
+              ${u.life ? `<div class="text-left bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+                <div class="text-sm font-black text-slate-700">🌱 想一想：你的生活裡也有這張流程圖嗎？</div>
+                <p class="text-sm text-slate-600 leading-relaxed mt-1">${u.life}</p>
+              </div>` : ''}
               <div class="flex flex-wrap gap-2 justify-center">
-                <button id="to-program" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2.5 rounded-lg transition">🐱 接著做程式設計 →</button>
+                <button id="to-program" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2.5 rounded-lg transition">${cqOf(u) && !cqDone(u) && !progOk(u) ? '🧠 接著做概念檢測 →' : '🧱 接著拼積木 →'}</button>
                 <button id="back-menu2" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-5 py-2.5 rounded-lg transition">回關卡列表</button>
+                <a href="hub.html" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-lg transition inline-flex items-center">🏠 回闖關基地</a>
               </div>
             </div>
           </div>`;
         return;
       }
 
+      if(state.status==='concept'){
+        const u=state.unit;
+        modalEl.innerHTML = `
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:48rem">
+            <div class="ac-window-badge">🧠 蒸氣齒輪木工村 · 概念檢測</div>
+            <div class="flex items-center justify-between mb-4">
+              <button id="back-menu" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
+              <div class="text-xs font-bold text-amber-800">第 ${u.no} 關 · 概念檢測</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 pop">
+              <div class="text-sm font-bold text-slate-500 mb-1">${u.icon} ${u.title}</div>
+              <div id="concept-host"></div>
+            </div>
+          </div>`;
+        openConcept(u);
+        return;
+      }
       if(state.status==='program'){
         const u=state.unit; const p=PROG[u.id]; const c=COLORS[u.color]||COLORS.purple;
         const total=(state.quizSet||[]).length; const q=(state.quizSet||[])[state.qIdx];
         const quizArea = quizAreaHTML();
-        modalEl.classList.remove('hidden');
-        modalEl.innerHTML = `
-          <div class="ac-float-window theme-craft max-w-6xl mx-auto px-5 sm:px-8 py-7">
-            <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 程式設計與檢核工作台</div>
-            <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
-              <!-- 這一頁的返回鍵同時會重讀進度，星數才會即時更新（不另設第二顆按鈕） -->
+        /* 積木拼圖：整頁寬。影片和自我檢核收在下面（需要再打開）。
+           ⚠️ 開合用 <details>，不可以 render()：整頁重畫會把拼到一半的工作區拆掉。 */
+        if(puzLevel(u)){
+          modalEl.innerHTML = `
+          <div class="ac-float-window theme-craft mx-auto px-5 sm:px-8 py-7" style="max-width:1420px">
+            <div class="ac-window-badge">⚙️ 蒸氣齒輪木工村 · 程式設計工作台</div>
+            <div class="flex items-center justify-between mb-3">
               <button id="back-refresh" class="text-amber-900 hover:text-amber-700 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-sm font-bold">← 關卡列表 (Esc)</button>
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" data-unit="${u.no}" class="unit-btn text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-2.5 py-1 rounded-full transition">🧩 重排流程圖</button>
-                <button type="button" data-mmd="${u.no}" class="go-mmd text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full transition">🧜 流程圖代碼</button>
-                <span class="text-xs font-bold text-amber-800">第 ${u.no} 關 · 程式設計</span>
-              </div>
+              <div class="text-xs font-bold text-amber-800">第 ${u.no} 關 · 積木拼圖</div>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-            <!-- 左：教材與檢核 -->
-            <div class="space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden pop">
-              <div class="p-4 flex items-center gap-3 border-b border-slate-100">
-                <div class="w-12 h-12 rounded-xl ${c.split(' ').slice(0,2).join(' ')} flex items-center justify-center text-2xl flex-shrink-0 border ${c.split(' ')[2]}">${u.icon}</div>
-                <div><div class="text-[11px] text-emerald-600 font-bold">✓ 流程圖完成</div><h2 class="text-xl font-black leading-tight">${u.title} · 寫程式</h2></div>
-              </div>
-              <div class="p-4 space-y-4">
-                <div>
-                  <div class="text-xs font-black text-orange-500 mb-2">🎬 教學影片</div>
-                  ${videoHTML(u.id, p)}
-                </div>
-                <div id="prog-imgs">${progImgsHTML(p)}</div>
-                ${refPanel(u)}
-                <a href="https://scratch.mit.edu/projects/${p.project}" target="_blank" rel="noopener" class="block text-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-xl transition">🐱 打開 Scratch 專案，動手實作 →</a>
-              </div>
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-12 h-12 rounded-xl ${c.split(' ').slice(0,2).join(' ')} flex items-center justify-center text-2xl flex-shrink-0 border ${c.split(' ')[2]}">${u.icon}</div>
+              <div class="flex-1 min-w-0"><h2 class="text-xl font-black leading-tight">${u.title} · 積木拼圖</h2>
+                <div class="text-xs text-slate-500">做完<b>基本題</b>就會開下一關，變化題可以晚點再回來做。拼到一半會自動存起來。</div></div>
+              <div id="puzzle-save" class="text-xs font-bold text-slate-500 text-right" aria-live="polite"></div>
             </div>
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 pop">
-              <div class="text-xs font-black text-orange-500 mb-3">✅ 自我檢核測驗（從題庫抽 ${QUIZ_PICK} 題，<b class="text-emerald-600">全對</b>才解鎖程式截圖）</div>
-              <div class="text-[11px] text-slate-400 -mt-2 mb-3">作答中切到別的視窗，題目會先收起來，回來換一題（不扣分）。</div>
-              <div id="quiz-box">${quizArea}</div>
-            </div>
-            </div>
-
-            <!-- 右：程式評分（上傳 .sb3 → Apps Script 和範例比對給星；沒接評分服務就是「交給老師」） -->
-            ${GRADER_URL ? `
-            <div>
-              <div class="bg-white rounded-2xl border-2 border-orange-300 shadow-sm overflow-hidden pop">
-                <div class="bg-orange-50 px-4 py-3 border-b border-orange-200">
-                  <div class="text-sm font-black text-orange-800">🧪 程式評分（和範例比對）</div>
-                  <div class="text-[11px] text-orange-700 leading-snug mt-0.5">寫好之後在 Scratch 選「<b>檔案 → 下載到你的電腦</b>」，存成 <b>.sb3</b> 傳上來。<br>
-                    <b>90 分↑ 而且和範例一致 3⭐、75 分↑ 2⭐</b>；可以一直重傳，星數取最高、不會變低。</div>
-                </div>
-                <div class="p-4 space-y-3">
-                  <div class="text-sm">目前這一關：<b class="text-amber-600">${'★'.repeat(Number((state.progStars||{})[u.id])||0) || '還沒有星'}</b></div>
-                  <input id="work-file" type="file" accept=".sb3" class="block w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-orange-100 file:text-orange-800 file:font-bold">
-                  <button id="work-send" data-unit="${u.id}" data-no="${u.no}" class="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 text-white font-black py-2.5 rounded-lg transition">送出評分</button>
-                  <div id="work-result" class="text-sm leading-relaxed"></div>
-                </div>
-                <div class="p-3 border-t border-slate-100 flex flex-wrap gap-2 justify-center">
-                  <button id="back-refresh2" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition">← 回關卡列表</button>
-                </div>
-              </div>
-            </div>` : `
-            <div>
-              <div class="bg-white rounded-2xl border-2 border-orange-300 shadow-sm overflow-hidden pop">
-                <div class="bg-orange-50 px-4 py-3 border-b border-orange-200">
-                  <div class="text-sm font-black text-orange-800">📤 繳交你的作品</div>
-                  <div class="text-[11px] text-orange-700 leading-snug mt-0.5">寫好之後在 Scratch 選「<b>檔案 → 下載到你的電腦</b>」，存成 <b>.sb3</b>。</div>
-                </div>
-                <div class="p-4 text-sm text-slate-700 leading-relaxed space-y-3">
-                  <p>① 檔名請用 <b class="font-mono bg-slate-100 px-1 rounded">${String(window.CONFIG.unitNo(u.id)).padStart(2,'0')}_班級座號_姓名.sb3</b></p>
-                  <p>② 交到<b>老師指定的地方</b>（例如 Google Classroom 的這一關作業）。</p>
-                  <p class="text-[12px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">這個版本的程式作品由老師批改，不會在這裡自動評分。<br>十關都開著，可以照自己的順序做。</p>
-                </div>
-                <div class="p-3 border-t border-slate-100 flex flex-wrap gap-2 justify-center">
-                  <button id="back-refresh2" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition">← 回關卡列表</button>
-                </div>
-              </div>
-            </div>`}
-            </div>
+            <div id="puzzle-host"></div>
+            <details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-3">
+              <summary class="cursor-pointer text-sm font-black text-orange-600">🎬 教學影片（卡住時再看）</summary>
+              <div class="mt-3 max-w-3xl">${videoHTML(u.id, p).replace('<iframe ', '<iframe loading="lazy" ')}</div>
+              <div id="ref-box" class="max-w-3xl">${refPanel(u)}</div>
+            </details>
+            <details class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+              <summary class="cursor-pointer text-sm font-black text-orange-600">✅ 自我檢核測驗（${QUIZ_PICK} 題）</summary>
+              <div class="text-[11px] text-slate-400 mt-2 mb-3">作答中切到別的視窗，題目會先收起來，回來換一題（不扣分）。</div>
+              <div id="quiz-box" class="max-w-3xl">${quizArea}</div>
+            </details>
           </div>`;
-        wireGraderHeight();
-        return;
+          openPuzzle(u);
+          return;
+        }
       }
 
-      // （舊的獨立『評分』步驟已移除：評分改為程式設計頁右欄常駐）
-
-
-
-      /* 走到這裡＝state.status 是一個**沒有對應畫面**的值（不處理的話畫面會停住、按什麼都沒反應）。
-         ⇒ 一律退回關卡列表，並在主控台留一行。要防遞迴：已經是 menu 還走到這裡就停手。 */
+      /* 認不得的狀態（或題目檔沒載到）⇒ 退回關卡列表，不要停在一個按什麼都沒反應的畫面 */
       if(state.status !== 'menu'){
         console.warn('[flowchart] 認不得的畫面狀態：', state.status, '→ 退回關卡列表');
         state.status = 'menu';
@@ -1706,266 +1245,60 @@
 
     // ===== 事件 =====
     document.addEventListener('click', e=>{
-      const fvb = e.target.closest('.fc-view-btn');
-      if(fvb){ state.viewMode = fvb.dataset.fcView || 'island'; render(); return; }
-      if(e.target.closest('#logout')){ logout(); return; }
-      if(e.target.closest('#toggle-lead') || e.target.closest('#toggle-lead-close') || e.target.id === 'lead-backdrop'){ state.leadOpen=!state.leadOpen; render(); return; }
-      if(e.target.closest('#toggle-ref')){ state.refOpen=!state.refOpen; render(); return; }
-      if(e.target.closest('#back-read')){ clearTimers(); state.status='read'; state.readLeft=readSecondsFor(state.unit); render(); return; }
-      if(e.target.closest('#back-select')){ clearTimers(); state.status='select'; render(); return; }
-      if(e.target.closest('#hint-btn')){
-        if(state.hintUsed){                    // 已用掉提示 → 退回上一步重新閱讀（重新計時 30 秒）
-          clearTimers();
-          state.status='read'; state.readLeft=readSecondsFor(state.unit); render();
-        }else{
-          showHint();                          // 第一次：顯示 10 秒
-        }
+      if(e.target.closest('#toggle-lead') || e.target.closest('#toggle-lead-close')){ state.leadOpen=!state.leadOpen; render(); return; }
+      const vb=e.target.closest('.fc-view-btn');
+      if(vb){ state.viewMode=vb.dataset.fcView; render(); return; }
+      if(e.target.closest('#toggle-ref')){
+        state.refOpen=!state.refOpen;
+        const rb=document.getElementById('ref-box');           // 積木拼圖頁：只換這一塊，不拆掉工作區
+        if(rb && puz){ rb.innerHTML=refPanel(state.unit); return; }
+        render(); return;
+      }
+      if(e.target.closest('#puzzle-retry')){
+        if(puzAgain) puzAgain();
         return;
       }
-      // 流程圖已通關的關卡：點「直接去程式設計」跳過重排（必須放在 unit-btn 之前攔截）
-      /* 🧜 再看一次流程圖代碼 —— 純檢視，不碰進度也不重排。 */
-      const gm=e.target.closest('.go-mmd');
-      if(gm){
-        const no=+gm.dataset.mmd;
-        clearTimers(); state.mmdUnit=UNITS[no-1]; state.status='mermaid'; render(); return;
-      }
-      const gp=e.target.closest('.go-prog');
-      if(gp){
-        const no=+gp.dataset.prog;
-        clearTimers(); state.unit=UNITS[no-1]; state.refOpen=false; startProgram(); return;
+      const sp=e.target.closest('[data-step]');          // 卡片下面的三步
+      if(sp){
+        const u=UNITS[+sp.dataset.no-1], k=sp.dataset.step;
+        if(!unitOpen(u.no)){ refuse(u.no); return; }
+        state.gateMsg='';
+        if(k==='flow'){ if(state.done[u.id]){ clearTimers(); state.mmdUnit=u; state.status='mermaid'; render(); } else startUnit(u); }
+        else if(k==='quiz') startConcept(u);
+        else { clearTimers(); state.unit=u; state.refOpen=false; startProgram(); }
+        return;
       }
       const ub=e.target.closest('.unit-btn');
-      if(ub){
-        const no=+ub.dataset.unit;
-        startUnit(UNITS[no-1]); return;
-      }
-      if(e.target.closest('#begin-sel')){ beginSelect(); return; }
-      const sc=e.target.closest('.sel-chip'); if(sc){ toggleSelect(state.candidates[+sc.dataset.sel]); return; }
-      if(e.target.closest('#confirm-sel')){ confirmSelect(); return; }
-      const pk=e.target.closest('.pick-btn'); if(pk){ pickStep(+pk.dataset.pick); return; }
-      if(e.target.closest('#copy-mmd')){
-        const box = document.getElementById('mmd-code');
-        const btn = e.target.closest('#copy-mmd');
-        const txt = box ? box.textContent : '';
-        // 電腦教室的瀏覽器不一定給剪貼簿權限，失敗時退回「幫你選起來，自己按 Ctrl+C」
-        const ok = () => { btn.textContent = '✅ 複製好了，去貼上吧'; setTimeout(()=>{ btn.textContent='📋 複製程式碼'; }, 2500); };
-        const fallback = () => {
-          const r = document.createRange(); r.selectNodeContents(box);
-          const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
-          btn.textContent = '已選取，請按 Ctrl+C';
-        };
-        if(navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(txt).then(ok).catch(fallback);
-        } else { fallback(); }
-        return;
-      }
+      if(ub){ goUnit(UNITS[+ub.dataset.unit-1]); return; }
+      if(e.target.closest('#begin-sel')){ afterRead(); return; }
+      if(e.target.closest('#redo-unit')){ startUnit(state.mmdUnit); return; }
+      if(e.target.closest('#mix-done')){ clearTimers(); state.status='clear'; render(); return; }
       if(e.target.closest('#to-program')){ startProgram(); return; }
       const ans=e.target.closest('.ans-btn'); if(ans){ pickAns(+ans.dataset.ans); return; }
       if(e.target.closest('#next-q')){ nextQ(); return; }
       if(e.target.closest('#quiz-pulled')){ backQuiz(); return; }
       if(e.target.closest('#retry-quiz')){ retryQuiz(); return; }
-      if(e.target.closest('#back-refresh')){          // 從評分區回列表：先重讀進度，星數才會即時更新
-        clearTimers();
+      if(e.target.closest('#back-refresh')){          // 回列表：先重讀進度
+        clearTimers(); closePuzzle();
         const btn=e.target.closest('#back-refresh'); if(btn){ btn.disabled=true; btn.textContent='更新中…'; }
         loadProgress(state.studentId).finally(()=>{ state.status='menu'; render(); });
         return;
       }
       if(e.target.closest('#back-menu')||e.target.closest('#back-menu2')||e.target.closest('#back-refresh2')){ clearTimers(); state.status='menu'; render(); return; }
     });
-    document.addEventListener('input', e=>{
-    });
-
-    // 浮動視窗內的鍵盤快捷鍵（閱讀完 Enter 開始、程式檢核 1~4 作答與 Enter 下一題、Esc 回列表）
+    /* Esc：關掉前導教材 → 從關卡回到島嶼 → 在清單就切回島嶼（島上的 Esc 由島嶼自己處理：回主島）。
+       ⚠️ 要比島嶼的鍵盤事件早處理，所以掛在 capture。 */
     document.addEventListener('keydown', e=>{
-      const tag = (e.target && e.target.tagName) || '';
-      if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const imgBox = document.getElementById('imgBox');
-      if(imgBox && imgBox.classList.contains('on')) return;
-      if(state.status === 'menu'){
-        if((e.key === 'Escape' || e.code === 'Escape') && state.leadOpen){
-          e.preventDefault();
-          state.leadOpen = false;
-          render();
-        }
-        return;
-      }
+      if(e.key !== 'Escape' || e.defaultPrevented) return;
+      const tag = (e.target && e.target.tagName) || ''; if(tag==='INPUT' || tag==='TEXTAREA' || tag==='SELECT') return;
+      if(state.leadOpen){ e.preventDefault(); state.leadOpen=false; render(); return; }
+      if(state.status==='menu' || state.status==='loading') return;
+      e.preventDefault(); clearTimers(); closePuzzle();
+      state.status='menu'; loadProgress(state.studentId).finally(()=>render());
+    }, true);
 
-      const isEnter = (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter');
-      const isSpace = (e.key === ' ' || e.code === 'Space');
-
-      if(e.key === 'Escape' || e.code === 'Escape'){
-        e.preventDefault();
-        clearTimers();
-        if(state.status === 'program'){
-          loadProgress(state.studentId).finally(()=>{ state.status='menu'; render(); });
-        } else {
-          state.status = 'menu';
-          render();
-        }
-        return;
-      }
-      if(state.status === 'read' && isEnter){
-        const btn = document.getElementById('begin-sel');
-        if(btn && !btn.disabled){ e.preventDefault(); beginSelect(); }
-        return;
-      }
-      if(state.status === 'clear' && isEnter){
-        e.preventDefault();
-        startProgram();
-        return;
-      }
-      if(state.status === 'program'){
-        if(state.qPulled && (isEnter || isSpace)){
-          e.preventDefault();
-          backQuiz();
-          return;
-        }
-        const total = (state.quizSet || []).length;
-        if(state.qIdx < total){
-          if(state.qPicked == null){
-            let optIdx = -1;
-            if(e.code === 'Digit1' || e.code === 'Numpad1') optIdx = 0;
-            else if(e.code === 'Digit2' || e.code === 'Numpad2') optIdx = 1;
-            else if(e.code === 'Digit3' || e.code === 'Numpad3') optIdx = 2;
-            else if(e.code === 'Digit4' || e.code === 'Numpad4') optIdx = 3;
-            const q = state.quizSet[state.qIdx];
-            if(optIdx >= 0 && q && Array.isArray(q.o) && optIdx < q.o.length){
-              e.preventDefault();
-              pickAns(optIdx);
-            }
-          } else if(isEnter || isSpace){
-            e.preventDefault();
-            nextQ();
-          }
-        } else if(state.qScore < total && isEnter){
-          e.preventDefault();
-          retryQuiz();
-        }
-      }
-    });
-
-
+    if(window.DEMOSTORE && window.DEMOSTORE.on()) autoLogin(DEMO_SID); else render();
     render();
-
-    // 支援從 reference.html 帶 ?unit=N&mode=flow|prog 直接打開指定關卡
-    (function () {
-      const qs = new URLSearchParams(location.search);
-      const uNo = Number(qs.get('unit') || 0);
-      const mode = qs.get('mode') || 'flow';
-      if (uNo >= 1 && uNo <= UNITS.length) {
-        const targetUnit = UNITS[uNo - 1];
-        try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        if (mode === 'prog') {
-          clearTimers();
-          state.unit = targetUnit;
-          state.refOpen = false;
-          startProgram();
-        } else {
-          startUnit(targetUnit);
-        }
-      }
-    })();
   </script>
-<!-- ── 程式截圖放大檢視 ────────────────────
-     ⚠️ 放在 body 最後、用事件委派 —— 卡片是 render() 用 innerHTML
-        重畫的，直接綁在 img 上的事件每次重畫都會不見。 -->
-<div id="imgBox" role="dialog" aria-modal="true" aria-label="放大檢視程式截圖">
-  <button id="zPrev" class="zBtn" aria-label="上一張">‹</button>
-  <img id="zImg" alt="程式截圖（放大）">
-  <button id="zNext" class="zBtn" aria-label="下一張">›</button>
-  <button id="zClose" class="zBtn" aria-label="關閉">×</button>
-  <div id="zHint"></div>
-</div>
-<script>
-/* 程式截圖的放大檢視。
-   ⚠️ 事件用**委派**：那些 img 是 render() 用 innerHTML 重畫出來的，
-      綁在元素上的事件每次重畫就沒了。
-   ⚠️ 不碰 localStorage（電腦教室有還原卡，而且這只是檢視狀態）。 */
-(function () {
-  'use strict';
-  var box = document.getElementById('imgBox');
-  var img = document.getElementById('zImg');
-  var hint = document.getElementById('zHint');
-  var btnPrev = document.getElementById('zPrev');
-  var btnNext = document.getElementById('zNext');
-  if (!box || !img) return;
-
-  var list = [], idx = 0, big = false, ox = 0, oy = 0, dragging = false, sx = 0, sy = 0;
-
-  function apply() {
-    img.classList.toggle('big', big);
-    img.style.transform = big
-      ? 'scale(2) translate(' + (ox / 2) + 'px,' + (oy / 2) + 'px)'
-      : 'none';
-  }
-  function show(i) {
-    if (!list.length) return;
-    /* ⚠️ 用取餘數而不是夾住邊界：兩張圖時按「下一張」要能繞回去，
-       不然學生會以為按鈕壞了。 */
-    idx = (i % list.length + list.length) % list.length;
-    img.src = list[idx];
-    big = false; ox = oy = 0; apply();
-    var many = list.length > 1;
-    btnPrev.style.display = many ? 'flex' : 'none';
-    btnNext.style.display = many ? 'flex' : 'none';
-    hint.textContent = (many ? (idx + 1) + ' / ' + list.length + '　' : '')
-      + '點圖片再放大一次　按 Esc 或點背景關閉';
-  }
-  function open(srcs, i) {
-    list = srcs; box.classList.add('on');
-    /* ⚠️ 開啟時鎖住背景捲動：手機上不鎖的話，手指一滑是整頁在動，
-       看起來像圖卡住了。關閉時一定要還原。 */
-    document.body.style.overflow = 'hidden';
-    show(i);
-  }
-  function close() {
-    box.classList.remove('on');
-    document.body.style.overflow = '';
-    img.removeAttribute('src');          // 放掉大圖，手機記憶體吃緊
-  }
-
-  /* 點縮圖 → 打開。⚠️ 同一組（同一關）的圖要一起帶進去才能左右切換。 */
-  document.addEventListener('click', function (e) {
-    var t = e.target;
-    if (!t || !t.matches || !t.matches('img[data-zoom]')) return;
-    var group = t.closest('[data-zoomgroup]');
-    var imgs = group ? Array.prototype.slice.call(group.querySelectorAll('img[data-zoom]')) : [t];
-    open(imgs.map(function (x) { return x.getAttribute('src'); }), imgs.indexOf(t));
-  });
-
-  btnPrev.addEventListener('click', function (e) { e.stopPropagation(); show(idx - 1); });
-  btnNext.addEventListener('click', function (e) { e.stopPropagation(); show(idx + 1); });
-  document.getElementById('zClose').addEventListener('click', close);
-
-  /* 點圖片本身 → 再放大一倍（積木上的字才看得清楚）；點背景 → 關閉。 */
-  img.addEventListener('click', function (e) {
-    e.stopPropagation();
-    big = !big; ox = oy = 0; apply();
-  });
-  box.addEventListener('click', function (e) { if (e.target === box) close(); });
-
-  /* 放大之後可以拖曳。⚠️ 滑鼠和觸控都要能用 —— 用 pointer 事件一次涵蓋。 */
-  img.addEventListener('pointerdown', function (e) {
-    if (!big) return;
-    dragging = true; sx = e.clientX - ox; sy = e.clientY - oy;
-    img.classList.add('dragging');
-    try { img.setPointerCapture(e.pointerId); } catch (err) {}
-  });
-  img.addEventListener('pointermove', function (e) {
-    if (!dragging) return;
-    ox = e.clientX - sx; oy = e.clientY - sy; apply();
-  });
-  ['pointerup', 'pointercancel'].forEach(function (ev) {
-    img.addEventListener(ev, function () { dragging = false; img.classList.remove('dragging'); });
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (!box.classList.contains('on')) return;
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowLeft') show(idx - 1);
-    else if (e.key === 'ArrowRight') show(idx + 1);
-  });
-})();
-</script>
 </body>
 </html>

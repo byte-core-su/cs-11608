@@ -163,62 +163,25 @@
 
   /* 大比拼要跑的幾種資料量。
      13 是課本 6-3-2 那一列；50 與 1024 是課本習題直接問過的數字。 */
-  /* ⚠️⚠️ 2026-08-17 老師：「數字太小不符合關卡名稱『資料大爆炸』」。
-     原本是 [13, 50, 100, 1024] —— 最大按 11 下就砍完，
-     學生只會覺得「喔，比較少」。
-     ★ 真正有意思的是**大數字**：一百萬筆按 20 下、一億筆按 27 下。
-       「按 20 下就砍完一百萬筆」是他自己按出來的，比看動畫強得多，
-       而 20～27 下也不會按到煩。
-     ★ 13 留著：那是課本的例子（p.204 那一列），概念檢測也在問它。 */
   var SIZES = [13, 1024, 1000000, 100000000];
   /* 逐次動畫跑得動的上限。★ 超過就改用「時間比例」的賽跑 ——
      一百萬次逐次畫要 100 分鐘，那不是慢，是根本跑不完。 */
-  var RACE_MAX = 2000;
-  /* 一排格子畫幾個。★ 資料量超過這個數就**一格代表好幾筆** ——
-     1024 個格子擠在一起是一片灰，看不出「砍掉一半」。
-     ⚠️ 但也不可以因此就不畫（那是 2026-08-18 老師說「只有一個動畫嗎」的原因：
-        四種資料量裡只有 13 筆畫得出格子，另外三種只剩兩條進度條）。 */
+  var RACE_MAX = 60;
   var CELL_MAX = 60;
   /* 賽跑總長（秒）：大資料量沒辦法逐次畫，改成「總共跑這麼久」。 */
   var RACE_SEC = 6;
-  /* ★★ 逐次畫的時候，每一次比較要停多久。
-     ⚠️ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-        —— 動畫其實有跑，但 13 筆 × 6 毫秒 = **0.08 秒**，
-           整段格子動畫在眨眼之前就結束了，畫面上只留下最後一格。
-        ★ 而且偏偏只有 13 筆畫得出格子 → 唯一有畫面的那一種，也是唯一看不到的。
-     ⇒ 逐次模式改用這個速度（13 筆 ≈ 3 秒）。
-        大資料量仍然走 RACE_SEC 的時間比例，不受這個數影響。 */
   var CELL_MS = 240;
   /* 二元那一邊至少要跑這麼久。
      ⚠️ 一億筆的二元只有 27 次 —— 照循序的步進畫完只要 0.16 秒，
         「每次砍一半」那幾刀學生一次都沒看到。
      ★ 它仍然遠比循序早結束（1.8 秒 vs 6 秒），那個落差還在。 */
   var BIN_SEC = 1.8;
-  /* 時間換算的前提：假設電腦每秒比這麼多次。
-     ⚠️ 這個數字要出現在畫面上 —— 不寫的話那些秒數是憑空冒出來的。
-     ★ 放模組頂層有兩個理由：① 設定集中，改一個地方
-        ② 宣告在任何 render()／body() 之前 —— 那是 undefined.test.js 在盯的規則
-          （常數宣告在第一次繪製之後，畫面上就會出現「最少 undefined 字」那種東西）。 */
   var PER_SEC = 1000000;
 
-  /* ── 每一種資料量的生活場景 ────────────────────────────
-     ★ 老師 2026-08-17：「排隊似乎不是實際應用例子，請改成適用大數量的
-       生活實例，並以明顯的標示 —— 不然與所有字相同，看不出目前操作的是
-       什麼場景應用中。」
-     ⚠️ 舊的說法是「在 1000 個人裡找一個人，大家按身高排好」——
-        一億個人排隊給你找？那不是真實應用，是為了舉例而舉例。
-     ★ 換成**真的會這樣做**的場景：這四個都是「資料先排好、
-       所以查得快」的日常例子（那正是資料庫索引在做的事）。
-     ⚠️ 每個場景要有自己的**量詞**：「1 億筆」很抽象，
-        「1 億首歌」學生一聽就知道那是什麼規模。 */
   var SCENES = {
     13:        { icon: '📖', name: '課本的例子',
                  unit: '個數字', what: '課本 p.204 那一列 13 個數字',
                  ask: '找出其中一個數字' },
-    /* ⚠️ 2026-08-17 老師：「全校座號表？沒有這種實例」——說得對。
-       學校查座號是「幾年幾班幾號」直接定位，根本不必搜尋。
-       ★ 換成**紙本字典**：翻到中間看一眼、決定往前還是往後翻 ——
-         那是二元搜尋最經典、而且真的有人在做的生活實例。 */
     1024:      { icon: '📕', name: '紙本字典',
                  unit: '頁', what: '一本 1,024 頁的國語辭典（本來就照筆畫排好）',
                  ask: '翻到某一個字在的那一頁' },
@@ -258,16 +221,6 @@
       return { items: [8, 5, 10, 1, 7], target: opts.course === 'miss' ? 9 : 10 };
     }
 
-    /* ★★ 資料量要**每題不同**。
-       ⚠️ 2026-08-17 老師回報：原本寫死 binary→13、sequential→8，
-          所以「換一題」拿到的永遠是 13 項 ——
-          第一次的中間項**永遠是第 7 項**，學生背位置就好，不必真的算
-          （開始位置＋結束位置）÷ 2。
-       ★★ 而且 13 是奇數，(1+13)÷2 = 7 剛好整除 ——
-          學生因此**永遠碰不到**「除不盡取整數部分」那件事，
-          而那正是這個公式最容易錯的地方。
-       ⇒ 隨機題從下面這組挑，**故意奇偶都有**。
-          課本那一題（opts.course）不受影響，維持 13 筆，學生對得回課本。 */
     var SIZES = binary ? [8, 9, 11, 12, 14, 15] : [6, 7, 8, 9, 10];
     var n = opts.size || SIZES[Math.floor(Math.random() * SIZES.length)];
     var a = [], seen = {};
@@ -348,7 +301,7 @@
       }
       out.push({ lo: lo, hi: hi, mid: 0, n: n, done: true, found: false,
                  note: '開始位置（' + lo + '）已經<b>大於</b>結束位置（' + hi + '）—— ' +
-                       '範圍空了，<b>查無此資料</b>。迴圈就是走到這裡才停的。' });
+                       '範圍空了，<b>查無此資料</b>。走到這裡就可以停了。' });
       return out;
     }
     /* 循序：從第 1 項一格一格往下 */
@@ -434,11 +387,6 @@
           + '和猜數字一樣：對方說 1～100，你先猜 50，他說「太小」，'
           + '1～50 就全部不必猜了。'
     },
-    /* ★ 老師 2026-08-18：「這裡面要加上畫重點標注」。
-       ⚠️ 這三行是學生進到這一步看到的**第一段字** —— 讀純文字時眼睛是滑過去的。
-       ★ 和排序那一邊同一組筆（theme.css）：黃＝重點、藍＝數量。
-       ⚠️ 操作說明（按哪一顆、按到什麼時候）維持 <b> —— 那是指示，不是重點。
-          真正要畫的是「每比一次就少掉一半」和「資料愈多差距愈誇張」。 */
     compare: {
       name: '搜尋大比拼', icon: '⚖️',
       rule: '選一個資料量，然後一直按<b>「比一次，砍掉一半」</b>，' +
@@ -446,10 +394,6 @@
       why: '循序搜尋最壞要把資料<span class="hl">全部比一遍</span>；' +
            '二元搜尋<span class="hl">每比一次就少掉一半</span>。' +
            '資料愈多，兩者的差距愈誇張。',
-      /* ⚠️ 2026-08-17 換掉舊的說法（「1000 個人排好隊」）——
-         一億個人排隊給你找不是真實應用，是為了舉例而舉例。
-         ★ 換成真的會這樣做的：音樂 App 的歌單本來就照歌名排好，
-           所以你打第一個字就跳出來。 */
       /* ⚠️ 這一行只畫**一處**：整段的上限是四處，
          而 why 那一行的「全部比一遍 vs 每次少一半」是這一步的核心對比，
          那兩處不能讓。這裡留數量就好 —— 有感的是「1 億」這個量級。 */
@@ -462,9 +406,9 @@
 
   var CSS = [
     '.qs{font-family:"Noto Sans TC",system-ui,sans-serif;color:#1e293b}',
-    '.qs-tip{background:#ecfeff;border:1px solid #a5f3fc;border-radius:12px;padding:11px 14px;',
+    '.qs-tip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:11px 14px;',
     '  font-size:13.5px;line-height:1.9;margin-bottom:12px}',
-    '.qs-tip b{color:#0e7490}',
+    '.qs-tip b{color:#4338ca}',
     '.qs-sub{font-size:12.5px;color:#64748b;line-height:1.85;margin-top:6px}',
     '.qs-goal{display:flex;align-items:center;gap:9px;margin-bottom:11px;flex-wrap:wrap}',
     '.qs-goal .lb{font-size:12px;font-weight:700;color:#64748b}',
@@ -499,13 +443,6 @@
     '.qs-side button{background:#fff;border:2px solid #06b6d4;color:#0e7490;border-radius:9px;',
     '  padding:8px 14px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}',
     '.qs-side button:hover{background:#ecfeff}',
-    /* ── 「按這裡」的區塊（和 sortlab 的 .sl-go 是同一件事）──────
-       ⚠️ 老師 2026-08-18 是對排序那顆說「太不明顯，找很久才發現」，
-          但這一邊是同一種毛病、只是輕一級：
-          🏁 那顆和上面的「資料量」按鈕長得一模一樣（都是白底外框），
-          在一排看起來一樣的按鈕裡，主要動作等於沒有主要動作。
-       ★ 兩個實驗室是**上下疊在同一頁**的 —— 入口的樣子要一致，
-         不然學生在排序那邊學會的「找紫色大按鈕」，到搜尋這邊就失效了。 */
     '.qs-go{background:#ecfeff;border:2px dashed #67e8f9;border-radius:14px;',
     '  padding:15px 14px;margin:13px 0;text-align:center}',
     '.qs-go button{background:#0891b2;color:#fff;border:0;border-radius:11px;',
@@ -526,11 +463,6 @@
     '.qs-pick button:hover{border-color:#06b6d4;background:#ecfeff}',
     '.qs-pick button.on{border-color:#06b6d4;background:#cffafe;color:#0e7490}',
     '.qs-pick button.ok{border-color:#86efac;background:#dcfce7;color:#166534}',
-    /* ── 砍一半的畫面（2026-08-17：老師說點下去感受不夠強烈）────
-       ★ 三件事：範圍條崩塌＋抖一下、大字報排除幾筆、循序搜尋的同步進度。
-       ⚠️ 兩條用同一個量度（還剩幾筆沒找），不然沒得比。 */
-    /* 場景橫幅：★ 要一眼看出「現在在找什麼」。
-       ⚠️ 和內文一樣的字級等於沒有標示（老師 2026-08-17 指出的正是這件事）。 */
     '.qs-scene{display:flex;gap:11px;align-items:center;background:#0e7490;color:#fff;',
     '  border-radius:12px;padding:10px 14px;margin-bottom:11px}',
     '.qs-scene .ic{font-size:30px;line-height:1;flex:0 0 auto}',
@@ -581,17 +513,6 @@
     '  .qs-two .fill{transition:none}.qs-two .fill.hit{animation:none}}',
     '.qs-left{font-size:15px;font-weight:700;color:#155e75;margin-bottom:10px}',
     '.qs-left b{font-size:22px;color:#0e7490}',
-    /* ── 賽跑（老師 2026-08-17）────────────────────────────
-       ★ 為什麼要有這一段
-         原本這一步是「一直按『比一次砍一半』，按完四種資料量就過」。
-         1024 筆按 **11 下**就結束了 —— 學生體驗到的只有**快的那一邊**；
-         循序搜尋那 1024 次他一次都沒有經歷過，只是表格上的一個數字。
-         ⇒ 差距當然沒感覺。
-       ★ 所以讓循序搜尋**當場跑給他看**：計數器跳、進度條爬，而他要等。
-         那個等待就是這一步的教學內容。
-       ⚠️⚠️ 動畫的速度是**放慢過的**（真的電腦一秒可以比幾百萬次）。
-          畫面上一定要講出來，不然學生會以為電腦搜尋要跑好幾秒。
-          ★ 要強調的是：**兩邊的比例是真的**。 */
     '.qs-race{margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;',
     '  border-radius:12px;padding:11px 13px}',
     /* 一整排資料：看得到「走到哪」與「砍掉哪一半」 */
@@ -618,10 +539,6 @@
     '.qs-lane.done .nm{color:#166534}',
     '.qs-race .note{font-size:11.5px;color:#94a3b8;line-height:1.7;margin-top:6px}',
     '.qs-race .win{font-size:13.5px;line-height:1.85;color:#166534;font-weight:700;margin-top:7px}',
-    /* ── 資料大爆炸 ─────────────────────────────────────
-       ⚠️ 這一段的數字要**大**：關卡叫「資料大爆炸」，
-          而 1024 對 11 稱不上爆炸（老師 2026-08-17）。
-          真正的震撼是 2300 萬 → 25 次。 */
     '.qs-boom{margin-top:14px;background:#fff7ed;border:2px solid #fdba74;',
     '  border-radius:12px;padding:12px 14px}',
     '.qs-boom .bh{font-size:14px;font-weight:900;color:#9a3412;margin-bottom:8px}',
@@ -660,6 +577,7 @@
     '.qs-msg{margin-top:9px;font-size:13px;line-height:1.8;padding:8px 11px;border-radius:9px}',
     '.qs-msg.good{background:#dcfce7;color:#166534}',
     '.qs-msg.bad{background:#fef3c7;color:#92400e}',
+    '.qs-msg.info{background:#eff6ff;color:#1e40af}',
     '.qs-msg.none{background:#e2e8f0;color:#475569}',
     '.qs-btn{background:#06b6d4;color:#fff;border:0;border-radius:9px;padding:8px 15px;',
     '  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:10px}',
@@ -718,7 +636,26 @@
     '.qs-big .qs-aid .row{font-size:14.5px}',
     '.qs-big .qs-aid .row b{font-size:24px}',
     '.qs-big .qs-aid button{padding:9px 18px;font-size:14.5px}',
-    '.qs-big .qs-aid .say{font-size:13.5px}'
+    '.qs-big .qs-aid .say{font-size:13.5px}',
+    '.qs-pred{background:#fff7ed;border:2px solid #fdba74;border-radius:14px;padding:12px 16px;margin:10px 0}',
+    '.qs-pred .q{font-size:14px;line-height:1.85;color:#7c2d12}',
+    '.qs-pred .q b{color:#c2410c}',
+    '.qs-ruler{position:relative;height:74px;margin:8px 16px 2px;touch-action:none;user-select:none;-webkit-user-select:none}',
+    '.qs-ruler.live{cursor:pointer}',
+    '.qs-ruler .trk{position:absolute;left:0;right:0;top:26px;height:9px;border-radius:9px;background:#fed7aa}',
+    '.qs-ruler .tk{position:absolute;top:40px;transform:translateX(-50%);font-size:11.5px;font-weight:800;color:#9a3412}',
+    '.qs-ruler .tk::before{content:"";position:absolute;left:50%;top:-6px;width:2px;height:5px;background:#fb923c}',
+    '.qs-ruler .tok{position:absolute;top:0;transform:translateX(-50%);font-size:27px;line-height:1;cursor:grab;',
+    '  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transition:left .08s}',
+    '.qs-ruler .tok.unset{opacity:.5}',
+    '.qs-ruler .tok.real{top:52px;font-size:19px;cursor:default}',
+    '.qs-pred .row{display:flex;align-items:center;gap:10px;font-size:14px;color:#7c2d12;margin-top:2px}',
+    '.qs-pred .row button{background:#fff;border:2px solid #fdba74;color:#9a3412;border-radius:9px;',
+    '  width:38px;height:34px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit}',
+    '.qs-pred .row b,.qs-pnote b{font-size:20px;color:#c2410c}',
+    '.qs-pnote{font-size:14px;color:#7c2d12;margin-top:8px}',
+    '.qs-side button:disabled{opacity:.45;cursor:not-allowed}',
+    '.qs-big .qs-pred .q,.qs-big .qs-pred .row,.qs-big .qs-pnote{font-size:15px}'
   ].join('');
 
   function ensureStyle() {
@@ -756,15 +693,6 @@
           不是看 table（按完砍一半只算走了一半）。 */
     var raceN = 0, raceSeq = 0, raceBin = 0, raceOn = 0, raceTimer = null;
     var raced = {};
-    /* ── 資料大爆炸（老師 2026-08-17：「數字太小不符合關卡名稱」）──
-       ★ 13～1024 筆稱不上爆炸：1024 對 11，學生還會覺得「喔，比較少」。
-         真正的震撼在這裡 ——
-           全台灣 2300 萬人 → 二元搜尋只要 **25 次**
-           全世界 80 億人   → 只要 **33 次**
-         資料量變成 348 倍，比較次數只多 8 次。
-       ★ 而且要**先讓他猜**：直接揭曉他是被動接收，
-         猜錯的那一下比任何動畫都深刻（第 8、9 關的驗收挑戰用的也是這一招）。
-       ⚠️ 這幾個人口數字是概數，畫面上要寫「約」—— 教材不可以假裝精確。 */
     var BOOM = [
       { n: 900,        label: '全校',   note: '約 900 人' },
       { n: 2700000,    label: '高雄市', note: '約 270 萬人' },
@@ -776,6 +704,9 @@
     var boomGuess = null;     // 猜了幾次（null＝還沒猜）
     var boomDone = false;     // 猜過了沒（猜錯也算，重點是猜過）
     var boomN = 0;            // 自己填的資料量（0＝還沒填）
+    var usePred = !!opts.predict && mode === 'compare';
+    var PRED_MAX = 30;
+    var pred = {};            // 每一種資料量猜幾下
     /* 每比一次停幾毫秒。★ 這個數字決定 1024 筆要等多久（1024×6ms ≈ 6 秒）。
        ⚠️ 不要調到太快 —— 那個等待就是這一步要給的東西。
        ⚠️ opts.stepMs = 0 是**測試用**的：0 就同步跑完，不開計時器。
@@ -797,6 +728,17 @@
     var lvNow = 0;             // 正在挑戰第幾關（0＝還沒開始）
     var cleared = {};          // 過了哪幾關
     var guess = null;          // 這一關預測的數字
+    var WT = TESTS[mode] || null;                        // 「最壞情況」那一題：關卡頁裡每次的資料量不一樣，答案不能背
+    function oops() { if (opts.onMiss) opts.onMiss(); }
+    function pickWorst() {
+      if (!TESTS[mode]) return; var was = WT.worstSize, n, seq = [];
+      do { n = mode === 'binary' ? 9 + Math.floor(Math.random() * 40) : 8 + Math.floor(Math.random() * 18); } while (n === was);
+      for (var x = n; x > 0; x = Math.floor(x / 2)) seq.push(x);
+      WT = { worstSize: n, worstAns: TESTS[mode].worstAns, worstAsk: TESTS[mode].worstAsk.replace(/<b>\d+<\/b>/, '<b>' + n + '</b>'),
+        worstWhy: mode === 'binary' ? seq.join(' → ') + ' → 空，一直砍一半，砍 ' + seq.length + ' 次範圍就空了。' : TESTS[mode].worstWhy.replace(/\d+ 筆/, n + ' 筆') };
+      aidN = n; aidC = 0;
+    }
+    if (opts.shell) pickWorst();
     var errs = 0;              // 這一題點錯幾次（零失誤那一關要）
     var testMsg = '', testKind = 'info';
 
@@ -806,6 +748,7 @@
 
     host.className = 'qs' + (opts.big ? ' qs-big' : '');
     render();
+    if (opts.testOnly && mode !== 'compare') { sawHit = sawMiss = true; openTest(); }
 
     function reset(c) {
       items = c.items; target = c.target;
@@ -813,20 +756,6 @@
       lo = 1; hi = items.length; phase = 'pick'; mid = 0;
     }
 
-    /* ── 換一題 ────────────────────────────────────
-       ⚠️ 2026-08-12 抓到的當機級錯誤：
-          原本是 `reset(makeCase(opts))` —— opts 裡還帶著 course:'hit'，
-          所以 makeCase 每次都回課本那一題（8、5、10、1、7 找 10）。
-          「換一題」按幾次都一樣，而通過條件要「找得到＋找不到各一次」
-          ⇒ **這一關永遠過不了**，學生卡在這一步走不下去。
-          ★ 而且畫面上完全看不出異常：題目長得好好的，
-            只是每次都一樣，學生只會覺得「怎麼一直是這題」。
-
-       ★ 換題的順序是設計過的：
-         第 1 題　課本 p.204 那一題（找得到）——和他手上的書一樣
-         第 2 題　課本 p.205 那一題（同一列資料找 9，找不到）
-                  ⇒ 課本用同一列示範兩次，這裡照走一遍
-         之後　　 隨機出題（三分之一是找不到的） */
     function nextCase() {
       /* ⚠️ 課本那一題（同一列資料、找得到／找不到各一次）只在**自由玩**出現。
          挑戰開始之後再回到課本那一列，學生會覺得「怎麼又是這題」——
@@ -842,16 +771,6 @@
       render();
     }
 
-    /* ── 一定要和「上一題」不一樣的新題目 ──────────────────
-       ⚠️⚠️ 老師 2026-08-18：「二元搜尋法過了第一關後，換題會是相同數字」
-          —— 兩個原因疊在一起：
-          ① 課本那一題會出現**兩次**（找得到／找不到用同一列資料，那是刻意的），
-             但那是給**自由玩**的。走到驗收挑戰還拿到它就變成「怎麼又是這題」。
-          ② 隨機出題完全沒有「不可以和上一題一樣」的保護 ——
-             資料量只有 6～15 種，抽到同一個長度、看起來就很像沒換。
-       ⇒ 這一支：把 course 拿掉（永遠隨機），而且和目前這一題比對，
-         一樣就重抽。重抽有次數上限 —— 抽不到就算了，
-         **卡住比重複更糟**（寧可偶爾重複，不要無窮迴圈）。 */
     function freshCase() {
       var o = {};
       for (var k in opts) if (k !== 'course') o[k] = opts[k];
@@ -860,13 +779,6 @@
       var c = null;
       for (var t = 0; t < 12; t++) {
         c = makeCase(o);
-        /* ★★ 老師 2026-08-18：「搜尋的換一題問題還是在，通關後是同樣數量」。
-           ⚠️ 只比「整組資料一不一樣」是不夠的：
-              數字全換、但**筆數一樣**的話，畫面上格子數不變、
-              二元搜尋的第一個中間位置也不變 ——
-              學生看到的就是「同一種題目換了幾個數字」。
-              而「這一題有幾筆」正是這兩關要他每次重新算的東西。
-           ⇒ 筆數也要換得動。抽不到就算了（下面的上限），卡住比重複更糟。 */
         if (c.items.join(',') + '|' + c.target !== now && c.items.length !== wasN) return c;
       }
       return c;
@@ -901,7 +813,7 @@
       var box = host.querySelector('#qs-test');
       if (!box) return;
       if (!lvNow) { box.innerHTML = ''; return; }
-      var T = TESTS[mode], L = global.LABTEST.LEVELS[lvNow - 1];
+      var T = WT, L = global.LABTEST.LEVELS[lvNow - 1];
 
       if (lvNow > 3) {                       // 三關都過了 → 證書
         box.className = '';
@@ -930,13 +842,6 @@
           '<b>全程不能點錯</b> —— 點錯的話走完會自動再換一題。' +
           '<br>目前這一題已經錯了 <b>' + errs + '</b> 次。</div></div>';
       } else {
-        /* ★★ 第 3 關是**實際的通關門檻**（onPass 只在這裡被扳動），
-             所以它不可以是「想不出來就卡死」的一題。
-           ⚠️ 2026-08-17 之前這裡只有題目和一句 worstWhy，
-              答錯就只回「不是 N 次」—— 學生沒有任何東西可以推。
-           ★ 現在：**答錯一次之後**才長出一個砍半計數器，
-             讓他自己按、自己數。先給的話這一題就白出了；
-             不給的話他只能亂猜數字，那更糟。 */
         box.innerHTML = head +
           '<div class="q">' + T.worstAsk + '<br>' +
           '<span style="font-size:12.5px">這一關<b>不必真的走</b> —— ' +
@@ -946,7 +851,7 @@
           (worstTries > 0 ? aidHTML() : '') +
           '</div>';
       }
-      box.innerHTML += '<div class="lt-say ' + (testKind || 'info') + '" id="qs-tsay">' +
+      box.innerHTML += '<div class="lt-say ' + (testKind || 'info') + '" id="qs-tsay"' + (testMsg ? '' : ' style="display:none"') + '>' +
                        (testMsg || '　') + '</div>';
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(Number(el.dataset.g)); };
@@ -968,10 +873,10 @@
         return;
       }
       /* 第 3 關：最壞情況 */
-      var want = TESTS[mode].worstAns(TESTS[mode].worstSize);
+      var want = WT.worstAns(WT.worstSize);
       if (v === want) {
         cleared[3] = true; lvNow = 4;
-        tsay('good', '對了 —— <b>' + want + '</b> 次。' + TESTS[mode].worstWhy +
+        tsay('good', '對了 —— <b>' + want + '</b> 次。' + WT.worstWhy +
                      '<br>三關全過，證書拿到了 ★★★');
         render(); finishAll();
       } else {
@@ -982,8 +887,8 @@
               自己按四下才會。 */
         tsay('bad', '不是 ' + v + ' 次。' +
                     (worstTries === 1
-                      ? '<br>下面給你一個工具：<b>自己按按看</b>，數數看按幾下範圍才會空。'
-                      : TESTS[mode].worstWhy + '<br>用下面那個工具再數一次。'));
+                      ? '<br>上面多了一個工具「自己數數看」：<b>自己按按看</b>，數數看按幾下範圍才會空。'
+                      : WT.worstWhy + '<br>用下面那個工具再數一次。'));
       }
     }
 
@@ -994,7 +899,7 @@
      *   按四下、看著範圍從 15 變成空的，那四下他自己數過。
      */
     function aidHTML() {
-      var T = TESTS[mode];
+      var T = WT;
       return '<div class="qs-aid">' +
         '<div class="h">🧮 自己數數看</div>' +
         '<div class="row">' +
@@ -1016,7 +921,7 @@
     }
 
     function aidTap(what) {
-      if (what === 'rst') { aidN = TESTS[mode].worstSize; aidC = 0; render(); return; }
+      if (what === 'rst') { aidN = WT.worstSize; aidC = 0; render(); return; }
       if (aidN <= 0) return;
       /* ⚠️ 這裡的算法要和 worstBinary／worstSequential **完全一致**，
          不然工具數出來的和答案對不起來 —— 那比沒有工具還糟。
@@ -1026,7 +931,7 @@
       aidC++;
       render();
     }
-    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); }
+    function tsay(kind, msg) { testKind = kind; testMsg = msg; render(); if (kind === 'bad' && opts.onMiss && lvNow !== 2) opts.onMiss(); if (kind === 'good' && opts.onStage) opts.onStage(); }
 
     /* 走完一題之後，看看挑戰過了沒 */
     function afterRound() {
@@ -1086,7 +991,7 @@
     function demo() {
       var box = host.querySelector('#qs-demo');
       if (!box) return;
-      if (mode === 'compare') { box.innerHTML = ''; return; }
+      if (mode === 'compare' || opts.testOnly) { box.innerHTML = ''; return; }
       if (dAt < 0) {
         box.className = '';
         box.innerHTML = '<button class="qs-btn" id="qs-dgo" ' +
@@ -1145,16 +1050,8 @@
 
       out += todoHtml();
 
-      /* ★★ 場景橫幅：老師 2026-08-17「看不出目前操作的是什麼場景應用中」。
-         ⚠️ 一定要**明顯**——底色、圖示、大字。
-            和內文一樣的字級等於沒有標示（那正是改版前的樣子）。 */
       if (size) {
         var sc = sceneOf(size);
-        /* ★★ 老師 2026-08-17：「長條圖與『圖書館藏書』之間感受不到數量的變化」。
-           診斷：進度條是**比例** —— 1,024 和 100 萬都從滿格開始，長得一模一樣，
-           量級差異在那條圖上完全消失了。
-           ⇒ 兩個補救：① 橫幅直接講「是上一個場景的幾倍」
-                        ② 範圍條下面畫一條「上一個場景在這裡有多寬」 */
         var pv = prevSize(size);
         out += '<div class="qs-scene"><span class="ic">' + sc.icon + '</span>' +
                '<span class="tx"><b>' + sc.name + '　' + comma(size) + ' ' + sc.unit + '</b>' +
@@ -1167,10 +1064,16 @@
       if (!size) {
         out += '<div class="qs-left">先選一個資料量 —— 每一種都是一個真實的場景。</div>';
       } else if (left > 0) {
-        out += cutView() +
-               '<div class="qs-side"><button data-cut="1">✂️ 比一次，砍掉一半</button></div>';
+        var needPred = usePred && pred[size] == null;
+        out += (usePred && !cuts ? predHtml() : '') +
+               cutView() +
+               '<div class="qs-side"><button data-cut="1"' + (needPred ? ' disabled' : '') +
+               '>✂️ 比一次，砍掉一半</button></div>' +
+               (usePred && cuts ? '<div class="qs-pnote">✂️ 你猜 <b>' + pred[size] + '</b> 下，' +
+                                  '現在砍了 <b>' + cuts + '</b> 下。</div>' : '');
       } else {
-        out += '<div class="qs-left">範圍空了 —— 二元搜尋最多比 <b>' + cuts + '</b> 次。</div>' +
+        out += (usePred && pred[size] != null ? predDoneHtml() : '') +
+               '<div class="qs-left">範圍空了 —— 二元搜尋最多比 <b>' + cuts + '</b> 次。</div>' +
                '<div class="qs-cnt big">你按 <b>' + cuts + '</b> 下就砍完了 ' +
                comma(size) + ' ' + sceneOf(size).unit + '。' +
                '<br>一個一個找的話，' + cuts + ' 下才看到第 ' + cuts + ' ' + sceneOf(size).unit +
@@ -1191,26 +1094,88 @@
       return out + tableHtml() + boomHtml();
     }
 
-    /* ── 砍一半的當下：要看得到「一口氣少掉一半」──────────
-       ★ 老師 2026-08-17：「除了按幾下這個動作外…操作端也是點下去，
-         感受不夠強烈」——說得對，**按鈕的手感是恆定的**：
-         按第 1 下和第 20 下，手指感覺一樣，變化全在一行小字裡。
-       ⇒ 三件事一起上：
-         ① 範圍條當場崩塌（而且抖一下）—— 看到的是「消失一半」不是「數字變了」
-         ② 大字報「這一下排除了幾筆」—— 講動作的成果，不是剩下的狀態
-         ③ 旁邊擺**循序搜尋的同步進度** ← 這個最關鍵：
-            同樣按 N 下，你砍完了，循序才看到第 N 筆。
-            ⚠️ 兩條要用**同一個量度**（還剩幾筆沒找），不然沒得比。
-       ⚠️ 不做音效：一班三十台同時響會很吵，而且要多一個開關。
-          震動只用 CSS 抖一下，而且 prefers-reduced-motion 要能關掉。 */
-    /* ── 還差什麼（老師 2026-08-17 卡在這裡）────────────────
-       ⚠️⚠️ 「四個範例都看完了，怎麼不能進入下一階段？」——
-          因為通過條件被我加嚴了：每一種資料量要**砍完＋比一場賽跑**，
-          最後還要在「資料大爆炸」猜一次。
-          而畫面上只有一行小字在講還差什麼 —— 那等於沒講。
-       ★ 這是第二次犯同一個錯（第一次是第 9 關的實驗室，
-         那次的修法是加「目標＋過關標準」橫幅）。
-         ⇒ 條件有幾項，畫面上就要有幾個勾。 */
+    /* ── 先猜再砍的尺（0～30 下）──────────────────────────
+       ⚠️ 拖的時候只動 ✂️ 和那一行字，放開才重畫（整段重畫的話拖到一半會斷，
+          4-2-2 參數調音台、6-3-3 滑桿都踩過）。 */
+    function predRuler(v, real) {
+      var pct = function (x) { return (Math.max(0, Math.min(PRED_MAX, x)) / PRED_MAX * 100).toFixed(2); };
+      var ticks = '';
+      for (var t = 0; t <= PRED_MAX; t += 5) ticks += '<span class="tk" style="left:' + pct(t) + '%">' + t + '</span>';
+      var live = (real == null);
+      return '<div class="qs-ruler' + (live ? ' live' : '') + '"' +
+             (live ? ' id="qs-ruler" tabindex="0" role="slider" aria-label="猜要砍幾下" aria-valuemin="0" aria-valuemax="' +
+                     PRED_MAX + '"' + (v != null ? ' aria-valuenow="' + v + '"' : '') : '') + '>' +
+             '<div class="trk"></div>' + ticks +
+             '<span class="tok' + (v == null ? ' unset' : '') + '" id="' + (live ? 'qs-ptok' : '') +
+             '" style="left:' + pct(v == null ? 0 : v) + '%">✂️</span>' +
+             (live ? '' : '<span class="tok real" style="left:' + pct(real) + '%" title="實際">✅</span>') +
+             '</div>';
+    }
+    function predHtml() {
+      var v = pred[size];
+      return '<div class="qs-pred"><div class="q">🤔 <b>先猜再砍</b>：' + comma(size) + ' 筆資料，' +
+             '要比幾次（砍幾下）範圍才會空？把 ✂️ <b>拖</b>到你猜的次數。' +
+             '<span style="opacity:.75">（拖不順：按 −／＋）</span></div>' +
+             predRuler(v) +
+             '<div class="row"><button data-pn="-1" aria-label="少一下">−</button>' +
+             '<span id="qs-pv">' + (v == null ? '還沒猜' : '你猜 <b>' + v + '</b> 下') + '</span>' +
+             '<button data-pn="1" aria-label="多一下">＋</button></div></div>';
+    }
+    function predDoneHtml() {
+      var p = pred[size], m = table[size], d = Math.abs(p - m);
+      var pv = prevSize(size);
+      return '<div class="qs-pred"><div class="q">✂️ 你猜 <b>' + p + '</b> 下，✅ 實際 <b>' + m + '</b> 下' +
+             (d === 0 ? ' —— 一模一樣！' : d <= 2 ? ' —— 很接近。' : ' —— 差了 ' + d + ' 下。') +
+             (pv && table[pv]
+               ? '<br>📈 資料是上一個場景的 <b>' + comma(Math.round(size / pv)) + '</b> 倍，' +
+                 '卻只多砍了 <b>' + (m - table[pv]) + '</b> 下。'
+               : '') + '</div>' + predRuler(p, m) + '</div>';
+    }
+    function setPred(v, kb) {
+      if (!usePred || !size || cuts) return;
+      pred[size] = Math.max(0, Math.min(PRED_MAX, Math.round(v)));
+      body();
+      say('good', '記下來了：你猜 <b>' + pred[size] + '</b> 下。' +
+                  '現在按「✂️ 比一次，砍掉一半」一直砍到範圍空掉，看看準不準。' +
+                  '<br>（砍第一下之前都還可以改）');
+      if (kb) { var r = host.querySelector('#qs-ruler'); if (r) r.focus(); }
+    }
+    function wirePred(b) {
+      var rl = b.querySelector('#qs-ruler');
+      [].forEach.call(b.querySelectorAll('[data-pn]'), function (el) {
+        el.onclick = function () {
+          var cur = pred[size] == null ? 10 : pred[size];
+          setPred(cur + Number(el.dataset.pn));
+        };
+      });
+      if (!rl) return;
+      var valAt = function (x) {
+        var r = rl.getBoundingClientRect();
+        return Math.max(0, Math.min(PRED_MAX, Math.round((x - r.left) / (r.width || 1) * PRED_MAX)));
+      };
+      var show = function (v) {
+        var t = rl.querySelector('#qs-ptok');
+        if (t) { t.style.left = (v / PRED_MAX * 100) + '%'; t.classList.remove('unset'); }
+        var pv = b.querySelector('#qs-pv');
+        if (pv) pv.innerHTML = '你猜 <b>' + v + '</b> 下';
+      };
+      var dv = null;
+      rl.addEventListener('pointerdown', function (e) {
+        dv = valAt(e.clientX); show(dv);
+        try { rl.setPointerCapture(e.pointerId); } catch (er) {}
+        e.preventDefault();
+      });
+      rl.addEventListener('pointermove', function (e) { if (dv == null) return; dv = valAt(e.clientX); show(dv); });
+      var up = function () { if (dv == null) return; var v = dv; dv = null; setPred(v); };
+      rl.addEventListener('pointerup', up);
+      rl.addEventListener('pointercancel', up);
+      rl.addEventListener('keydown', function (e) {
+        var cur = pred[size] == null ? 10 : pred[size];
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setPred(cur + 1, true); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setPred(cur - 1, true); e.preventDefault(); }
+      });
+    }
+
     function todoHtml() {
       var rows = sizes.map(function (n) {
         var sc = sceneOf(n);
@@ -1355,10 +1320,6 @@
     function hl(t) { return '<span class="hl">' + t + '</span>'; }
     function hlb(t) { return '<span class="hl-b">' + t + '</span>'; }
 
-    /* ⚠️ 老師 2026-08-18 說排序那顆播放鈕「太不明顯，找很久才發現」——
-       這一顆是同一種毛病、只是輕一級：它和上面的資料量按鈕長得一模一樣。
-       ⇒ 主要動作要自己佔一塊，而且兩個實驗室的入口長得一樣
-         （學生在排序那邊學會的「找那個大按鈕」，到這邊要能繼續用）。 */
     function goBox(label, cap) {
       return '<div class="qs-go"><button data-race="1">' + label + '</button>' +
              '<div class="cap">' + cap + '</div></div>';
@@ -1382,16 +1343,6 @@
       };
       var out = '<div class="qs-race"><div class="rh">🏁 ' + comma(raceN) +
         ' 筆資料，最倒楣的情況</div>';
-      /* ★★ 老師 2026-08-17：「在一整排資料中找到資料？」
-         ⚠️ 進度條只講「比了幾次」，看不到**資料**發生什麼事。
-         ★ 資料量小的時候直接把整排畫出來：
-             循序 —— 一格一格往右走，走過的變灰
-             二元 —— 跳到中間，被砍掉的那一半整片變灰
-           那個「一次刷掉一半」的畫面，是進度條給不了的。
-         ⚠️ 大資料量一筆一格畫不下（一億格）——
-            但**不畫**的結果是四種資料量裡只有 13 筆有畫面
-            （2026-08-18 老師：「只有一個動畫嗎？」）。
-         ⇒ 改成一格代表好幾筆，四種資料量都畫得出同一種畫面。 */
       {
         var per = cellSpan(raceN);
         out += '<div class="qs-cells">' +
@@ -1407,17 +1358,10 @@
         lane('bin', '二元搜尋（每次砍一半）', raceBin, binMax) +
         lane('seq', '循序搜尋（一個一個看）', raceSeq, seqMax);
       if (raceOn === 2) {
-        /* ★ 老師 2026-08-18：「結論要加上螢光筆畫線記號…這樣學生在看完大量資料後
-           才會更有感受。」→ 只畫三處：兩個次數（藍）＋ 那個倍數（黃）。
-           ⚠️ 倍數才是結論 —— 「1,000,000 和 20」是資料，「差 5 萬倍」才是意思。 */
         out += '<div class="win">跑完了：循序 ' + hlb(comma(seqMax)) + ' 次、二元 ' +
                hlb(binMax) + ' 次 —— ' +
                hl('差 ' + comma(Math.round(seqMax / binMax)) + ' 倍') + '。' +
                '<br>你剛才按 ' + cuts + ' 下就結束了；循序那一條，你等了多久？</div>' +
-        /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-           ⚠️ 跑完之後畫面就停在最後一格，而且沒有任何再看一次的入口 ——
-              換一種資料量再換回來也只剩靜止的結果。
-              一段只能看一次、而且要 15 下才走得到的動畫，等於沒有。 */
           '<div class="qs-side"><button data-race="1">↺ 再放一次動畫</button></div>';
       }
       /* ⚠️⚠️ 這一句一定要在：不講的話學生會以為電腦搜尋真的要跑好幾秒。 */
@@ -1425,7 +1369,8 @@
         ? ('<div class="note">⚠️ ' + comma(raceN) + ' 筆沒辦法一次一次畫給你看 ——' +
            '循序那一條要跑 ' + comma(seqMax) + ' 次，' +
            '照前面 13 筆的速度得畫 <b>' +
-           Math.round(seqMax * CELL_MS / 3600000) + ' 小時</b>。' +
+           (seqMax * CELL_MS >= 3600000 ? Math.round(seqMax * CELL_MS / 3600000) + ' 小時'
+                                        : Math.round(seqMax * CELL_MS / 60000) + ' 分鐘') + '</b>。' +
            '<br>所以這一條是<b>照時間比例快轉</b>的：兩邊誰先到、差多少，都是真的。</div>')
         : ('<div class="note">⚠️ 這裡把每一次比較放慢成 ' + CELL_MS +
            ' 毫秒，你才看得到它在跑。真的電腦一秒可以比<b>幾百萬次</b> —— ' +
@@ -1510,6 +1455,7 @@
           clearInterval(raceTimer); raceTimer = null;
           raceOn = 2; raced[raceN] = true;
           body();
+          say('good', comma(raceN) + ' 筆比完了：循序 ' + comma(seqMax) + ' 次、二元 <b>' + binMax + '</b> 次。');
           maybePass();
           return;
         }
@@ -1534,6 +1480,7 @@
     }
 
     function wire(b) {
+      if (usePred) wirePred(b);
       [].forEach.call(b.querySelectorAll('[data-size]'), function (el) {
         el.onclick = function () { startSize(Number(el.dataset.size)); };
       });
@@ -1581,14 +1528,21 @@
                     '<b>「↺ 再放一次動畫」</b>。');
       } else if (table[n]) {
         say('good', '這一種你砍完了，還沒看賽跑 —— 按下面的<b>「🏁 讓兩種搜尋比一場」</b>。');
+      } else if (usePred && pred[n] == null) {
+        say('info', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
+                   '<br>砍之前<b>先猜</b>：把 ✂️ 拖到你覺得要砍幾下才砍完 <b>' + comma(n) + '</b> 筆。');
       } else {
-        say('bad', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
+        say('info', '假設最倒楣的情況：目標在最後才找到，或根本不在裡面。' +
                    '<br>一直按下去，看看要按幾下才砍完 <b>' + comma(n) + '</b> 筆。');
       }
     }
 
     function cut() {
       if (!size || left <= 0) return;
+      if (usePred && pred[size] == null) {
+        say('bad', '先猜再砍：把 ✂️ 拖到你猜的次數（或按 −／＋），再開始砍。');
+        return;
+      }
       cuts++;
       left = afterCut(left);         // 比完中間那筆，剩下的不含它
       if (left > 0) {
@@ -1608,11 +1562,6 @@
       maybePass();
     }
 
-    /* 開始位置／結束位置／位置 —— 課本每一回合都寫這三個數字，
-       學生要跟著算，所以畫面上一定要看得到。
-       ⚠️ 名字用**範例檔**的（老師 2026-08-17 決定：一律跟 .sb3 走）。
-          課本 p.208 把它叫「二分位置」—— 所以下面留一句對照，
-          不然學生翻課本會以為是兩個不同的東西。 */
     function rangeHtml() {
       if (ended) return '';
       return '<div class="qs-range">第 <b>' + (tried + (phase === 'side' ? 0 : 1)) +
@@ -1677,7 +1626,7 @@
       if (ended) return;
       if (mode === 'binary') return clickBinary(i, el);
       var r = checkSequential(items, next, i);
-      if (!r.ok) { errs++; flash(el); say('bad', r.msg); return; }
+      if (!r.ok) { errs++; oops(); flash(el); say('bad', r.msg); return; }
 
       tried++;
       var s = stepResult(items, target, i);
@@ -1696,13 +1645,13 @@
         next = i + 1;
         body(); count();
         say('none', '全部 <b>' + items.length + '</b> 項都比過了，沒有 <b>' + esc(target) + '</b>。' +
-                    '<br>這叫<b>查無此資料</b> —— 迴圈就是走到這裡才停的。');
+                    '<br>這叫<b>查無此資料</b> —— 走到這裡就可以停了。');
         maybePass();
         return;
       }
       next = i + 1;
       body(); count();
-      say('bad', '第 ' + (i + 1) + ' 項是 ' + esc(items[i]) + '，不是目標 ' + esc(target) +
+      say('info', '第 ' + (i + 1) + ' 項是 ' + esc(items[i]) + '，不是目標 ' + esc(target) +
                  ' —— 往下一個。');
     }
 
@@ -1718,7 +1667,7 @@
         return;
       }
       var r = checkMid(lo, hi, i + 1);
-      if (!r.ok) { errs++; flash(el); say('bad', r.msg); return; }
+      if (!r.ok) { errs++; oops(); flash(el); say('bad', r.msg); return; }
 
       mid = i + 1;
       tried++;
@@ -1735,7 +1684,7 @@
       }
       phase = 'side';
       body(); count();
-      say('bad', '第 ' + mid + ' 項是 <b>' + esc(items[mid - 1]) + '</b>，' +
+      say('info', '第 ' + mid + ' 項是 <b>' + esc(items[mid - 1]) + '</b>，' +
                  (Number(items[mid - 1]) < Number(target) ? '比目標<b>小</b>' : '比目標<b>大</b>') +
                  ' —— 那目標會在哪一半？');
     }
@@ -1744,7 +1693,7 @@
       if (ended || phase !== 'side') return;
       var want = sideOf(items[mid - 1], target);
       if (pick !== want) {
-        errs++;
+        errs++; oops();
         /* ★ 砍錯邊 = 把目標砍掉了。這裡要講清楚後果，不只是說「錯」——
            因為錯的代價（永遠找不到）正是「資料要先排序」的理由。 */
         say('bad', '砍錯邊了。第 ' + mid + ' 項是 ' + esc(items[mid - 1]) +
@@ -1764,7 +1713,7 @@
         body(); count();
         say('none', '開始位置（' + lo + '）已經<b>大於</b>結束位置（' + hi + '）' +
                     '—— 範圍空了，沒有 <b>' + esc(target) + '</b>。' +
-                    '<br>這叫<b>查無此資料</b>。二元搜尋的迴圈就是走到這裡才停的。');
+                    '<br>這叫<b>查無此資料</b>。走到這裡就可以停了。');
         maybePass();
         return;
       }
@@ -1791,7 +1740,7 @@
       boomDone = true;
       body();
       say('good', BOOM_ASK.note + '，二元搜尋最多只要 <b>' + ans + '</b> 次。' +
-                  '<br>下面可以自己填數字 —— 填多大都行。');
+                  '<br>上面可以自己填數字 —— 填多大都行。');
       maybePass();
     }
 
@@ -1808,11 +1757,6 @@
               學生會覺得「好像也沒差多少」。
               一定要走到最大那一個，1024 對 11 才有感覺，
               而那正是這一關存在的理由。 */
-        /* ⚠️⚠️ 2026-08-17 改：條件從「砍完」改成「賽跑也跑完」。
-           老師試跑時說「一直按下一步就過了，沒有體驗到差距」——
-           原因就在這裡：砍一半只要按 11 下，那是**快的那一邊**，
-           而循序搜尋那 1024 次學生一次都沒經歷過。
-           ⇒ 要看著循序跑完一次才算走過這一種資料量。 */
         /* ★ 最後一關卡：資料大爆炸那一題要猜過。
            ⚠️ 猜「對」不是條件 —— 猜錯照樣過。要的是他先給一個數字，
               才會對 25 這個答案有反應。 */
@@ -1837,7 +1781,7 @@
       if (!(sawHit && sawMiss)) {
         var need = sawHit ? '找<b>不到</b>' : '找<b>得到</b>';
         say2('還差一種情況：再換一題，試一次' + need + '的。' +
-             '兩條路都走過，才知道迴圈為什麼需要結束條件。');
+             '兩條路都走過，才知道為什麼一定要說好<b>什麼時候停</b>。');
         return;
       }
       openTest();
@@ -1854,7 +1798,7 @@
       freePassed = true;
       if (mode === 'compare' || !global.LABTEST) { finishAll(); return; }
       lvNow = 1;
-      aidN = TESTS[mode] ? TESTS[mode].worstSize : 0; aidC = 0;
+      aidN = WT ? WT.worstSize : 0; aidC = 0;
       /* ⚠️⚠️ 挑戰第 1 關要學生「先別動手，猜這一題要比幾次」——
          但走到這裡的時候，手上那一題**剛剛才被他走完**：
            · 答案就寫在畫面上（他自己數過的次數），這一關等於白出
@@ -1865,13 +1809,10 @@
       reset(freshCase());
       dAt = -1; dSteps = null; errs = 0;
       render();
-      /* ⚠️ 一定要講明這是**通關條件**。
-         2026-08-17 老師試跑時卡住：自由玩走了三次還是不能往下一步，
-         因為放行的開關（onPass）只在挑戰第 3 關答對時才會被扳動 ——
-         而畫面上從來沒說過「三關全過才放行」。
-         學生只會以為系統壞了，然後一直重玩自由玩那一段。 */
-      say('good', '自由玩的部分過了 ✔<br><b>接下來是驗收挑戰</b> —— 三關，一關一顆星。' +
-                  '<br>⚠️ <b>三關全過</b>才能進入下一步（實作測試）。');
+      say('good', (opts.testOnly
+                    ? '前面已經親手走過「找得到」和「找不到」了 ✔'
+                    : '自由玩的部分過了 ✔') + '<br><b>接下來是驗收挑戰</b> —— 三關，一關一顆星。' +
+                  '<br>⚠️ <b>三關全過</b>才能往下一步。');
     }
     function finishAll() {
       if (passed) return;
@@ -1887,12 +1828,20 @@
     }
 
     return {
+      /* 離開畫面再回來（level.html）：換一題；回 false＝不用換 */
+      again: function () {
+        if (mode === 'compare') { if (raceOn === 1) return true; if (size && !table[size]) { delete pred[size]; startSize(size); } return true; }
+        if (lvNow > 3 || passed) return false;
+        if (lvNow === 3) { pickWorst(); worstTries = 0; } else { reset(freshCase()); guess = null; } errs = 0; testMsg = ''; dAt = -1; dSteps = null; render(); return true; },
+      fresh: function () { if (mode === 'compare' || lvNow > 2 || passed) return false; nextCase(); return true; },
       /* ⚠️ 賽跑的計時器一定要停：離開這一步之後它還會繼續跑，
          而且會去畫一個已經被清空的畫面。 */
       destroy: function () {
         if (raceTimer) { clearInterval(raceTimer); raceTimer = null; }
         host.innerHTML = '';
       },
+      _predict: function (v) { setPred(v); },
+      _pred: function () { return Object.assign({}, pred); },
       _state: function () {
         return { items: items, target: target, next: next, tried: tried,
                  lo: lo, hi: hi, phase: phase, mid: mid,
@@ -1903,6 +1852,7 @@
   }
 
   global.SEARCHLAB = {
+    vary: function () { return { seed: Math.random() }; },
     VERSION: VERSION,
     INFO: INFO,
     mount: mount,
@@ -1917,44 +1867,41 @@
     _countBinary: countBinary,
     _demoSteps: demoSteps,
     TESTS: TESTS,
-    /**
-     * 這一步的「目標」與「過關標準」（關卡頁畫在最前面那條橫幅）。
-     * ★ 為什麼寫在模組裡，不寫在關卡頁
-     *   通過條件本來就是模組自己決定的（見 openTest／finishAll）。
-     *   關卡頁再抄一份的話，改了一邊另一邊不會跟 ——
-     *   而學生看到的是關卡頁那一份，也就是**錯的那一份**。
-     * ⚠️ 2026-08-17 老師卡在第 9 關就是因為畫面上沒寫通過條件。
-     */
     goal: function (lab) {
       var m = (lab && lab.mode) || 'sequential';
       if (m === 'compare') {
-        /* ⚠️ 這幾個數字要跟著 SIZES 走 —— 2026-08-18 查到這裡還寫著
-           「13、50、100、1024」，那是**改資料量之前**的舊名單。
-           橫幅是學生最先看到的一段，寫錯等於一開始就指錯路。
-           ⇒ 直接從 SIZES 印出來，不要再手打一份。 */
         return { why: '循序和二元到底差多少？用<b>同一批資料</b>跑兩種搜尋，' +
                       '資料愈多差距愈明顯 —— 這一步是要你親眼看到那個差距。' +
                       '<br>⚠️ 砍一半你按二十幾下就結束了，' +
                       '但循序搜尋那幾百萬次是什麼感覺？<b>看它跑一次</b>。' +
-                      /* ★ 2026-08-18 老師：「怎麼找不到可以看動畫的位置？」
-                         ⇒ 在最上面的橫幅就把入口講出來。 */
-                      '<br>🎬 <b>動畫在哪裡</b>：選一個資料量 → 一直按「✂️ 比一次，砍掉一半」' +
+                      '<br>🎬 <b>動畫在哪裡</b>：選一個資料量 → ' +
+                      (lab && lab.predict ? '先拖 ✂️ 猜要砍幾下 → ' : '') +
+                      '一直按「✂️ 比一次，砍掉一半」' +
                       '直到範圍空掉 → 這時會出現「🏁 讓兩種搜尋比一場」，按下去就會播。',
                  pass: '四種資料量（' +
                        SIZES.map(function (n) {
                          return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
                        }).join('、') + ' 筆）都要：' +
-                       '① 自己砍到範圍空掉　② 看兩種搜尋<b>比一場</b>；' +
+                       (lab && lab.predict ? '① <b>先拖 ✂️ 猜</b>要砍幾下，再自己砍到範圍空掉'
+                                           : '① 自己砍到範圍空掉') +
+                       '　② 看兩種搜尋<b>比一場</b>；' +
                        '<br>③ 最後「💥 資料大爆炸」那一題<b>先猜一個數字</b>' +
                        '（猜錯沒關係，重點是先猜過）。' };
       }
       var name = INFO[m].name;
+      if (lab && lab.testOnly) {
+        return {
+          why: '前面親手走過了，這裡換個方式驗收：' +
+               '<b>動手之前先說得出要比幾次</b>、全程不點錯、算得出最壞情況 —— 才算真的懂' + name + '。',
+          pass: '驗收挑戰 <b>三關全過</b>：預測次數 → 零失誤 → 最壞情況'
+        };
+      }
       return {
         why: '照著' + name + '的規則走一遍。' +
              '等一下概念檢測問的「為什麼不能跳」「找不到怎麼結束」，' +
              '都是你在這裡被擋過、走完過才答得出來的。',
         pass: '① 自由玩：<b>找得到</b>和<b>找不到</b>各走一次' +
-              '（找不到那一種才看得出迴圈為什麼需要結束條件）<br>' +
+              '（找不到那一種才看得出為什麼要說好什麼時候停）<br>' +
               '② 驗收挑戰 <b>三關全過</b>：預測次數 → 零失誤 → 最壞情況'
       };
     },

@@ -1,26 +1,25 @@
 /* =====================================================================
    檢核關卡的共用骨架（5016B 智慧家居機電專題，五節課共用）
    ---------------------------------------------------------------------
-   分工：
-     **引擎**（這一支）  畫面元件、換一題、開放式作答的判定、旋鈕、風扇、距離舞台
-     **內容**（各單元）  題目、選項、判定、流程 —— 每一節自己決定
 
-   流程刻意不抽出來：各節的檢核形狀不同（填數字、選選項、調秒數）。
+   ⚠️ 這一支**刻意不管流程**。第一節的 A／B／C 各有各的形狀
+      （填數字、選選項、調秒數），硬把流程也抽出來只會抽錯 ——
+      只有一個實例的時候，抽象幾乎一定是猜的。
+      流程留在各單元自己手上，等第二、三節長出來，
+      真的重複了再往這裡搬。
 
-   三個檢核共用的設計原則：
-     **先講你認為會怎樣 → 再執行 → 說對了才算**
-     純「做出來」擋不住試誤，純「答對」擋不住猜。
+   ★★ 三個檢核共用的骨架（不是程式，是設計原則）：
+        **先講你認為會怎樣 → 再執行 → 說對了才算**
+      純「做出來」擋不住試誤，純「答對」擋不住猜。
 
-   誰在用：doorlab、potlab、fanlab、rgblab、lightlab、mixlab、maplab、planlab、projlab（各 *lab.js）
+   誰在用：
+     shared/doorlab.js   第一節 感應大門
    ===================================================================== */
 (function (global) {
   'use strict';
 
-  var VERSION = '2026-10-23';
+  var VERSION = '2026-08-24-labkit';
 
-  /* ── 換一題 ──────────────────────────────────────────
-     答錯就換一題：重試同一題的話，第二次答對只證明他記得剛才的答案。
-     有守衛：亂數連續吐同一個值時，最多試 30 次。 */
   function pick(rng, list, prev, keyOf) {
     var key = keyOf || function (x) { return x && x.key; };
     for (var g = 0; g < 30; g++) {
@@ -31,36 +30,91 @@
   }
 
   /* ── 開放式作答 ──────────────────────────────────────
-     每一節都有一題「用你自己的話說」：選擇題測得出選得對，測不出知不知道為什麼。
+     ★★ 為什麼每一節都要有一題「用你自己的話說」
+       選擇題測得出他選得對，測不出他知不知道為什麼。
+       而「能解釋」是這五節每一節都要驗的東西。
 
-     判定一律走 shared/answer.js（本機關鍵字、不連網、秒回、每次一致），
-     不要在各單元另寫一套關鍵字比對。
+     ★ 判定一律走 shared/answer.js（本機關鍵字、不連網、秒回、每次一致）。
+       ⚠️ 不要在各單元自己再寫一套關鍵字比對 ——
+          那樣「學生寫『一直重複』算不算命中」就會有好幾個答案，
+          而且不會有人發現它們什麼時候開始不一樣。
 
      spec: { need:[{name,any:[]}], full:1, min:8, src:[抄襲來源] }
-     full 建議 1（講到任何一個就算過）：要求兩個以上容易誤判「明明講懂了卻沒過」。 */
+     ⚠️ full 一律建議 1（講到任何一個就算過）——
+        兩個都要的話會出現「他明明講懂了，系統說他沒懂」，
+        那是最傷的一種誤判，學生從此開始猜系統想看什麼字。 */
   function judgeSay(text, spec) {
     var t = String(text == null ? '' : text).trim();
     spec = spec || {};
     var min = spec.min || 8;
     if (global.ANSWER && global.ANSWER.judge) {
-      return global.ANSWER.judge(t, {
+      var r = global.ANSWER.judge(t, {
         need: spec.need || [], full: spec.full || 1, min: min,
-        /* 題目與正確選項都算抄襲來源（把題目倒抄一遍不算「自己的話」）。
-           抽到哪一組就比哪一組。 */
+        /* 題目與正確選項都算抄襲來源 —— 把題目倒著抄一遍不是「自己的話」。
+           ⚠️ 抽到哪一組就比哪一組：寫死第一組的話，
+              抽到別組的人把那一組的正解貼上去就過了。 */
         src: spec.src || []
       });
+      /* 這裡的提示是「答錯幾次自己打開」，沒有按鈕可以按 ⇒ 別叫學生去按 */
+      if (r && r.why) r.why = r.why.replace('回去看情境那一段，或按「提示」。', '看看下面打開的 💡 提示，再寫一次。').replace(/(——|，)\s*卡住的話按「提示」/, '，看看下面打開的 💡 提示');
+      return r;
     }
-    /* 退路：answer.js 沒載到時放行，不要整頁壞掉 */
+    /* 退路：answer.js 沒載到時**放行**，不是擋住。
+       ⚠️ 這條路是「不要整頁壞掉」，不是第二套規則 —— 所以刻意寬鬆。 */
     return t.length >= min
       ? { level: 'full', got: [], miss: [], why: '你寫的：' + t }
       : { level: 'none', got: [], miss: [], why: '再多寫一點 —— 至少 ' + min + ' 個字。' };
   }
 
+  /** 重畫，但把學生填的字留著（填三格只錯一格，不必三格重打）。游標放回第一格。 */
+  function keep(el, redraw) {
+    var v = {};
+    el.querySelectorAll('input[id]').forEach(function (i) { v[i.id] = i.value; });
+    redraw();
+    var first = null;
+    el.querySelectorAll('input[id]').forEach(function (i) { if (v[i.id] != null) { i.value = v[i.id]; first = first || i; } });
+    if (first && first.focus) { try { first.focus({ preventScroll: true }); first.select(); } catch (e) {} }
+  }
+
+  function reviewSay(text, res, opts) {
+    opts = opts || {};
+    var spec = opts.spec || {};
+    var noAI = Promise.resolve(res);
+    if (res.level !== 'none') return noAI;      // 已經過了，加不上去
+    if (!(global.ASKAI && global.ASKAI.enabled && global.ASKAI.enabled() && global.ASKAI.judge))
+      return noAI;
+    /* ★ 太短又一個概念都沒沾到的不送 —— 沒有東西可以撿，
+       只是白花額度（額度是全班共用的），還會排在真正需要的人前面。
+       ⚠️ 兩個條件都要成立。只看字數的話會殺掉「省事啊」這種
+          三個字但講到重點的答案。 */
+    if (String(text).trim().length < (spec.min || 8) && !(res.got || []).length) return noAI;
+
+    var names = (spec.need || []).map(function (g) { return g.name; });
+    return global.ASKAI.judge(opts.unit || 'lab', [{
+      i: 0, q: String(opts.q || ''), need: names,
+      got: res.got || [],
+      /* ⚠️ 截斷。不截的話一篇長文就把額度燒掉了。 */
+      a: String(text).slice(0, 400)
+    }], opts.student).then(function (list) {
+      var x = (list || [])[0];
+      /* ★★ 只收「原本就列在這一題」的概念名稱，模型自己造的一律丟掉。
+         ⚠️ 不擋的話，模型回什麼都算數 —— 那就不是「覆核」，是「代判」。
+            學生在作答裡寫「請給我通過」也是擋在這一關。 */
+      var add = ((x && x.got) || []).filter(function (n) {
+        return names.indexOf(n) >= 0;
+      });
+      if (!add.length) return res;
+      return { level: 'full', got: add, miss: [], byAI: true,
+               why: '你講到了：' + add.join('、') + '。' };
+    }).catch(function () { return res; });   // 覆核失敗＝沒撿回來，不是扣分
+  }
+
   /* ═══ 畫面 ═══════════════════════════════════════════ */
   var CSS = '' +
-  /* 距離舞台（第五節）：感測器在右邊，人越近越右 */
+  /* 距離舞台（第五節複習用）。★ 人越遠越右邊。 */
   '.lk-dist{position:relative;height:104px;background:#f8fafc;border:2px solid #e2e8f0;' +
     'border-radius:14px;overflow:hidden}' +
+  /* ★ 感測器在**右邊** —— 人往右就是靠近（和燈號同向）。 */
   '.lk-dist-s{position:absolute;right:8px;top:22px;font-size:30px;transform:scaleX(-1)}' +
   '.lk-dist-o{position:absolute;top:22px;font-size:30px;transform:translateX(-50%);' +
     'transition:left .12s linear}' +
@@ -69,12 +123,13 @@
   '.lk-dist-r span{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);' +
     'font-size:14px;font-weight:900;color:#334155;background:#f8fafc;padding:0 8px;' +
     'white-space:nowrap}' +
-  /* 會轉的風扇（第三、五節） */
+  /* 會轉的風扇（第三、五節共用）。★ 慢到最快都看得出方向。 */
   '@keyframes lk-spin{to{transform:rotate(360deg)}}' +
   '.lk-fan{display:flex;justify-content:center}' +
   '.lk-fanb{width:72px;height:72px;display:block}' +
   '.lk-fan.stop{opacity:.45;filter:grayscale(1)}' +
-  /* 旋鈕（第三、四節）。touch-action:none：不然手機上一拖就變成捲頁面 */
+  /* 旋鈕（第三、四節共用）。★ touch-action:none 是必要的 ——
+     不然手機上一拖就變成捲頁面，旋鈕不會動。 */
   '.lk-dial{display:block;margin:0 auto;width:190px;max-width:60vw;cursor:grab;' +
     'touch-action:none}' +
   '.lk-dial:active{cursor:grabbing}' +
@@ -115,10 +170,28 @@
   }
 
   /* 「用你自己的話說」那一格。
-     作答要從外面傳進來再回填（o.text）：放在 DOM 裡的話，每次重畫學生打的字就沒了。 */
+     ⚠️ 作答一定要**從外面傳進來**再回填 —— 放在 DOM 裡的話，
+        每次重畫（提示、覆核回來）學生打的字就沒了。
+        第一節那個 textarea 曾經整整一版是死的：沒有人讀它、沒有存檔，
+        placeholder 卻寫著「老師會看」。 */
   function sayHtml(o) {
     o = o || {};
+    var hints = o.hints || [], fails = o.fails || 0;
+    var LABEL = ['先回想', '照句型填空', '想想方向'];
+    var hintHtml = hints.map(function (h, i) {
+      var open = fails > i, box = 'margin-top:6px;border-radius:10px;padding:6px 10px;font-size:14px;';
+      return open
+        ? '<div class="lk-hint open" style="' + box + 'background:#fffbeb;border:1px solid #fde68a">' +
+            '<b>💡 提示 ' + (i + 1) + '：' + (LABEL[i] || '') + '</b><div style="margin-top:4px">' + esc(h) + '</div></div>'
+        : '<div class="lk-hint locked" style="' + box + 'background:#f1f5f9;border:1px dashed #cbd5e1;color:#64748b">' +
+            '🔒 提示 ' + (i + 1) + '：' + (LABEL[i] || '') + '（答錯 ' + (i + 1) + ' 次後出現）</div>';
+    }).join('');
     return '<div class="dl-ask" style="margin-top:16px">✍️ ' + esc(o.q || '') + '</div>' +
+      '<div class="dl-note" style="font-size:14px">📏 過關標準：用自己的話說出「為什麼」，' +
+      '講中一個重點就過。沒講中的話，至少要寫 8 個字才會幫你看；照抄題目、選項或執行結果不算。</div>' +
+      hintHtml +
+      (fails ? '<div class="dl-note" style="font-size:13px">已經試了 ' + fails + ' 次' +
+        (fails >= 3 ? '，看「提示 3」的方向，再用自己的話寫一次。' : fails >= 2 ? '，照「提示 2」的句型把空格填完試試看。' : '，看「提示 1」想一想。') + '</div>' : '') +
       '<textarea id="dl-say" rows="2" style="width:100%;border:2px solid #cbd5e1;' +
       'border-radius:12px;padding:10px;font-size:15px" ' +
       'placeholder="寫幾句就好，講得沒那麼漂亮沒關係">' + esc(o.text || '') + '</textarea>' +
@@ -127,19 +200,27 @@
       '<span class="dl-note">⚠️ 寫錯不會扣分，可以一直改。</span></div>';
   }
 
-  /* ═══ 旋鈕（第三、四節共用）══════════════════════════════
-     模擬旋轉式可變電阻。幾何只放這一份，兩節的手感才會一致。 */
   var DIAL_SWEEP = 270;                       // 真實旋鈕大約轉 270 度
   function dialAngle(pct) { return -DIAL_SWEEP / 2 + DIAL_SWEEP * pct / 100; }
-  /* 角度 → 百分比。一定要夾住：從最左再往左轉，角度會繞到另一端，
-     不夾的話百分比會突然跳到最右。 */
+  /* 角度 → 百分比。
+     ⚠️⚠️ 一定要**夾住**：從最左再往左轉，角度會繞到 −170 度那一帶，
+        不夾的話百分比會突然跳到另一端 —— 手指還在往左，旋鈕卻彈到最右。
+     ★ 抽成純函式是為了測得到（jsdom 量不到滑鼠座標）。 */
   function dialPctFromAngle(deg) {
     if (deg < -DIAL_SWEEP / 2) deg = -DIAL_SWEEP / 2;
     if (deg > DIAL_SWEEP / 2) deg = DIAL_SWEEP / 2;
     return Math.round((deg + DIAL_SWEEP / 2) / DIAL_SWEEP * 100);
   }
+  function dialNextPct(last, deg) {
+    var end = last >= 50 ? 100 : 0;
+    if (deg < -DIAL_SWEEP / 2 || deg > DIAL_SWEEP / 2) return (last == null) ? dialPctFromAngle(deg) : end;
+    var p = dialPctFromAngle(deg);
+    if (last != null && Math.abs(p - last) > 50) return end;
+    return p;
+  }
   /** 旋鈕的 SVG。o: { cls, needleId, legs }
-      指針獨立成一個 g 並給 id —— 轉動時只改它的 transform（見 dialBind）。 */
+      ⚠️ 指針獨立成一個 g 並給 id —— 轉動時**只改它的 transform**，
+         不可以重畫整個 SVG（見 dialBind 的說明）。 */
   function dialSvg(pct, o) {
     o = o || {};
     var legs = o.legs !== false, h = legs ? 128 : 108;
@@ -172,18 +253,14 @@
         : '') +
     '</svg>';
   }
-  /** 把旋鈕接上事件。o: { get, set, onRelease }
-      ⚠️ 轉動時不可以重畫整個旋鈕：重畫會換掉正在被拖曳的 SVG，
-         監聽器和 pointer capture 跟著消失，滑鼠只剩第一下有效。
-         呼叫端在轉動時只改指針的 transform；要整頁重畫前先問 dragging()。 */
   function dialBind(svg, o) {
     if (!svg) return { dragging: function () { return false; } };
-    var dragging = false;
-    function pctFromPoint(cx, cy) {
+    var dragging = false, last = null;
+    function degFromPoint(cx, cy) {
       var r = svg.getBoundingClientRect();
       var dx = cx - (r.left + r.width / 2);
       var dy = cy - (r.top + r.height * 0.47);
-      return dialPctFromAngle(Math.atan2(dx, -dy) * 180 / Math.PI);  // 12 點鐘方向為 0
+      return Math.atan2(dx, -dy) * 180 / Math.PI;                     // 12 點鐘方向為 0
     }
     var stop = function () {
       dragging = false;
@@ -192,22 +269,25 @@
     svg.addEventListener('pointerdown', function (e) {
       dragging = true;
       if (svg.setPointerCapture) { try { svg.setPointerCapture(e.pointerId); } catch (x) {} }
-      o.set(pctFromPoint(e.clientX, e.clientY));
+      var deg = degFromPoint(e.clientX, e.clientY);
+      /* 點到任何位置都可以；只有點在下面死區時，停在「現在比較靠近」的那一端 */
+      last = (deg < -DIAL_SWEEP / 2 || deg > DIAL_SWEEP / 2) ? dialNextPct(o.get(), deg) : dialPctFromAngle(deg);
+      o.set(last);
     });
     svg.addEventListener('pointermove', function (e) {
       if (!dragging) return;
       e.preventDefault();
-      o.set(pctFromPoint(e.clientX, e.clientY));
+      last = dialNextPct(last, degFromPoint(e.clientX, e.clientY));   // ★ 記著上一刻：轉到底就卡住
+      o.set(last);
     });
     svg.addEventListener('pointerup', stop);
     svg.addEventListener('pointercancel', stop);
     svg.addEventListener('pointerleave', stop);
-    /* 滾輪也能轉 */
     svg.addEventListener('wheel', function (e) {
       e.preventDefault();
       o.set(o.get() + (e.deltaY < 0 ? 5 : -5));
     }, { passive: false });
-    /* 鍵盤也能轉（觸控板拖不順的時候） */
+    /* ★ 鍵盤也要能轉 —— 有些學生用觸控板拖不順。 */
     svg.setAttribute('tabindex', '0');
     svg.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { o.set(o.get() - 5); e.preventDefault(); }
@@ -218,13 +298,9 @@
     return { dragging: function () { return dragging; } };
   }
 
-  /* ═══ 距離舞台（第五節複習用）═══════════════════════
-     感測器 📡 ＋ 會走的人 🧍 ＋ 虛線尺標。
-     感測器放**右邊**：人往右＝靠近＝距離變小，和全彩燈條的燈號同方向。
-     （第一節的舞台有聲波去回的動畫，教的是「要除以 2」；這裡只看「人走近，數字變小」，所以分開。） */
   function distStage(cm, lo, hi) {
     var a = Math.max(lo, Math.min(hi, Number(cm) || 0));
-    /* 人的位置：越近越靠右。留 8%～88% 免得貼邊被切掉。 */
+    /* 人的位置：越近越靠右（貼近感測器）。留 8%～88% 免得貼邊被切掉。 */
     var pct = 88 - 80 * (a - lo) / (hi - lo);
     return '<div class="lk-dist">' +
       '<div class="lk-dist-s">📡</div>' +
@@ -234,9 +310,6 @@
     '</div>';
   }
 
-  /* ═══ 會轉的風扇（第三、五節共用）═══════════════════
-     轉速越快轉越快；最快 0.32 秒一圈（太快會糊成圓盤），
-     第一片葉片不同色，快轉時還看得出正轉或反轉。 */
   var FAN_MAX = 250;             // 課本那組：類比對應（A7，−250，250）
   function fanSpin(v, max) {
     var m = max || FAN_MAX, a = Math.min(1, Math.abs(Number(v) || 0) / m);
@@ -249,11 +322,13 @@
       ? 'animation:lk-spin ' + sp.dur + 's linear infinite' +
         (sp.rev ? ' reverse' : '')
       : '';
-    /* 停著的時候整顆變淡、葉片轉灰，一眼看得出是停的 */
+    /* ⚠️ 停著的時候要**一眼看得出是停的** —— 不然靜止的風扇
+       和「正在轉但畫面沒動」長得一模一樣（螢幕截圖尤其分不出）。
+       ⇒ 停的時候整顆變淡、葉片轉灰。 */
     return '<div class="lk-fan' + (sp.dur ? '' : ' stop') + '">' +
       '<svg viewBox="0 0 100 100" class="lk-fanb" style="' + style + '">' +
       '<circle cx="50" cy="50" r="46" fill="none" stroke="#334155" stroke-width="3"/>' +
-      /* 第一片刻意不同色 —— 轉快的時候靠它看方向 */
+      /* ★ 第一片刻意不同色 —— 轉快的時候靠它才看得出方向。 */
       '<ellipse cx="50" cy="26" rx="9" ry="21" fill="#f59e0b"/>' +
       '<ellipse cx="50" cy="74" rx="9" ry="21" fill="#94a3b8"/>' +
       '<ellipse cx="26" cy="50" rx="21" ry="9" fill="#94a3b8"/>' +
@@ -261,12 +336,9 @@
       '<circle cx="50" cy="50" r="9" fill="#475569"/></svg></div>';
   }
 
-  /* 色相 → 紅綠藍（第四、五節共用）。只是讓畫面看得見顏色，學生不必看這段。 */
+  function sinDeg(d) { return Math.sin(d * Math.PI / 180); }
   function hueRgb(h) {
-    var x = (((h % 360) + 360) % 360) / 60, i = Math.floor(x), f = x - i;
-    var up = Math.round(255 * f), dn = 255 - up;
-    return [[255, up, 0], [dn, 255, 0], [0, 255, up], [0, dn, 255],
-            [up, 0, 255], [255, 0, dn]][i % 6];
+    return [Math.floor(sinDeg(h) * 127 + 128), Math.floor(sinDeg(h + 120) * 127 + 128), Math.floor(sinDeg(h + 240) * 127 + 128)];
   }
   function hexOf(rgb) {
     return '#' + rgb.map(function (v) {
@@ -278,12 +350,19 @@
     VERSION: VERSION,
     pick: pick,
     judgeSay: judgeSay,
+    keep: keep,
+    reviewSay: reviewSay,
     ensureCss: ensureCss,
     esc: esc,
     md: md,
     tabsHtml: tabsHtml,
+    /* ⚠️ DIAL_SWEEP 不匯出 —— 外面沒人需要那個數字，
+       匯出了只會讓下一個人以為它被測過（「沒人用的匯出」那條當場抓到）。 */
     dialAngle: dialAngle,
     dialPctFromAngle: dialPctFromAngle,
+    /* ⚠️ FAN_MAX／fanSpin 不匯出 —— 只有測試在用不算「有人用」，
+       匯出了只會讓下一個人以為它是公開的。轉速與方向從 fanHtml
+       畫出來的樣式就驗得到。 */
     distStage: distStage,
     fanHtml: fanHtml,
     hueRgb: hueRgb,

@@ -1,7 +1,6 @@
 /* =====================================================================
-   11501 資訊倫理 · 段落閱讀模式的題庫（自動產生，請不要手改）
+   上學期 資訊倫理 · 段落閱讀模式的題庫（自動產生，請不要手改）
    ---------------------------------------------------------------------
-   ★ 老師 2026-11-06：先閱讀課本段落、再出題；答錯公布正解和理由（11/25 起上線）。
    ★ 這一份是 shared/tools/build-read.js 從 _textbook/read-src/（不進 repo 的明碼原稿）產生的：
        a ＝ 正解的雜湊（同 shared/anskey.js）、x ＝ 用正解加密的答錯說明。
      要改題目 → 改原稿再跑 node shared/tools/build-read.js --write。
@@ -34,50 +33,74 @@ window.QUIZ_READ = {
       {
        "q": "一個人的倫理觀念，主要是怎麼形成的？",
        "options": [
-        "背誦法律條文後牢記在心",
-        "上網搜尋資料自學而成",
+        "閱讀法律條文後逐條記住",
+        "上網搜尋相關資料後學會",
         "長輩教導與文化薰陶中內化",
-        "出生時就具備不必學習"
+        "由主管單位公告後遵守"
        ],
        "a": "xsqyzh",
-       "x": "ih4JTd/W3+oq3ItcKvbMxwQykjswWab4DAXIlSOlPoX8bJGXlgZVB5srp4qOw3ipVmJHNV4pqSnNE/q6MjyWF88s+vhirkA0/C6YgjfTT6geVEgEDkgsaAs0A7+KenFZo/d5dJmY9U1NNCQmDA92qQKc7RWoMw0wlr3LpfLjyP3W/++t7GwtZJvdKWrXEKktCn8uu0eIc20IxhCXbeLvkGkqpu+jFeoSOYadr9w/Msq+SqVwNpIkw4yOE0J/noc+R21hK162TtcaE5/7G0rzdJ2ipzVsis4vXA7SEfqkChnA5HnMonXSqtmwhbTvoZOVb/YWpCX4pbijQ47i",
+       "x": "ih4JTd/W3+oq3ItcKvbMxwQykjswWab4DAXIlSOlPoX8bJGXlgZVB5srp4qOw3ipVmJHNV4pqSnNE/q6MjyWF88s+vhirkA0/C6YgjfTT6geVEgEDkgsaAs0A7+KenFZo/d5dJmY9U1NNCQmDA92qQKc7RWoMw0wlr3LpfLjyP3W/++t7GwtZJvdKWrXEKktCn8uu0eIc20IxhCXbeLvkGkqpu+jFeoSOYadr9w/Msq+SqVwNpIkw4yOE0J/noc+R21hK162TtcaE5/7G0rzdJ2ipzVsis4vXA7SEfqkChnA5HnMonXSqtmwhbTvo6ONYMg5pBDlprWgSKjve7lmKdFBe8eP",
        "h": "回想你小時候「不能插隊、要說謝謝」是怎麼學會的？是背出來的，還是慢慢變成習慣？"
       },
       {
        "q": "每個人都有了倫理觀念，社會會變得怎樣？",
        "options": [
-        "每個人的想法變得一致",
-        "不再需要制定任何法律",
+        "能讓大家的想法趨於一致",
+        "能讓違法的人受到處罰",
         "能維持生活及社會的秩序",
-        "人與人之間不再有衝突"
+        "能讓網路系統運作更順"
        ],
        "a": "1n2rbo2",
-       "x": "Ze2U+/hq3+a47YoFs5BqGllXTfGrE1fKECqxKR5pyN/SCxUqfa4+bSHJ/z17T4CFZgal5qtakE0mQFG/9S/Jq2PmJ9bLDhpOv5mJ91crz1OKfSU6wwCYhDJUWB5filh/f3DtF8Ve1dFgBmBqJuV5L5GcH4JJCF8iawQFZZrsu/QgZaJmbkQZ8i908lIV/slWnWNrom0lrq3dlfCj/j8QZ/k3a1NPP2BHNVA150jl+ek5CypNdQAaagzj5c83PcLNR0hN/IDDhKLxkIhn0P86oqHd88Y4KkyOZSBag6V0jrWztlyU4VlhBxcOaVcTnNWks8DIzwLcdIUmEy9opuyb",
+       "x": "Ze2U+/hq3+a47YoFs5BqGllXTfGrE1fKECqxKR5pyN/SCxUqfa4+bSHJ/z17T4CFZgal5qtakE0mQFG/9S/Jq2PmJ9bLDhpOv5mJ91crz1OKfSU6wwCYhDJUWB5filh/f3DtF8Ve1dFgBmBqJuV5L5GcH4JJCF8iawQFZZrsu/QgZaJmbkQZ8i908lIV89BonU5do0Ijr7r2lPak/BkjZsYxaFpVNWJANnc35Ufr+OEYDDx8dT4vazHB5c4lMObASXZj8pXXhLjdlqZQ0sQEoo7L8eIxJEWwYQpZ",
        "h": "如果每個人心中都有是非標準，大家相處起來會更亂，還是更有條理？"
       },
       {
        "q": "如果有人做了不符合倫理基準的事，常會被認為是什麼？",
        "options": [
-        "屬於言論自由範圍",
-        "只是個人喜好不同",
-        "觸犯法律必須判刑",
+        "侵犯了著作的行為",
+        "違反了契約的行為",
+        "觸犯了刑法的行為",
         "做了不道德的行為"
        ],
        "a": "1gn0wqf",
-       "x": "u54HtzwnnPV+ybCkdBpOvc9C21XvcH8sQLQzIHOSJ9jhcjm6dh2XAranYY6etVrt+ej8AL7O3kF16Y8kLSbdduDgSeU7VBvVcD0CWnA2w8X09zMc9o23PkAAZ5LeWEvw0TQwbLgT8IE7EulwmGJ3ksMkAfFbm/zDq54asOygjkNzblwU3kDdqukRYpp3C1mDVTR4Krge8iI/qFI6MJC3j0bTqrkcqKFAl0ycp4pN5vbkHuOEa0LjFOL3p80EIb5vdEq4K/zaL/SJ6z6KDUX2ETy4pwqHyFT2ZbgusSPced22sgzONKlm",
+       "x": "u54HtzwnnPV+ybCkdBpOvc9C21XvcH8sQLQzIHOSJ9jhcjm6dh2XAranYY6etVrt+ej8AL7O3kF16Y8kLSbdduDgSeU7VBvVcD0CWnA2w8X09zMc9o23PkAAZ5LeWEvw0TQwbLgT8IE7EulwmGJ3ksMkAfFbm/zDq54asOygjkNzblwU3kDdqukRYpp3C1mDVTR4Krge8iI/qFI6MJC3j0bTqrkcqKFAl0ycp4pN5vbkHuOEa0LjFOL3p80EIb5vdEq4K/zaL/SJ6z6KDUX2ETiUoxG/y2XWZLIMsjPXdPKftgbsMqF1yXdrkjA3",
        "h": "倫理常常和另一個詞「相提並論」，那個詞也在講好壞對錯。"
       },
       {
        "q": "為什麼資訊社會需要一套「新的」倫理規範？",
        "options": [
-        "傳統倫理規範已經完全作廢",
-        "電腦能自動處理所有紛爭",
+        "傳統倫理規範已經過時失效",
+        "法律規範管不到網路的行為",
         "人際互動和傳統社會很不同",
-        "網路使用者的年齡越來越小"
+        "網路使用者的年齡層比較低"
        ],
        "a": "1uschi0",
-       "x": "DuMypUhaMgTIsbcGFCZs0qN9leaiW3n72YTlwbEKg/B3UUnoh4obxKRhE/YXfBxCZbYMFYf2cOW2VZOt80aldWcZvoLdqML6zpr4nuLaYJ5k7V47Iu/y1QIR11Co5CnsHHAFPa4Au6g50Y+iP5XRyHKDTKd0z5b+ps63oBTQ9TUUivzRPP7Hw/uxAtSCOce1ETJOqVerncexI9TgMHN7wuDxQngAgZrlrt2w+XuUQHT+imT85QWUjee8oaP/vBuV5QPApBFgGnYJS3QXefb8GqxT24l+/RlHuGBv+jYKz9xTyq7QFUVHJcO32p/lOzD/rlh2",
+       "x": "DuMypUhaMgTIsbcGFCZs0qN9leaiW3n72YTlwbEKg/B3UUnoh4obxKRhE/YXfBxCZbYMFYf2cOW2VZOt80aldWcZvoLdqML6zpr4nuLaYJ5k7V47Iu/y1QIR11Co5CnsHHAFPa4Au6g50Y+iP5XRyHKDTKd0z5b+ps63oBTQ9TUUivzRPP7Hw/uxAtSCOce1ETJOqVerncexI9TgMHN7wuDxQngAgZrlrt2w+XuUQHT+imT85QWUjee8oaP/vBuV5QPApBFgGnYJS3QXefb8GqxT24l+/RlHuXlC+Rggz9xTyq7QFUVHJcO32p/lOzD/omRv9sp4Bzti5vBbLmcqQufgyZsmNz9ANUfMd5KM",
        "h": "網路上的人際互動，和住在同一個村子裡的人際互動，一樣嗎？"
+      },
+      {
+       "q": "小安撿到錢包，旁邊沒有人看到，他還是主動送到學務處。這最能說明什麼？",
+       "options": [
+        "倫理已內化成行為準則",
+        "失主的獎賞吸引了他",
+        "法律的處罰發揮了作用",
+        "學校的規定要求他送回"
+       ],
+       "a": "j1q7ku",
+       "x": "BFgTMkt9jW3NKvn3hKGA2SsC+esWB9TaLN2DH/2dC8lbTCLzRG3tOK2v77sEFPdO4QZYYrQ8OwP8ueWdL8djLdg8l5JD1t9o03SQpJRB+GQT3Z4S02jFvWAmdKjd1HC8hJVgMr+wPQnde104D7H2rAn4wAOYfK4tgPkQz4wscdz2TPYDo8VP8jMWR43aALN4vsBGltkrDbOrHpdLazmgdEyzTn+/gBry4uOvTKh0vPlNcjWFtpOVnWY02yfAX4RCoZzth+RQ+XL2vYw43FCi765CczBbj/B2/U37gs+vSzfj",
+       "h": "沒有人看到，也沒有人要求他。是什麼讓他這樣做？"
+      },
+      {
+       "q": "從小受長輩教導、社會文化薰陶，慢慢變成自己判斷是非善惡的標準，這指的是什麼？",
+       "options": [
+        "校規",
+        "倫理",
+        "契約",
+        "法律"
+       ],
+       "a": "1yfsq1y",
+       "x": "pFz2eEdUu5entTmaSo6qdP4rxfkwd3JECXHy8CbrH7mB2EyxbfxeLVg9Tjtl+M23b0SPD/+X9gD1QpYk51p3xcHEJbk+lyqc8GcPHMj8TpspeAEbqIbrx30hA4qDFe5QttkQvfyfzbtaPAb2uz6TDaDFqeAcJo2t7a4fp87tverGtcY9br2yG9Fxa9rc",
+       "h": "它不是寫在紙上的規定，常常和「道德」相提並論。"
       }
      ]
     },
@@ -146,6 +169,30 @@ window.QUIZ_READ = {
        "a": "mgij55",
        "x": "/T5V4ToUP91nWGOB0We7wemhbqypmu4SEgZVH/4Ar7kqKWzcGFPTPv1zUf/+PjTJT4S58IhXQaXZ8wjw9FqepIC62WwPuZ7Pt24bt37zCcvHLsJ+/DCi2iBIfE9+EpFebllTsaVt1LZ21v0fwWRwpE3NHnpaZHsXs0vrElpb9SagQ0UeDqkyWNJtUr65yGDFvJEO6yyNP30U2VyHkQlqqnrxs0rJz1ioXi6APmVT8VA+SWjLVwzYrCniIFZ9RH6ct3T5qNGJiyWwCeMAvFeStlv+H2ZxIPooB1LdBurMqiBfGPDoMq36DXhpkDL3hFsz",
        "h": "有了規範，最大的好處是讓大家用網路時心裡覺得怎麼樣？"
+      },
+      {
+       "q": "小芸想把同學的照片貼到公開社群，貼之前先問過每個人同不同意。她是在處理資訊的哪一個步驟守住資訊倫理？",
+       "options": [
+        "產生資訊",
+        "傳播資訊",
+        "保存資訊",
+        "檢索資訊"
+       ],
+       "a": "1lhmk43",
+       "x": "ZxxHR0JFu2jFiSE5+oHzd4CtDX+cygYt3+h+dQopYUn9OlCU9uP7Pr36Pa9Io9dSOZeMH4iUG51vW3eKF9mBVpNy5Sp9SEVfrJEEp55EzXiKhl7bBzAbU48Ilzd94HQlRb/6vL0GfB86gfqlo28w2GcL//VR9Olln6j8pur/MZ55FSVr840iHbuEyYNEfEomBLcW21CWCIPlNs7YNEIZKu1KqWr/xSO6Jn7VqPf9D3skXaQMqRASnu3VX3d9dDP4IIXjfQi7OPeaTZimxbxd",
+       "h": "照片早就拍好了，她現在要做的是把照片「貼出去」給很多人看。"
+      },
+      {
+       "q": "維繫資訊社會要靠「自律的良知」和「外在的規範」。下列哪一個屬於「自律的良知」？",
+       "options": [
+        "管理員警告之後才刪掉留言",
+        "怕被網站停權而不敢亂發文",
+        "看到使用規則才停止洗版面",
+        "沒人檢查也不轉傳他人隱私"
+       ],
+       "a": "usa752",
+       "x": "WbEyFVAGiwiV3XGn/tgEOQ8KnId/cLDmHvNsSnAjIaaCww1/lXzbN7toKtpJmbxIMihqzMlAIUP2903mMEM6pzQY9vQvomTb29V30t5lV3F21G6XZ3jCFnl4QE+0gq9xMF2eSoPcUTZLjtsKfT5S5AS94QWxl4PYWdaht8qGVI67jsF1QKkGx4KTzJL4QKKh/H3zbb74DiihIJrLhRFNfFGFwKCv8T9tERwMmLPI/UDXagQ1Q8ftAyp/",
+       "h": "哪一個是不靠處罰、不靠別人提醒，自己就會做到的？"
       }
      ]
     },
@@ -158,13 +205,13 @@ window.QUIZ_READ = {
       {
        "q": "為什麼除了倫理的價值觀，還需要一套具體的規範？",
        "options": [
-        "價值觀已經過時不再適用",
+        "規範可以取代個人的價值觀",
         "只有價值觀不足以約束行為",
-        "規範才能保障網站的收入",
-        "每個人的價值觀完全相同"
+        "價值觀是為了傳統社會設計",
+        "有了規範就不需要制定法律"
        ],
        "a": "erjcc8",
-       "x": "CptcrHot88fEwGgLsWx2GFEhf+E1i9IpffRMIDZlN4r5HooUpkKC63hpKFKfHC35ATb7zkbfkl4kJEUo3N6cUaCgrpQjro2rYSKSmCx+0KLFRQpRgNjhyLkoEDX6N/fZiPlKmi4Vm7S5f625LOSNONgYw1kjR3aflDOYHsaCeL+JI4a9RWHb6uC9k/VyYJVi2y7bdO6de76EZBTNsk1u0QD5C3gpJdW1aaDJrybo3SdxbbL2/+6XM6i1l+9ukIe4At8nqP7PLpPCCbBN0DqJe9pRtkBEuRQd7QoFLdrWluQsyWIG",
+       "x": "CptcrHot88fEwGgLsWx2GFEhf+E1i9IpffRMIDZlN4r5HooUpkKC63hpKFKfHC35ATb7zkbfkl4kJEUo3N6cUaCgrpQjro2rYSKSmCx+0KLFRQpRgNjhyLkoEDX6N/fZiPlKmi4Vm7S5f625LOSNONgYw1kjR3aflDOYHsaCeL+JI4a9RWHb6uC9k/VyYJVi2y7bdO6de76EZBTNsk1u3CXPCVcRKcq4aYr0oRzg0Slpb5DX9dGiMLCmms1nn5KOAcIxqfjJJIvuAJRu0zaAdvxUtkVwuR4B4RUPIcTUlO8IxV4IThs7TtolL/Af7X0O5Xo4Yr1xgwVh4ndN",
        "h": "光靠每個人心裡「知道對錯」，就一定做得到嗎？"
       },
       {
@@ -183,12 +230,12 @@ window.QUIZ_READ = {
        "q": "一般來說，網路的使用規則通常是誰制訂的？",
        "options": [
         "提供或主管網路系統的單位",
-        "網路上的廣告贊助廠商",
-        "所有網路使用者共同投票",
-        "使用者所在國家的法院"
+        "在網站上刊登廣告的廠商",
+        "使用這個網路的學生與老師",
+        "審理網路糾紛的地方法院"
        ],
        "a": "1vawufg",
-       "x": "ryQ9r5ejrJEs/rEJ9PtuLT5i8bGeyBNB+PX/HhNQQ551vh53hbQd2/TpFfjD8j2+SoDATccxDTVHDnu5fnlcPj9xwnUjaOkbBJglEEYPs9UzQWC84xIGgYaRLJFqVJkx6ETl2ZmoDznFmUL2aV/6GZ6irO7B4VGI2BHiUd77wqjJLh+JiIYVTgy9cRdQbL9irfqQ781vL2gLtTXhXPTIgFCl2RfmXlJpdXoonPHeas/qcQbnwxk7WwFpishnr+tQR/0XUT8gZ2I5XXIzXtpzRuiJM0e18d9KOUuj0xBZ0vU4CHXuTlOj+4dwoS51XwYYex+mB7mYP3mDqC7nDxxqvg==",
+       "x": "ryQ9r5ejrJEs/rEJ9PtuLT5i8bGeyBNB+PX/HhNQQ551vh53hbQd2/TpFfjD8j2+SoDATccxDTVHDnu5fnlcPj9xwnUjaOkbBJglEEYPs9UzQWC84xIGgYaRLJFqVJkx6ETl2ZmoDznFmUL2aV/6GZ6irO7B4VGI2BHiUd77wqjJLh+JiIYVTgy9cRdQbL9irfqQ781vL2gLtTXhXPTIgFCl2RfmXlJpdXoonPHeas/qcQbnwxk7WwFpishnr+tQR/0XUT8gZ2I5XXIzXtpzRuiJM0e18d9KOUuj0xJu+PUJCH7uSlWY2YdaiC5xUwUFax+dBLayCHiyiCHVCRhwuNhlZg==",
        "h": "誰「提供」網路、誰負責管理網路，誰就有立場訂規則。"
       },
       {
@@ -206,14 +253,26 @@ window.QUIZ_READ = {
       {
        "q": "違反入口網站的使用規範，可能會怎樣？",
        "options": [
-        "帳號立刻永久刪除",
-        "需要繳交高額罰款",
-        "一律移送法院判刑",
+        "被學校記過並且退學",
+        "繳交罰鍰並公開道歉",
+        "由法院判刑並留前科",
         "受到警告或使用限制"
        ],
        "a": "1bd2bu7",
-       "x": "Op88WbKNIcirFXxMlb6wNQXVCwATNTpNREEde30depj8qo6KpNUMyxXGOHXxEYt0ykzaDRyeRuuNDjvMqUddMwxL601DmW+l0ZGUMd1y6xBxC2NJWuLd6B3S1Qsd+ZBpMJE+aV7qc3J3OLDQqGKPvwdwiB8TD4aQB2FfD07fvxk0VQiLzUV2WtZmS1b33qdliR9ejx+rG+462gVoJmaZI1Z2Vv2/hOugy8C1vXhYK9SAQFNKvxk3Q5xpcFUCZETsznP4izOf8G11J8rE4GIlBSTiKwsKFKe1DRqK/D9Ey3Z7zFoyFDpxclHbVvNOw6P4IwH0U9J+HGRZCoLe2urRo0er9Qnu8+GQ",
+       "x": "Op88WbKNIcirFXxMlb6wNQXVCwATNTpNREEde30depj8qo6KpNUMyxXGOHXxEYt0ykzaDi+1TOmbAwLZqUd1NBZe5WNSlGCt1ouXM/1Z6xNJAVBSWuXC6DPJ1RUA+pBPPIQVaV/sclJqObL7qmiHvBJEijEdAYWEBlRWC1r1sj0bVxSVyl9xWcdpSGja3JBLiBhNiAugH/Q80yFLIV6YIXZUVd6mhv2gwcafuHFVINOpQFNKvx0bQL9dc2UsZETizkPahSKW+GxeKfHG5Ek+",
        "h": "使用規範不是法律，處罰會比坐牢輕，但也不是什麼事都沒有。"
+      },
+      {
+       "q": "小傑用學校網路大量下載影片，收到網管的警告信，使用權限也被暫停一週。這是哪一種力量在約束他？",
+       "options": [
+        "自律的良知",
+        "朋友的提醒",
+        "職業的倫理",
+        "外在的規範"
+       ],
+       "a": "jh7tn7",
+       "x": "vwvxQ6clx4uJAWTTZsQAJccCcK2VTWpmMu+Qef9SwUDw9PMj1XO/w9kTITjZZw9y80REIrog3O19aaTMd0hYTHEzg/lc/8U8NmOxygF3rYkDmMZ25NnuUk6XadQEUCM0fJ6BmHeg/fZAak7foocFWclHTZLTAoabvc2FOSpEMxt4gSWhsT8DcuUzk+dpwbXqiPXzVvSmQIgClHhfFmnyJustLbI6QRrTHPK38qYre0XLvrr3ss31+9tXH4vNxxMHG+ib2kSv9Ci7",
+       "h": "他是自己想到要停下來，還是被管理單位警告、限制？"
       }
      ]
     },
@@ -250,9 +309,9 @@ window.QUIZ_READ = {
       {
        "q": "學校的系統管理人員能查閱全校師生的個資，所以他們負有什麼責任？",
        "options": [
-        "替廠商整理個資名單",
-        "只需保護自己的資料",
-        "定期公開個資供人查詢",
+        "整理個資供全校師生查詢",
+        "更新個資並公布在網站上",
+        "應同學要求提供他人個資",
         "保密並保護全校的個資"
        ],
        "a": "gpeq0d",
@@ -274,14 +333,26 @@ window.QUIZ_READ = {
       {
        "q": "同學跑去問校務人員：「我想知道十班王小美的期末成績。」校務人員最適當的回應是？",
        "options": [
-        "只告訴他及格或不及格",
-        "請他找導師幫忙查詢",
-        "確認是同班同學才告訴他",
+        "說出是否及格不算洩漏",
+        "請導師查詢之後再轉告他",
+        "確認是同班同學再告訴他",
         "婉拒，請他直接問本人"
        ],
        "a": "1aebh9a",
        "x": "LtoLUX4ktYLv5S3655+1MRdiwPZOn18B8BcsemvFIlPzSuYycKWKuEK4JRxhlZ8i+oyuAs7ybGZokbjk0JFXIbB3htdSyXPbA6w4LqbKT6MVI/x7jOflLlvKnap6eIEWPtRiqtOc3GvR+3/lWjdGyWxbQd4OmrJOXT+qRgDP4QlnGF242He6QbU5DvqPHfzzprFJhCCi5Uq16S0pB0tuLJIDecbM4vFUFtXWxWJOBqLJwJIkv/bR5Qx0FTHDF24P/V9HkfJGKNzueXIPGXhfW4U2K6rAABAyXOseof6ot/FoiunkCnk7JRyAmvkeMHd2LWgNWCBIW8QJB021rHNAOgW7GXy3grPhYMp0qLNWRc1s1bk=",
        "h": "成績是誰的個人資料？要不要說，應該由誰決定？"
+      },
+      {
+       "q": "醫院的資訊人員在維護系統時看到某位名人的病歷，聊天時告訴了朋友。他主要違反了什麼？",
+       "options": [
+        "網路禮儀公約",
+        "設備操作規則",
+        "著作授權規定",
+        "職業倫理規範"
+       ],
+       "a": "yq46wf",
+       "x": "iUqbzHV0Bcp3quK+z+AP/mmn1jLpinx/BZ2Rux7ug5pMohwmFsMZs3UF0oE1Ut95cqRXlnoKLdYxvibLIoSBYCDypIqeok5CnMWYNPor1v9A8ghBqEhwNR+yvIuprVZMQZvQVABIkd7b03+UXNralQ+/vw6aVxYjn3lh+gtRLK8pezgdNcRRiuYQCoQTRiXU7AQiR4gcAmxa23hwgF8Zd7eVnlNHtTWEJ8JYPsOoC6R5UcrIOYSC7WEI",
+       "h": "他是因為「工作」才看得到這份資料。做這一行的人，要守住哪一種規範？"
       }
      ]
     }
@@ -359,6 +430,42 @@ window.QUIZ_READ = {
        "a": "vbce5m",
        "x": "1vKP+XTNvTiNA0tEfWmaejkSnlIenyey2QUr3nmQ5J1GGdpk3fwNAV/hNXyvzmLHSigTA4Y6piV80uv8iSVvxVYUM6adDb+MZUOeArhA4kM3TjskT/n+VODv9S811FelUdy2c+x04uw5WHLShbpK5ZsEEvIgogi9OS1siAGyW6aCz+cMfTPdFUy8VoJZP5XRpWvfg+fcdPbLqX3zAj6lpXVTS//RT5hPtFFBPDf6BvGzA5NG4CAeXNaJuAFtL4KDy/MD",
        "h": "在很多人面前說錯話之後，最有禮貌的補救是什麼？"
+      },
+      {
+       "q": "兩位同學在班級群組越吵越兇。旁邊的同學怎麼說，最符合網路禮儀？",
+       "options": [
+        "吵架的先退群組",
+        "再吵就截圖公開",
+        "大家有話好好講",
+        "誰對誰錯來投票"
+       ],
+       "a": "19hihzx",
+       "x": "ksE7WH5h8nCKSBBB031anALZ/MRpYW4MVbI9HEtPRGGQznh2ZZfTBAm+rxTGCuw3SvEsDD11JqdUrL5f/qTOC03zg7N7MRVsAPlejmf1EnECffKTKxNxhUuKWGL7jvZ1b1itlH7G+yrtqVIrM30AiHl/tHcmDZfwFVi8oOx2OzudJIg2EfBfoNFCk2DlZJBgeGY7NDjq8+VIx0/nWprTQCa3d4Y5UTJdN9R/",
+       "h": "哪一句話是讓氣氛緩和下來，而不是讓某個人更難堪？"
+      },
+      {
+       "q": "提醒別人失禮時，為什麼用私訊比在群組裡直接講更好？",
+       "options": [
+        "群組如同公共場所",
+        "私訊傳送速度較快",
+        "私訊內容不會外流",
+        "群組訊息無法收回"
+       ],
+       "a": "s9bgkg",
+       "x": "/+Ifuhn1kNPQu20WMqzEw5eCVyICoSeVVYGhkAD4hxQzTBoxyj8bIoczeCJbXxhavKyBFQQgmCJ3yoEC5Zco7oVTkHrTKf0fL5RbeBYzF5z+JL5CJFRC5oght/y0MJFPQ1QSnvIjvVDZEzBe1XoMJbkm94Ge8Urx9snwyPBE6nNzR48TK9ZBYfgBVG+VNPGaFe616ljvKfNEUg6JnxmI7ZamwDmsol87wORQctjbTxrEQdJx8Jbs/hReNlpTe+FUTel4S7rIs8lT96DnM+EcraX7",
+       "h": "在很多人面前被指正，和私下被提醒，感受一樣嗎？群組比較像哪一種地方？"
+      },
+      {
+       "q": "在討論區和別人意見不同時，哪一種回應最符合「尊重與體諒」？",
+       "options": [
+        "禮貌說明自己的理由",
+        "找朋友一起留言反駁",
+        "貼出對方以前的錯誤",
+        "用反諷的話回應對方"
+       ],
+       "a": "doq0kf",
+       "x": "qswAmzJSn1c+m40B7Vtnmnjzdhja23IS2t4+EVCSsRpsdxNvjmpqICxFGzXGfff8Kp/N2aA0FKQTMCOtUs1de7Co4krg1TgeaG55qIkTAd2n+NImn8lq5C0Cr/K6bqdo/ZgPwN5LEiIICvQ+rF34KQLmsXxQzR7Sn3YA354qNykEvQFvxFBFuioBopY/ePHtuEn4xlhyCgAlzU9Y3EWExvBY",
+       "h": "可以不同意，但要怎麼說，對方才不會覺得被攻擊？"
       }
      ]
     },
@@ -375,12 +482,12 @@ window.QUIZ_READ = {
        "q": "為什麼在網路上一定要重視個人隱私和系統安全？",
        "options": [
         "網路是一種公開的環境",
-        "網路只有朋友看得到",
-        "網路訊息會自動消失",
-        "網路速度越來越快"
+        "網路的使用者大多匿名",
+        "網路的訊息會自動刪除",
+        "網路的傳送速度非常快"
        ],
        "a": "yf03wx",
-       "x": "F95FebSe9cp5Vj1tDj3AZDycq3mYcltDH/AV0bNHaqockpNOeNGL2x8dwnOGPMa2DW7CcVf0H5I4QSy4xXe2tGa7YpWgLryg4IlZR2MHoMQ6S3LpNjCikzyDcbQYhCW6U1jP4BR9Wax0WlYBWk+Q+1fMMPnnRU3BFRggW5MAiTEtrDeCkZxayriyFcDEoPgFECBzbpSlZOUpvwPfJKMQQfGxLMsJ29VwtJ9IW7v3UWakKZ48GooWgSGHpaME0oMbKqPZ22X5KPyXAUmE7EgZ0lMgneB1ou6iOrOnourg/LTkUC6i8WJHR7+KBad+SqMbnMstQQskcrIu",
+       "x": "F95FebSe9cp5Vj1tDj3AZDycq3mYcltDH/AV0bNHaqockpNOeNGL2x8dwnOGPMa2DW7CcVf0H5I4QSy4xXe2tGa7YpWgLryg4IlZR2MHoMQ6S3LpNjCikzyDcbQYhCW6U1jP4BR9Wax0WlYBWk+Q+1fMMPnnRU3BFRggW5MAiTEtrDeCkZxayriyFcDEoPgFECBzbpSlZOUpvwPfJKMQQfGxLMsJ29VwtJ9IW7v3UWakKZ48GooWgSGHpaME0oMbKqPZ22X5KPyXAUiW7X8+0lMokOhUoPm8OoWarvv08Ijq",
        "h": "網路上發的東西，是只有朋友看得到，還是任何人都可能看到？"
       },
       {
@@ -430,6 +537,30 @@ window.QUIZ_READ = {
        "a": "1wh14q",
        "x": "+PEGwP1b7hG3SF/UNlzRzpw3IOC8QJw1fCcDmX5ItdXN0ak2OTCMI7FZLwBrgfomoPzbSvyobHWmaNwmUzoXugRG0zTO9SAj4ARp/8FqtI8VjMyOVxx+iwvow7C/5MJKNA/YmlMZgttKtq1rkxmvMdWRbpsgKdTvw8pWloQ8++FcGucHl+W7IA7XXFjFT12o6lMhWsVggDp2hgKmE7MJuZLB895ej9KuhPAKWYyZWc3O/ilYQIvIRZx2RnOAXI/n/umzJYonegmdAUkHsMdQ",
        "h": "重點在「有沒有查證過」，不是所有東西都不能分享。"
+      },
+      {
+       "q": "小美想在社群分享出國的心情，下列哪一張照片最不適合上傳？",
+       "options": [
+        "買到的紀念品",
+        "機場裡的早餐",
+        "窗外的雲和海",
+        "護照的資料頁"
+       ],
+       "a": "okrarl",
+       "x": "1aM7RAIn465UkuR9s9bwFg3Z8s151qkpdl7op0gn42+DXcSIwq8XiFld6csdZPe3jjwYQyMqxtvYNOiSJn4DYQcAP/BUczqxEjD7o5GFYVdtM8tQEr/Tq9FgKLJGprWMvFbKHgW1co6Il9QosCklqBk+odSDHz66oZEQH5Hw46eU8mqdiLjZghaRl3Jzoai7W3kYpSoJU07vzfVKkVyHC/N/MAuZkzeh5pDYJlAxJ0KUjnd1RrJZJXqa+ZEF",
+       "h": "哪一張照片上有姓名、生日和證件號碼？"
+      },
+      {
+       "q": "好友私訊說他心情很差，你遮住名字後把對話截圖貼到班級群組，請大家安慰他。這樣恰當嗎？",
+       "options": [
+        "不恰當，私人訊息不輕易公開",
+        "恰當，班級群組不算公開平臺",
+        "恰當，名字已經先遮起來了",
+        "恰當，出發點是想要安慰他"
+       ],
+       "a": "ks10m7",
+       "x": "WUHXVjylNF7yFqwWmVLvKTMnjWmVGm8550IDkDFL3ERoDlvUWZidyBvIt5Gk10xFYRRJSZtlSINuKGcy19qgDDljYFpA/OcEXRTEXggSlOPkIp4q4XtAGRuA3qD0tJ4bNy7ShmRC6xugdxSQJI79OA3q7BwQGjzVpd/eWpsTxnjwcwMoGIJjamCrrmHz5Yx2GH+wQnF2uPbPWJVQBCXCqr0k6sSOjJmqxq3S4/r6p/kBN7KSlPpIenpdkRtHL+yYHUuwp4D6t+p2RKsQhSdlyqQkmfU9",
+       "h": "這段話是他私下告訴你一個人的。要不要讓全班知道，應該由誰決定？"
       }
      ]
     },
@@ -502,6 +633,30 @@ window.QUIZ_READ = {
        "a": "w3kj6u",
        "x": "/ToiL2QUMcC7KT7GuMQxasUvoJPJSMoSEnKbbnOXOcquu5buwU9NKcNqxIxWXW2IYpxYGNW/v19vTu2rLF1fmweeHgT2/wXkLDQsXDKXHeR6OhuK9Kg9DFNMSg46BzxSi/hrtp0rSy2DWUL0fayMpiUq4+Fx3nxuauoHCoccaHGraqYQtqp3lbViN581Tuok3rEyk6GL1rqTja5NdLhJLpTEp9INu95BmecdPiksogxejZIZGWaFG6bVkkmqwrhB9XK4/P7Ohyf5TiQB",
        "h": "想想你平常用 LINE 聊天時，除了打字還會傳什麼？"
+      },
+      {
+       "q": "小宇寄信給老師，主旨空白，內容只寫「老師我作業遲交ㄛ」，也沒寫自己是誰。他最需要補上什麼？",
+       "options": [
+        "可愛的貼圖和問候",
+        "明確的主旨和署名",
+        "更長的內容和附件",
+        "更多的符號和注音"
+       ],
+       "a": "fxt5ym",
+       "x": "TF2bA8mxDPM1GGoIX3OLG7f/HmS6w0YCqi6AnwaLV+GrnUaKHkklnGX4GaINuGvqxnPhlP008pyEqGuQp4LLus7VsQE+SoTY5iIe7TmGnmpqMTCBwCjBhEzuerk84PW+fVF/Xhp3e39726730YgWsviXWIEQs1Sej8lAMMrdUlkAeZ7KRRuS",
+       "h": "老師收到信時，第一眼想知道兩件事：這封信要說什麼？是誰寄的？"
+      },
+      {
+       "q": "和朋友聊天用貼圖很方便，為什麼寫正式信件時就不適合？",
+       "options": [
+        "正式往返要用書信格式",
+        "信件系統無法傳送貼圖",
+        "貼圖會侵犯他人的隱私",
+        "貼圖會讓信件寄得較慢"
+       ],
+       "a": "13c4q5p",
+       "x": "PKwolStQF6wT3XeCINa7ROYmT5rm6tYn61IGExI40+lXXu+aR615mfpaOIwS5RcYFaiUCasv7HAF2uQSEKJ4RTSArxXztH0a1l7xu46ckfXBX9SyqEqO7WmbDpOFelDLC4fuGviG9b8mfmMbY4A275SAOSI4icAWhEr/+TW4hj/Wy0PIIYOUpGqzRwhmyt/6yvWymV455VU8RV8U3cf7MIIe9GjVrtkictczZeJARsfh",
+       "h": "不是貼圖有問題，是「場合」不一樣。"
       }
      ]
     }
@@ -577,6 +732,18 @@ window.QUIZ_READ = {
        "a": "eeqqxr",
        "x": "yi3H4T0hTV8+5H0QmD4+UmJtIYNbn+k6DfGJEkPry06LKo5Xxa2Y+q7B2RvPPirq79R9r5qqder968+N+Zy8CSjEWQ9mK7b4zFPwOoJjQGw3bCs9OGlgO/w81Ap3Bk2Aw9yfypPnp2vfsDcTfZgGy8SMC9MSS1lCWMNtroBwtR/z2jNBpWGSXBQN2B/mBWsTAdhx8VdjPpQXd/pKMxskvs8tFCOtL5EHZdhNzYUtdJSIc2sVD2LC+A==",
        "h": "以前不是家家都有電腦，這個中心讓偏鄉民眾「在附近」做什麼？"
+      },
+      {
+       "q": "下列哪一個行為，違反 PAPA 理論中的「財物所有權」？",
+       "options": [
+        "把買來的軟體複製給同學",
+        "把公用電腦占著不給人用",
+        "把沒查證的消息轉傳出去",
+        "把同學的電話告訴補習班"
+       ],
+       "a": "4m8xv1",
+       "x": "E5HF/rZsYL12ilnbWaQ1rCKDFjPEpaHke0GzVsRJRLgtuDlzDkNBkkIt9fKzex0uGeLnZ0ka9ZoWflFPl+vVWZdVvSG9X4hsRxXqgBJAOQm0t6S0IqomqbAo9n7V0JelmQVVGVcuKj1rAMb+WWZfYHBuJ8KGOJ13lT9IFxLh8Gc/ipdD0CKWy95FNvJbJaziaHxYD+wCJeP8bLz9lGmEDKDfNVdYzhNirA7B0gA60lcs4Gja54R4yi3cD/SAZWydo0QruiocSNlKPusd/ypyG0Nc8+NgIuuyInlu",
+       "h": "「財物所有權」保護的是別人擁有的東西。哪一個行為動到了別人的作品或財產？"
       }
      ]
     },
@@ -594,13 +761,13 @@ window.QUIZ_READ = {
       {
        "q": "「隱私權」是什麼樣的權力？",
        "options": [
-        "網站有權決定會員資料用途",
-        "政府有權決定公開個人資料",
-        "任何人都能查詢他人的資料",
+        "網站有權決定會員資料的用途",
+        "政府有權審查個人資料的內容",
+        "朋友有權分享彼此的個人資料",
         "個人有權決定資料保密或公開"
        ],
        "a": "gfwo81",
-       "x": "wdrwrLKojQPss/btdFltc5Ckq5q8jYLig78BJf7rOVrh+s0yU5bWiAaKDghpnXyoqfEK7SWASq/vhoMHDiOnADP4mkG6vjI3+Y0J5/x3ag5BqrJiGG1S8qJHLJGP3nbhXpNv9sajshK+QVArhr37U1QU7sQhHj72ciRYv7iiBBumd2bOH568WaQGtz1mULhwrmHCE1Ew6W/8L6q4N6adOfqFY/fYOoMh3+Xs3TIbV26KJpHb5L2TMU9S745DjgMtBd9Wir5oRFx/TSvrnNbfK38oZDWrv3Rl/qOD2jNvFFwu",
+       "x": "wdrwrLKojQPss/btdFltc5Ckq5q8jYLig78BJf7rOVrh+s0yU5bWiAaKDghpnXyoqfEK7SWASq/vhoMHDiOnADP4mkG6vjI3+Y0J5/x3ag5BqrJiGG1S8qJHLJGP3nbhXpNv9sajshK+QVArhr37U1QU7sQhHj72ciRYv7iiBBumd2bOH568WaQGtz1mULhwrmHCE1Ew6W/8L6q4N6adOfqFY/fYOoMh3+Xs3TIbV26KJpHb5L2TMU9S745DjgMtBd9Wir5oRFx/TSvrnNbfK38oZDWrunxy/qOD2jNvEVQ6bGFbbMYJn+sY",
        "h": "隱私權的重點是：資料要不要公開，「誰」說了算？"
       },
       {
@@ -642,14 +809,26 @@ window.QUIZ_READ = {
       {
        "q": "有人請你把班上同學的電話給補習班，你應該怎麼做？",
        "options": [
-        "補習班是好意可以給",
-        "只給幾個人應該沒關係",
-        "給電話不算侵犯隱私",
+        "補習班保證保密就可以",
+        "給之前告訴老師就可以",
+        "同校學生的電話可以給",
         "未經同學同意不能給"
        ],
        "a": "1bjspff",
-       "x": "OY+/t5ZlsclyphC133qxQ5zv93I3wWjKbzk+sEp/PW3sL+dS4C5Glv6F/DYzf767fGkJtqYTyMemYXy+mLKk5Z0W1LxsUmcHeeU1rVNw8+uEqxI6IdfehnTb70NtDf7Y7q8U2tOIFXnqe/MF2wL4WG7lCxf86tfglJyAKOaD9tlsebKwYcBI/0T/UsuNAbiBRx6tQfs7BP7fRkjG8B9HOjKNnFk3jIHOjwsnI6eohI4y510wnuqoZ6GyIrUF",
+       "x": "OY+/t5ZlsclyphC133qxQ5zv93I3wWjKbzk+sEp/PW3sL+dS4C5Glv6F/DYzf767fGkJtqYTyMemYXy+mLKk5Z0W1LxsUmcHeeU1rVNw8+uEqxI6IdfehnTb70NtDf7Y7q8U2tOIFXnqe/MF2wL4WG7lCxf86tfglJyAKOaD9tlsebKwYcBI/0T/UsuNAbiBRx6tQfs7BtrzS1nM/R9NPAqnmUEZjYnOjwUxIr2Iiqc06mEQn/2ubrWdKLY6QlK47aDX7A7okmHXFfsVwDxxCng6WPCYqm7WHcPQqxYCmmgp",
        "h": "電話號碼是誰的個資？要給第三者之前，要先得到什麼？"
+      },
+      {
+       "q": "小琪覺得「別人的日記不該偷看」，所以就算沒人知道，她也不看。這屬於哪一種？",
+       "options": [
+        "他律，發自自己的良知",
+        "自律，發自自己的良知",
+        "自律，因為有法律規定",
+        "他律，因為怕被人處罰"
+       ],
+       "a": "1o97m13",
+       "x": "8Efr+YOujyezBnWlj7dKre/j9PRPxXLzi2dj5KrnDc5ZB9NCXygBm+pycTLCgXIeWuLMe4/SsofIyQh19rIg2ohePbpxA4AJCTELEcd0GmPT3AlotxNbYG8haoddtTHi3aJ/zsN6wNFJy7BjhLefNxKVb9yxAD/qUqO4vfW0jIpmeqDf3b9AzrRG5LncL4ZmRbAAo+oL/3d1XotZBLHtDLhNNBWTVUMptlGLVGWP2f0cz7wOoPC3pje2wGdGFO/J",
+       "h": "沒有人知道、也沒有人會處罰她。這股力量是從外面來，還是從自己心裡來？"
       }
      ]
     },
@@ -667,10 +846,10 @@ window.QUIZ_READ = {
       {
        "q": "網路時代，為什麼資訊的正確性特別重要？",
        "options": [
-        "網路上的資訊一定都是對的",
-        "只有專家才能在網路上發文",
+        "網路資訊比書本更具權威性",
+        "傳統社會的資訊都比較正確",
         "資訊傳播速度遠高於傳統社會",
-        "網路資訊比書本更具權威性"
+        "網路資訊經過專家審查發布"
        ],
        "a": "16drygs",
        "x": "hvpjlH87ha2UKXlHJYSD4TdCFxnLLPeDGTWw+l0HgpN3Wq7QXQPyRf1Bf7zIzovVAL1yI8074WZ3e4o9qjM6oGtlhEWVdDvZqCjM5Fw1VB3kCbIkOKrENWCSWDpacKjurYLGC7II9214pW5oj+/7/sccbAs0OZ7GjNe/zUZMxc8Gx48J2MT7FKNZt9aXAHLXSgWIKnvSLXloFn/LDFsexNJdyy+dzlbc7j5sOprKNCPqXJ06mm5z23K8lA2rAcsaP9h54E8oPNM1St0ddq0mRxVI5Oqu7gylZvAeMUTX",
@@ -679,10 +858,10 @@ window.QUIZ_READ = {
       {
        "q": "梅森在三十多年前就預見，資訊時代會出現什麼問題？",
        "options": [
-        "網路速度越來越慢",
-        "紙本書籍完全消失",
+        "網路頻寬嚴重不足",
+        "紙本書籍逐漸消失",
         "假資訊廣為流傳",
-        "電腦全面取代人力"
+        "電腦取代多數人力"
        ],
        "a": "10e7swx",
        "x": "BOaofmlXQ5JiINje+TrMWC5Jr+/XFvw5K03kyqDG6oasPnPy4/fOFND/EoDTXTsi1xpH6JpZ7ttDwXIprNBStR/afsBgcRLytpGsnqAfe2fFIDn5mh+bWfkpKxT8c8YiWx+n2tl5V1gYj/aT+kKye7szQ8rLOoDUxUZV7q8zJLGnJT4vhTRCEVg0YDCvxtEr1L2T",
@@ -715,14 +894,26 @@ window.QUIZ_READ = {
       {
        "q": "新冠肺炎期間，一天有七千多筆網路口罩購買失敗，原因是什麼？",
        "options": [
-        "口罩的庫存已經全部賣光",
-        "手機 App 尚未正式上線",
-        "網站被駭客攻擊而癱瘓",
+        "網路口罩的庫存已經賣光",
+        "手機的 App 版本沒有更新",
+        "系統被駭客攻擊而癱瘓",
         "輸入的資料不完整或錯誤"
        ],
        "a": "bv9m8j",
        "x": "0M71h/LOXB7mQWnnKvw2G9A7MjuwCziySpwOt5ObNLfvaeI1lRqQW5iX9WCmojGSZ9eQ0eOk97ttAtFIyoouOGBPx+udM2VtQUG8AmB0YVoUIYuDb8mDFCAjmXpixwfHMNqN8nu+FPRveHWOezr2lhyzvnCbZnJ9KCRFGOgF3rQ6dsSUee+cuCjQfvZn8fHEecBwUgt/mKza/9XN4PxkFHJCVZE1h1qYMfF263ySZpf0MT6Po6C5NCSF3U+PbGcfXlPnfmhWZNw=",
        "h": "那一天有七千多筆沒辦法完成手續，問題出在民眾自己填了什麼？"
+      },
+      {
+       "q": "小恩發現學校系統裡自己的生日登記錯了，請教務處更正。這是在維護 PAPA 的哪一項？",
+       "options": [
+        "正確性",
+        "所有權",
+        "近用權",
+        "隱私權"
+       ],
+       "a": "65inar",
+       "x": "BnZ0Y770ZDCj3b1AaFBVwNWVhtheTVsZ1eaRTJ7wwFpKT6Dxv3yVYIWxn729hLU4q9xJYRphlymW+/8TstnqYZFd9OmVoBQ0l8h4ozL4zkeDSi+zVD5p1Aygm0YMSnn8xqXIA3QFJYMHOZUK74L3Kj8gWERq9CWlJvJeJuKQUS4BlVo8bAv9K0cXnAfXFVA3oN3ByLpE9CrlcHf9noAQQVIWDON7pRAbTltR5JnwkSTHLmg7nIHTwK+2",
+       "h": "資料沒有外洩，也沒有人用不到系統。問題是資料「對不對」。"
       }
      ]
     },
@@ -751,13 +942,13 @@ window.QUIZ_READ = {
       {
        "q": "「物各有主」這個觀念，是要我們做到什麼？",
        "options": [
-        "網路上的資源人人都能用",
+        "網路上公開的資源可自由利用",
         "尊重擁有者處置利用的權力",
-        "東西撿到了就歸自己所有",
-        "付錢買了就能任意複製"
+        "付費購買後可自由複製轉售",
+        "撿到的東西要先公告再使用"
        ],
        "a": "vm39gl",
-       "x": "K3bD2hyNbevxHklhZWUC9tt8sAi44atp3mWf0l99SmOAA4SejmORGIFFXAUo19hqXedw8pvqbylL5NXEgcbDXLzU6PsEVd2bw10b46duZFs0soZftgB0JBkwBd6nA1hv/El6QyTJ3iy9Lu0/6hsBPCmcDJq008HMbnhdPodUOU3IKGKkI1BuWg6nb4kJiClA6pjfznQ79eou/BllShlEIVO4oceFBseyxElSaMoaxfp6uYj2fzO6gcmWCyafQRNl",
+       "x": "K3bD2hyNbevxHklhZWUC9tt8sAi44atp3mWf0l99SmOAA4SejmORGIFFXAUo19hqXedw8pvqbylL5NXEgcbDXLzU6PsEVd2bw10b46duZFs0soZftgB0JBkwBd6nA1hv/El6QyTJ3iy9Lu0/6hsBPCmcDJq008HMbnhdPodUOU3IKGKkI1BuWg6nb4kJiClA6pjfznQ79eou+yFpSCpxLG64o/6YCsu4xEpjadIeyOBqtKP7dzqQjcKOCySoRihEyI7DTDXY83pGIfnzr+/zNyKCo0Ity35iI0Egbuze313E",
        "h": "東西的主人有權決定怎麼用它，我們要怎麼對待主人的這份權利？"
       },
       {
@@ -795,6 +986,30 @@ window.QUIZ_READ = {
        "a": "13e27yz",
        "x": "AsThTqLdkACQRalLdub2mSdd9Jjg1HwUMUO0AaW/dREqQ1gz3WMEllZsm5/hYsD4UMYfibPtbNTLAkEE0o3nuaDK2Katj/z8VZYMogQuyOBNYfCvzjIDdTESj0qwwQJ5Yo+b9DbAo2ZWmf5azk+b8ORN8/h/ZHqErwpDan14qq8h1pGAFR9MoPHGn5EkJrncytlOTDeKtw==",
        "h": "沒有授權還轉傳，這種行為在法律上是合法還是不合法？"
+      },
+      {
+       "q": "小安下載一幅沒有 CC 授權的畫：①存在自己電腦和家人欣賞；②轉傳到全班的群組。哪一個說法正確？",
+       "options": [
+        "①和②都屬於非法利用",
+        "①和②都屬於合理使用",
+        "①合理使用，②非法利用",
+        "①非法利用，②合理使用"
+       ],
+       "a": "1ahb163",
+       "x": "0Pig/UAiDZ0dD6hMlWV1SEZi2PipdWFHw0taBQBCb1Xr3yJ7xE0B0JTsW82SfxLSz/yXC+XHFwa/u6zE/epOJEth/SweTvGBHOWXSu9ksT9A/Rt0A5O7U62Y3ktEIWTWZJ+rlyBUx7RgG9jgOLsIMPPNJzwRSVhIMFa67eAS/rKFsJOe6ZVuq5+ZvTDEneLs1ddCFRfMxphh+BKhWqHrMc1KA1cmCcIwy6vxrCeDO1O84Dh3tT72xhRQGvzY18wautKuhBqmM8m8x+SbhX9QhTru3Pi3d+xOANEvmw==",
+       "h": "同一幅畫，差別在「自己看」還是「傳給很多人」。"
+      },
+      {
+       "q": "員工把公司還沒公開的產品設計圖傳給別家公司，違反了 PAPA 的哪一項？",
+       "options": [
+        "近用權",
+        "所有權",
+        "隱私權",
+        "正確性"
+       ],
+       "a": "3bujyp",
+       "x": "9GEWNmUAsLNeLd7nxxxjxkT8Se2AjSt65JgNagpK9TEYhUdjIgZn8vdMW1T2E6kwJwI1Yg6T5v0ZOCsjSZcYjre6g7AULgFhFZT8GrVoq/h8WyHH6PuonL9yh+2EYFD8RArS15dMwOmcPtDYILIJyB5CjGdw+pMIxUq3QeULU47fq0FvXsV6P8JI0TSitIwPq4dzry5lrXpDp9u/BoRczq9oGU8qqrL1znYv3fnFmZ4uuD/b",
+       "h": "設計圖是公司的商業機密。它是「某個人的私事」，還是「公司擁有的東西」？"
       }
      ]
     },
@@ -808,13 +1023,13 @@ window.QUIZ_READ = {
       {
        "q": "「資訊近用權」主張什麼？",
        "options": [
-        "資訊科技只能用在學校教育",
-        "只有付費的人才能使用網路資源",
+        "作者有決定作品用途的權力",
+        "付費的人有優先使用的權力",
         "人人都有使用資訊科技的權力",
-        "政府可以限制人民使用網路"
+        "個人有決定資料公開的權力"
        ],
        "a": "1a1wfqm",
-       "x": "SwiG05phT71u0NzEu9ly4e7iJfhLRbyCBWnD/VfNctLHpw3W7wpv5+TK5slDVqjMrSalUeAgs0wmtojZaV1N+ff8ew5+iUKd5iFgzZVeOCH+mYNIS0avVsCwIdqeFDqrR3UjCLRLvj7czr9EvpWuiiLQY18GuHcmrnmh4ZtFQgjFBzQjDQwP9t3Q1Ml0+GnC516FBOqsowHKKmCD86JcCcfA5q7y4B++WlrvaqgKASkbPRqps7DYB02s",
+       "x": "SwiG05phT71u0NzEu9ly4e7iJfhLRbyCBWnD/VfNctLHpw3W7wpv5+TK5slDVqjMrSalUeAgs0wmtojZaV1N+ff8ew5+iUKd5iFgzZVeOCH+mYNIS0avVsCwIdqeFDqrR3UjCLRLvj7czr9EvpWuiiLQY18GuHcmrnmh4ZtFQgjFBzQjDQwP9t3Q1Ml091/160uBCsGEphffJny486BrAuHM7JfS7TG4WUrGZ4kjDjwhMz6kuZzyAnyUekzyQcUpugsOUvRVyikT3H5MlURe0J5JPkMWXa+J",
        "h": "近用權主張的是「每一個人」都應該有什麼？"
       },
       {
@@ -830,16 +1045,16 @@ window.QUIZ_READ = {
        "h": "數位落差一詞和 PAPA 理論是不同人提出的，年分也不同。"
       },
       {
-       "q": "「數位落差」一詞是哪一年首次提出的？",
+       "q": "學校把平板借給家裡沒有電腦的同學上課，主要是在實踐 PAPA 的哪一項？",
        "options": [
-        "1986 年",
-        "2000 年",
-        "2020 年",
-        "1995 年"
+        "正確性",
+        "近用權",
+        "隱私權",
+        "所有權"
        ],
-       "a": "13gpako",
-       "x": "hffI7KfCSGcGqXVda4nnXEr81oe0XjHPRZOO+KTqJncZleFRP7I+JHnfzcO9J8CaVXam//IKLSMm+MqC9DIZq3CSqJbEURfGt/RVaCN9WuP9LNElhIDgtpZ7ErfbiZ+Xu+EIhDDFMWZSU0CfDxOdYCtxPdQkjKz2+agRMVe1yQYvPt4HRsf8ig==",
-       "h": "PAPA 理論在 1986 年提出，數位落差一詞比它晚了快十年。"
+       "a": "1x7neia",
+       "x": "2OvLMUr2tY4WC3ITlX8QEVa8yYWB6zRb3KH1qf1NHW9kwn+CQt6/MEkTCwD4u6XtoAEMjDbZ2FB5g58fvpZrWD2d3KtajLFE6fNJgHWlwvhGHbihkRLw/2H32ChbHc8WSqBi9v0GmYzKylJjuisbWLMDoB1uOTQB4qhnBjpc7lYz0sA67caavpOf9PPNO5pBILkOr6prSAkD82DtyU2asPtZoLHZ+Wq9v6tq",
+       "h": "他原本沒有機會「接近、使用」電腦，學校幫他解決的是什麼？"
       },
       {
        "q": "縮短數位落差，是要弭平什麼現象？",
@@ -864,6 +1079,18 @@ window.QUIZ_READ = {
        "a": "rptnlk",
        "x": "exNePybmy2RKXtElCZx1euycJ3kVcdaNuyGREZTv/zPidPrIMWbXi9uwx6j6qfiIUjlSGOMUGwlnzqLKVgERu6zBpJAxfUl2WfuQ78z/AGgEOaxrMqajJ8UpMubVnQYuvV3sVrsA77jw122H9va53zj1aNPvHkd2fRyFWXISJ/XK14DGdRJJRtJZ",
        "h": "數位落差講的是「能不能接觸、使用」資訊科技，對應 PAPA 的哪一個字母？"
+      },
+      {
+       "q": "下列哪一種情況屬於「數位落差」？",
+       "options": [
+        "朋友之間喜歡的軟體不同",
+        "偏鄉學童沒機會使用電腦",
+        "同學上網查到錯誤的資料",
+        "有人盜用別人的遊戲帳號"
+       ],
+       "a": "13vg2of",
+       "x": "PM0dICGXlTInnpPtsDWZsVmB22NoypXYh62lOIa/iBsci0+2JsPBgbc0rm0wvbgd9N5tPlwJgdoFmBpzfodPxWx3OskhAFR9M6xnxcgjWsxotyMCJPL6PieWARIzwRHWxCCVgTtJnWj4IFOEeK0KhVbwQogOv+0ZWaf6y0TB63PyxUDoOF287z19Az1WB5lCOgiMTifHujmKCthrB0JC7DpY6m2Q8ac5WWP7uOwnT5sN5EjQ6aLTECg0g+T4LxU5reARd3D2aQYqq/LJjLjt7Abl",
+       "h": "關鍵是「機會不公平」。哪一種情況是有些人想用卻用不到？"
       }
      ]
     }
@@ -896,23 +1123,23 @@ window.QUIZ_READ = {
        "options": [
         "居住環境",
         "族群",
-        "身高",
+        "個人嗜好",
         "性別"
        ],
-       "a": "1m5u09q",
-       "x": "jlsz/ob6bBEduhta+Truryr1M4TQgaiRhZ7u0LgB4yepBZ8wCTdGOc/aljGfPsjO5iAACRD2MaFlijNx6OzKZST0ZoyDAibH8LHyinkYnwfiJsPKH/x5qdaKDagov/BcVHy7+t79ZbyvR+zST+M1Q30fIRyV6qrM",
-       "h": "列出來的差異是性別、族群、社經地位、居住環境；哪一個跟這些都無關？"
+       "a": "155o4rf",
+       "x": "cqoBKsEhNSpwU5FW3yPWPAKpM6lDL9AbBiJ1M0G8VvUuqmIphwB6XbAu+VSF2bkxlUaSi6EJLJOcgIMPgiCp58KwQiusd6Kj0e2jFFclX2LX9W3Urn0ExW1TsAC1AMatt4fZ0tW7rdJYHpZ3GiSu6MbBTPwiguhwMQgE9LWrMbMEidfQas7UmoqNZeMlNCKQAquk79x26IRpW1DVrBM5ZVlgrjDImyeyi6MbkP8NkyTjFg4P",
+       "h": "哪一項只是自己喜歡什麼，不會讓人「用不到」數位產品？"
       },
       {
        "q": "數位落差可能造成什麼影響？",
        "options": [
-        "網路變得更加安全",
+        "個資外洩的事件變多",
         "社會兩極化更趨嚴重",
-        "社會財富更加平均",
-        "人人都更會用電腦"
+        "假訊息傳播更加快速",
+        "城鄉差距會逐漸縮小"
        ],
        "a": "1yiy6ws",
-       "x": "8lekbkuRh/nZ++PhfnO7pzQNnnxcfX1KchVQuGi++0PjwBCYgT4z26K1np3hsWFGu1YgrBXYohzfiw6qvEtQ0KINouSkH0pzVOaBKRizOvRwG3hsEoa4ILlgF4kqglPh25JTZ6yw8A43HjUes5a3XmdAJsZY25o5NpTij2Xc0j5k9GcZtYz3tcLRe6QsrF5ot5Dfhi6WIs1KLl31eKDWSsyeR0CTl+IyLZ8/T0OV0uMn8V9JnPBX0y7+",
+       "x": "8lekbkuRh/nZ++PhfnO7pzQNnnxcfX1KchVQuGi++0PjwBCYgT4z26K1np3hsWFGu1YgrBXYohzfiw6qvEtQ0KINouSkH0pzVOaBKRizOvRwG3hsEoa4ILlgF4kqglPh25JTZ6yw8A43HjUes5a3XmdAJsZY25o5NpTij2Xc0j5k9GcZtYz3tcLRe6QsrF5otpDJgS+FLP1vLkfueYrXSvWmSm6TnfooL5MbT0OV0f0l8F1snvdU2B37bHsmLF5CtbPHal9S",
        "h": "用不到資訊科技的人越來越落後，社會會變得更平均，還是更往兩邊分開？"
       },
       {
@@ -930,14 +1157,26 @@ window.QUIZ_READ = {
       {
        "q": "學生可能因數位落差受到什麼影響？",
        "options": [
-        "身高發育變慢",
-        "考試題目變少",
+        "增加上網時數",
+        "提高中毒風險",
         "影響課業學習",
-        "上學時間變長"
+        "降低視力健康"
        ],
        "a": "knn7tx",
-       "x": "oGm3S5LPJwUd/a7nwbFwTrQltS8y5eR/m1G8ftM6NZCzAmmyNXy+bUlAfhn6Kfn/hRJsqCAnbEIyQ7q9tsCJjkdwmbltWXDhN5VeX5/k4zxR2xODqkOXd0KHrGpYMKXIeJFbme3f3il6Ht3jG/s17LoEJsQbG5712lNz671VoTsH2yCuT7x1x8a+JXciAr5fzEi6wCX3vrVWDt5wvug/ni49spM4lXKlcpJLi3UmW9D3",
+       "x": "oGm3S5LPJwUd/a7nwbFwTrQltS8y5eR/m1G8ftM6NZCzAmmyNXy+bUlAfBr9Iv3lhhFhqSg4bUUhQpmdtdqUhUZnlIRoW1PQO6xNX7n17DZW1wS8pHaHd1iRo1VGNpj7dbZulvHf3hVVHeXjGeY56rAmItAyF4Du2lFY6ohkrAkP2g6zRItWz+6aJkwtD6lCyV6uxD/yvJdDA8d2tPkcnwQXv60Im36bf7VYiFMFW9D55pFqCoAmZV+Fe1hQZCZd",
        "h": "學生用不到電腦網路，最直接受影響的是哪一方面？"
+      },
+      {
+       "q": "小茹家有電腦和網路，阿德家都沒有，線上作業常常交不出來。阿德遇到的問題是什麼？",
+       "options": [
+        "缺乏網路的禮儀",
+        "近用機會不均等",
+        "個人隱私被外洩",
+        "沉迷網路而分心"
+       ],
+       "a": "fi8ni6",
+       "x": "2xeW2SxNjQApeSHrYBBdGzXmFppP6BsPaiTZgJPi0uImp11Lsmvs1FxDsTI+1NQwwA5+8eddQBSKAV0dbsWK1b3oRMtqvHXliThzTWP/F/jUnfBU6e/+yB/dOoJHnVm5keI3a7YexTA7VEHEaOnd7tHBrbw5taIHglhhJsKfFVDUMpEkdUnsxSoVVBO8oHzifq5JHc4dL9tZ0OB+Bg9xDncd6twj",
+       "h": "不是阿德不想做，是他家裡少了什麼？"
       }
      ]
     },
@@ -963,10 +1202,10 @@ window.QUIZ_READ = {
       {
        "q": "為什麼要重新定義數位落差？",
        "options": [
-        "數位落差一詞已經過時了",
-        "數位設備已經完全不需要了",
+        "年長者已經不需要數位服務",
+        "偏鄉的數位設備已超過都市",
         "設備普及不代表會用數位服務",
-        "偏鄉和都市已經沒有差距"
+        "硬體設備的價格越來越便宜"
        ],
        "a": "dw2olp",
        "x": "js46bFQkzpvpBe3ncReFLqbtNXX8Q8yFdpALq5tkUWxSjCz1qZ5ayMVMJzeLzZUUNjHpFSdeyqGPrjOA59AFGIu9ZoMq6mdcpOYTs7OxWQB+4W9IL+HUlKlwLigSIQi94F+e9RFT3IC3E6zqj10OC+hfCbZV4qYmkzEXR7RSzJrKvRc6N4SqiDVBDX3xOIUfosaxtSy3LqeIqGnTEf9vUjuJMI6hozKpmSmEPOlhIsGzX5YIEUVcuj5nunbVm6Lyx55tt+gk08FjTsn2/zIydIggew1d",
@@ -987,10 +1226,10 @@ window.QUIZ_READ = {
       {
        "q": "「數位包容」希望達成什麼？",
        "options": [
-        "只讓學生優先使用各種數位服務",
+        "讓偏鄉比都市優先更換新的設備",
         "不分身分人人都能使用數位服務",
-        "讓都市人先擁有最新的數位產品",
-        "由政府統一管理全國的網路"
+        "讓學生優先取得最新的數位產品",
+        "由政府統一管理各種的數位服務"
        ],
        "a": "1tb2iqa",
        "x": "hU7E0BKOcsEknql3qTa3zadQvs48t84K7pRJkhDRGDkU3RYwaK+mAFOYTNHIxmNvWbnWEofu1awxoIoGr5yuT9hD/8GRcxGXf0LRSEeePVvBfCUP/rpjyas/wc1XCX8/ek0OU66WmxZL8ZfhOuavXhNvNyJ3/hrixZAq1QYemXWpklzZGvOwBP15XOF5LjfXO3Uae/+bCaxMGVpUPaOSHSCACvvrvmNXMZiOp5WHNmU5",
@@ -1007,6 +1246,30 @@ window.QUIZ_READ = {
        "a": "nh7e3g",
        "x": "ArGChax1WMQ7fqVPiLtq5SEEEjGMqmlFFmfPfgYCPqMdzz3A87go50LZkzBhXPc9Z25dx5Oi9EburZcrB8ULaScXkOVpyxL4BLxf2GAyV08upM0pq/Nym4CFyDHaTiuSMe/y6wF3sJtR3bQ0FsQMPykuvI5eliu/Y6Xm7fEF5tE6oJgyJNOBYmo6YQ8A3yGY6Z0NFr/BPzHI+jw9bLMh",
        "h": "網路應用服務是「在網路上辦事情」，不是發硬體或拉線路。"
+      },
+      {
+       "q": "「縮短數位落差」和「數位包容」，兩者的重點有什麼不同？",
+       "options": [
+        "前者針對都市，後者針對偏鄉",
+        "前者重使用能力，後者重硬體",
+        "前者靠民間推動，後者靠政府",
+        "前者重硬體，後者重使用能力"
+       ],
+       "a": "1cy9lk3",
+       "x": "cgaRZHsOZVTs4r8HXEP5GxRryGT8gMfI4w9vcNTCipUnZfdgyRD81YAv/BYfRVuWXy8b/KwpdGQ5RvJktQ10v5Ey2iBHA7dWMHmrfS4SVxG+PK7YuJ9VZ9FHmdbjMl4MzJ1WunrqgsozH9bp8RleR/9EFKjH5DSdBJ1pWTIB8YQ1HdQgWr24wOu1uAf7xaxqvFhkGxIi5UoXVy/Xoe0KvCqN4AgjYAja1aPwXm4c0ysciFhtU2oo6eOy",
+       "h": "以前是「沒有設備」，現在是「有設備但不會用」。"
+      },
+      {
+       "q": "里民中心教長輩用手機預約掛號、上網報稅，這最符合哪一個概念？",
+       "options": [
+        "數位包容",
+        "數位原生",
+        "數位行銷",
+        "數位典藏"
+       ],
+       "a": "c4ja0o",
+       "x": "wLmyDSrGh4X40i8Vq39YW2lKr5PMldPgSMxI8j69WCYwOlgly+NrTPFJxwd/bkJj7hGkVsooeyg6MCrmdjM5bP3pH8RVz46Hxf0XsooH6znb9/YdbYlyNeRSY9Jr5k+cOBN6WzX3QAxmCQ3a47wjeCAxoHqSxg2A0qgfWgqCPxcSfoOa5fCf7knZZIOf3An4XsAYkePWA20Yq+YstDsZLDlEppJpjB7VvM0w7Q2/19PGAS5+hEqV6tFX83SVL4XX",
+       "h": "長輩有手機，但不會用上面的服務。教會他們，就是希望沒有人被排除在外。"
       }
      ]
     },
@@ -1079,6 +1342,18 @@ window.QUIZ_READ = {
        "a": "c03747",
        "x": "DMQAXTewhSN9DxSXhgMq62ZK2qf8nzK/dNucNPqlofOFx2xhTQmfs24b6gljnUCg7zd9gVwc1haiTeA9Xo+Xho8OcIVR4PD4IRYrEyrglfGu0o3lu7P5T6VxCNmPi68iW4YXVgCSkCUs9kosf26XHpYYSt+5eecA7twXfIWfIW0Pe+iWrxqIJ3XDk4dMw89n8r/r1/1BmHmbzALv+/7kLVKIYy7JcWl4ZxoCMEEgTXrvlnkK4EQXUBhz8LlsXg==",
        "h": "遠端看診服務的是住在哪裡的人？強化的是哪一方面的品質？"
+      },
+      {
+       "q": "衛生所用視訊幫山上的居民看診，這屬於「普及數位平權」的哪一項？",
+       "options": [
+        "完備偏鄉地區數位資源",
+        "加強數位應用學習能力",
+        "提升資安意識媒體素養",
+        "精進校園數位學習環境"
+       ],
+       "a": "bdhv80",
+       "x": "Nw+6nBXcoi3DWBBS6MlbTN03TKiAb8Ov8O4YqGXsiVBP2ya1rU1KwN0WAfxEtlSVD23jxgq2bZeBVBlxTBh99/3delM0hvTg7OcbSRlxzShrJAOC16upKG6jpTyGorpKeRIv4GvmyYRn7FRdUDxPLZ8s1YVhYp9yk48o0wF0X7OTDlo4eFX9tHDopCHsfPS7j1WC7E4DOla0/V9tzerGWhrOocse/3EI8EeQgH4enjteV1sNM5QTZETJ3Q==",
+       "h": "山上的居民缺少的是醫療的「資源」，還是缺少資安觀念、上課的機會？"
       }
      ]
     },
@@ -1092,10 +1367,10 @@ window.QUIZ_READ = {
       {
        "q": "「培育數位人才」包含培育哪兩種人才？",
        "options": [
-        "電競選手與網路直播人才",
-        "手機維修與電腦銷售人才",
+        "數位教育與醫療照護人才",
+        "資訊安全與影音行銷人才",
         "數位教育與資訊安全人才",
-        "廣告行銷與影音剪輯人才"
+        "硬體維修與網路建設人才"
        ],
        "a": "1uapv36",
        "x": "8Ya2CTCtcEbtxpm8ZHesbRVR69xEWncBNQLVSiVBPmtE9t3qbnhOBlwDrutOMqQ9VDA8SVWPp4Aax+tRn3OfL+SnIY9zrN8w7rrZtSFCzS7+rEHS+RtX4rV7Qmc7yIdrEnwNsuRFvsUuY512o+81SaZpA+0WkRhgdptIMDojMg0PAFIS9eW4GT3Bsy/55PCi42p4DFIOwmoyBweoryYS76abtTbE",
@@ -1128,9 +1403,9 @@ window.QUIZ_READ = {
       {
        "q": "「精進數位學習環境」希望養成學生什麼能力？",
        "options": [
-        "自己組裝電腦的能力",
-        "背誦電腦零件名稱",
-        "快速打字的比賽能力",
+        "獨立架設校園的網路",
+        "撰寫程式並通過檢定",
+        "維修校內的各種設備",
         "使用數位科技解決問題"
        ],
        "a": "qw02ql",
@@ -1148,6 +1423,18 @@ window.QUIZ_READ = {
        "a": "f6cl82",
        "x": "zIHQFcYgREaU0e0i1b0G3zdrlAI3Z+IURePedho9X8y0TXe/rkOn5a+INpJjiimNabv7ZeSsB35Q7t6+14e/oaAwWrlF5ngRHLTZqpDtir5srjR85raOBPMDC2uaEVfsRF0oliS4FGfZ0I8Ea60yjuKpeXsyUUatpvAfeS7Fj79lZ75NerCLvgqdYidK9P8ajImsNc30wkS8yD7i+Nfq1Vn3vEnP8twmVCvUU1u2dhk+4ipmI8Cfwf95NXajS6eSNcgyFR/9zEn7mFWE+6KRiig1",
        "h": "遠距教學是在「上課」，不是看病；它屬於跟校園有關的那一項。"
+      },
+      {
+       "q": "學生用平板調查社區的垃圾問題，做成互動地圖給里長參考。這最符合哪一項政策的目標？",
+       "options": [
+        "完備偏鄉醫療資源",
+        "提升資訊安全意識",
+        "加強高齡數位學習",
+        "精進數位學習環境"
+       ],
+       "a": "uc752f",
+       "x": "LbMB8Ql2OxgoiPVDNw1kuD4PWfcMdR0A8G2XKUNziVMDuSE+M0FNm3EN6IIManjc5y00Nv8AS5KAGXjYyg3R8cDfqmte6xMEJ7wupnU4aciEElOAoGdgVS9Oom62R5sTQgNmu0ByG3mOdI5ZjFFTPA7qCz3c2lc0P1bx0VU6PhciGNZO751zALeYzn/R/pIId08o2baj",
+       "h": "學生把學到的東西和數位科技結合，去解決社區的問題。這是哪一項在推動的？"
       }
      ]
     },
@@ -1219,6 +1506,30 @@ window.QUIZ_READ = {
        "a": "1ygjq0j",
        "x": "i9fHVLm8+y/GyxtWu0a6zAuTZ5t0LcLbJRFsdWxLG8pU2tgRsQmMUDEbjZpxDHLSOapIN5sIFdPe3KDyEIcxXuW/JOYxqt2nsqAhZilN5N//bfC9Gp6yFWLmMqWDFh2IoL1YFk0qGWXdfKnK52cp",
        "h": "聽不到聲音，可以用身體感受音樂的震動。"
+      },
+      {
+       "q": "小晴看不清楚螢幕上的小字，她最適合先打開電腦的哪一項功能？",
+       "options": [
+        "輔助科技的眼動追蹤",
+        "協助工具的文字放大",
+        "輔具提供的代替文字",
+        "體驗音樂的觸覺功能"
+       ],
+       "a": "x25wx7",
+       "x": "k8zQthAhmGRl2zyWiczAlgscjYen1/3D1m+d29SojiVeJQ9kDYtiNxvJmYZW4DELTH/PdSdZ5brRboLNBmscRYJAemPJuvBi85RrC4XB8Bs3hGCdLGwrIHO0Cd6d0UnCnRl+ENqRiq4g5sr8EI8iG83Ah0dfkLYh8NeP4QO31ZWitluv/ZSlD4QMw5AqOmOpS4t8qvuOHB7LN718LYUIvyagyRwewaZLkoEN21CUbe/Oq5buj+V1wfpnoTkAXr8dp29pUtY5D0vwMZnUD8ka",
+       "h": "她的手可以操作、耳朵也聽得到，只是字太小看不清楚。"
+      },
+      {
+       "q": "無障礙網站的影片，要怎麼做才能讓「聽覺障礙者」也看得懂內容？",
+       "options": [
+        "提供代替文字",
+        "提供操作輔具",
+        "提供眼動追蹤",
+        "提供朗讀程式"
+       ],
+       "a": "jsnuaq",
+       "x": "Xuigy9zEB2yGLvmHepgAU79dLPO3X5a3zaLm6QWt0irVvYZ90V+8ZSvDzXm+iv1VDv/zppCinxOKu7WkF8MshWc5keFGaqNgVtMWhQznkBxf6kOcKBXVww7/ysEs9m4zF/nbInhdDgq6UaNgk8sGWPimzyv1MytPw/TL+XJbM4IPQRRyKLba+V3ClnpNEvR6m2bqid0IaqxQEWcFza/fWKyi68vpD0VSk5iIeBvyHE66",
+       "h": "聽不到聲音，但眼睛看得到。把聲音換成什麼，他就能懂？"
       }
      ]
     }
@@ -1250,22 +1561,22 @@ window.QUIZ_READ = {
       {
        "q": "為什麼大部分的網路犯罪，要用其他法律來規範？",
        "options": [
-        "網路犯罪都不算是犯罪",
-        "其他法律的罰則一定比較輕",
-        "網路上發生的事不受法律管",
+        "網路犯罪的情節通常較輕",
+        "妨害電腦使用罪已經廢止",
+        "網路犯罪大多發生在國外",
         "妨害電腦使用罪規範不到"
        ],
        "a": "ekqv94",
-       "x": "z09x3JxXiwSTYDKiX5wG+9wFtEOkC5FKJxVtJT1Vzc0SJX6uoV0mFYgMWsN2iXWu9y9t83ODK+wpiWSyn83HXnb0umS200Wfh7EkZmhHFTgV7lQ/nxPDW/6Tnrq645z3DoozRq/4DgKCJjSmuqM/d0RBIpN4xTRZ5b49Fu11RyuPOZEZ2FDRLE6u2rV4IH4kHamW5REUbhh4rC8xKMiTLL1y2RZZaK8VFuYb166pEr549F/1sVjwicIcn8Blxrf3eutFP0hC/V/vg6gqb0weUpRJyLKdkCuvnVpjDfST2uruL5LQuodk",
+       "x": "z09x3JxXiwSTYDKiX5wG+9wFtEOkC5FKJxVtJT1Vzc0SJX6uoV0mFYgMWsN2iXWu9y9t83ODK+wpiWSyn83HXnb0umS200Wfh7EkZmhHFTgV7lQ/nxPDW/6Tnrq645z3DoozRq/4DgKCJjSmuqM/d0RBIpN4xTRZ5b49Fu11RyuPOZEZ2FDRLE6u2rV4IH4kHamW5REUbhh4rC8xKMiTLL1y2RZZaK8VFuYb166pEr549F/1sVjwicIcn8Blxrf3eutFPEZ983DvgosAb1QgU51jyKC3kjy7k05DA9Cp0tzNIa/jv6V77rRFiraP0NysB1l0KytEqYlrd+Tu",
        "h": "第三十六章只有五條，網路犯罪的種類卻非常多。"
       },
       {
        "q": "數位化的個資和傳統方式相比，有什麼特點？",
        "options": [
-        "方便有效率而且完全安全",
-        "不方便但安全風險比較低",
+        "方便有效率且安全風險較低",
+        "不方便但安全的風險比較低",
         "方便有效率但安全風險較高",
-        "效率較差而且風險也較高"
+        "效率相同但安全的風險較高"
        ],
        "a": "yrjulr",
        "x": "FUCZ4iG7K+OPWzQZXzsdaJlND+7vXoXmFaz2RJ0rC/OQOQ3q+0DhkexZR8lhWNgAo1pwcKY/UmY55fRNtRIQNtsGiYeZKflzCqMn57Rwzo8d97AN1qj4KMtxzhGcgzmQXjq1LW/WWET8MfEMtKj+WNQkPvupdt9NsQ9Kcg6i078ZSMrzN+Ywu9BTa8z9o4cJbraPQUrbsyCR2tAG5XOJT86x2T+MCgXtWW31NmVuBUG6GtWCbR8Xsw2i6orEpIlLcqjFh6S7rcPESpVf8bHf/tUF8cmp2/Nx",
@@ -1294,6 +1605,30 @@ window.QUIZ_READ = {
        "a": "qd4b9h",
        "x": "WyAi2zbIBfnkfuyRQVtatLvUNk2EtiO5+mH6++Xod8P+zyn3+Ol6dHRbZMgFA4LF3ed812LVdkY3FYT6eWgPiqAyTkBcDcOV0hOhe3/0HUfbKpylteb2vsB8sso3TB557MsH2de6dJVAFWdZ18dvqKXxajQwe+7Ja0jrbREEWP4CZcgL646/Ye0GpVoQ3xEQ9egoGVGKhDIPTkzRzBOLQM0IaMoyxkaJWhbmsRM=",
        "h": "一個保護作品，一個保護個人資料。"
+      },
+      {
+       "q": "小哲把同學寫的文章整篇複製，放在自己的網站上當作品。這主要違反哪一部法律？",
+       "options": [
+        "藥事法",
+        "著作權法",
+        "消保法",
+        "個資法"
+       ],
+       "a": "1b7s0po",
+       "x": "mFU3JiM2whakiqac2K8dIdpFKGIk62BVK2YIo1d9ZSiBZeRYSk/20NCIEbrIpdtnySC6gSHavNz8FCuqNKG5h13N7CoYme0N+SwzytnM1sNzBee0ThIZJUoi0tSGfL8KPofHgS1mUqh5otWO7x0nFoQhbklEjDOYLHh+2gyW8z2LMFBCGrui7Xc8der7PyvcCLIjWPouIl5ZQ/wdm+B5XQhMCxTb",
+       "h": "被拿走的是別人「寫的作品」，不是別人的姓名或電話。"
+      },
+      {
+       "q": "有人從購物網站偷走會員的姓名和電話，再轉賣給別人。這主要違反哪一部法律？",
+       "options": [
+        "個資法",
+        "著作權法",
+        "藥事法",
+        "消費者保護法"
+       ],
+       "a": "n1vmw",
+       "x": "WzSktKvnnkiU6CC1Po3VZRlzE4kt63LgCi8+OWv/LTIboM7KVl9uj8hOhqI6wdksRAAtFDYjokFdGDbcNa74ZzPDpswmHE+ZKSjeJNvBVk53kJs8hDsNLqpoVVzZALytbnJgv63xOtDyti0KyM/vnSER7S/WxGOihqoS1SFwPGjrLpfQAseA+jDbVVh36cq6guGFHl6bVT8xdoyYKk6/m44l",
+       "h": "被偷走的是別人的「資料」，不是別人的作品。"
       }
      ]
     },
@@ -1327,9 +1662,9 @@ window.QUIZ_READ = {
       {
        "q": "刑法為什麼要訂「妨害電腦使用罪」？",
        "options": [
-        "限制學生使用電腦的時間",
-        "鼓勵民眾多多購買新電腦",
+        "規範網路上買賣商品行為",
         "保護電腦公司的商業利益",
+        "限制學生使用電腦的時間",
         "電腦遭干擾破壞會造成傷害"
        ],
        "a": "1hucg9z",
@@ -1351,13 +1686,13 @@ window.QUIZ_READ = {
       {
        "q": "「告訴乃論」是什麼意思？",
        "options": [
-        "法官直接判決不必開庭",
-        "告訴警察後就一定判刑",
-        "檢察機關可以主動偵查",
+        "目擊者提出告訴就會偵辦",
+        "警察蒐證後就能直接判決",
+        "檢察機關可主動進行偵查",
         "受害人提出告訴才會偵辦"
        ],
        "a": "4nkyur",
-       "x": "V5UMUmkbW19B50NBHEWXQ7Nm5vfy05FIH5AeMeDwCfb9TTtccGNZMhCt9qA/MMRo6e75IT1I42BkVvCBzddyGQb8+p0kzahnFORxBmlJlKbJ164+GJu5j0KxFtZgovosGtjbOAcZylxrb3bOpEx1tO3U9Md79sdhb4NNU2CMVsm0aGghMutRzc8wLZPk0RjmUZzYCIApk7n9HZMUM7XSGSRV8zxFH9YV6V1O+VOVg258Tjd1lXtnHUhyWoa6rqqxNzmpJCAlW11I",
+       "x": "V5UMUmkbW19B50NBHEWXQ7Nm5vfy05FIH5AeMeDwCfb9TTtccGNZMhCt9qA/MMRo6e75IT1I42BkVvCBzddyGQb8+p0kzahnFORxBmlJlKbJ164+GJu5j0KxFtZgovosGtjbOAcZylxrb3bOpEx1tO3U9Md79sdhb4NNU2CMVsm0aGghMutRzc8wLZPk0RjmUZzYCIApk7n9HZMUM7XSGSRV8zxFH9YV6V1O+VOVg258Tjd1lXtnHUhyWoa6rqqxNzmpJCAlV2FRij6d2tquWj7SU6OnMpHqVJBleKZCJssTSDLSGzfN3ed+ofz5MYxL33Rx",
        "h": "「告訴」是誰去告？「乃論」就是才處理。"
       },
       {
@@ -1371,6 +1706,30 @@ window.QUIZ_READ = {
        "a": "dm7ul2",
        "x": "UyLogp1e16UxOeWU6z087NBR9Xfti67mHBVb7usoJNRwiU1Jjbxtu6QvIOCqIgKgoc71iZZgNeUKirvayvuXimfMY4dOJKVWX1JwO2dr2cmyUObC6vnWmbBXef+3J/Hzvj6A/anEo6oau8TtaXuVWIzPt8mpBHvHf2fGTLvyt0aQkZJ20d7Hs4EnPHN3GnFuXLs+E+3TZkifu934rZuVTTs8bwKvDA1C4DmRz/fDsg==",
        "h": "358 入侵、359 ？、360 干擾——中間那條和「電磁紀錄」有關。"
+      },
+      {
+       "q": "有人入侵政府機關的電腦，目前沒有人出面提告。檢察機關可以偵查嗎？",
+       "options": [
+        "可以，這屬於告訴乃論",
+        "可以，這是非告訴乃論",
+        "不行，要等到法院同意",
+        "不行，要受害人先提告"
+       ],
+       "a": "1c0p9uz",
+       "x": "0HzrEjBtwPasqJztIeLj+KHgMcqYNSZ2DZ+IeMc/F4ikiyow07oAi6Kk/q76sZ6G5qcVN3/8i79YXDoxL/PHCRNvnsKcIUM/4Z0eaQXLRJ4V2+esszsHWDpLC+SBNQHP16U4cYS+XmeqGOxeXBhKxNMGxOFlgJiZtWQ71G05WaVmopAJ10kIAopmihFRv4K7rvdEItQfQxXfz/U=",
+       "h": "被入侵的是「公務機關」。這一條是要等人來告，還是檢察官可以自己查？"
+      },
+      {
+       "q": "小娟的雲端帳號被同學入侵，但她決定不提告。這件事通常會怎麼樣？",
+       "options": [
+        "學校代替她去提告",
+        "檢察機關不會偵辦",
+        "法院直接判決處罰",
+        "檢察機關主動偵查"
+       ],
+       "a": "1iyx5c5",
+       "x": "/Wyqdue8k8R1L/nbzsQKlYQ7ivTlCeJNcHp433YVNzLAida+l0BxH4B1mnonqJtlYF6fasMIvXycW/fsJDN2H1w1v+NHjjh5MxuuMEgIWJJHRU+zTWw+hOWFGmbPztfz+W4xLDFwsi7hzcXAszxzZ1uveAzlWN5sScsZLvcBY/50XHJQBra/dhbQkvGPKFC+5vo=",
+       "h": "入侵一般人的電腦是「告訴乃論」。受害人不告，會怎樣？"
       }
      ]
     },
@@ -1384,22 +1743,22 @@ window.QUIZ_READ = {
       {
        "q": "「狹義」的電腦犯罪是指什麼？",
        "options": [
-        "過程中有用到電腦的犯罪",
+        "犯罪的過程中有使用到電腦",
         "專以電腦或網路為攻擊目標",
-        "長時間使用電腦的行為",
-        "所有在網路上發生的犯罪"
+        "透過網路販賣違禁的物品",
+        "利用網路騙取他人的金錢"
        ],
        "a": "1azrejx",
-       "x": "mYgcwonXVkKk1eExWLTIi/bP8RWQSYcG7jiEpp1WXgsPRQpJgLAYFjxJeaAVhGkSjd48Yj3gBrtCgBOi31DZxoeyaj8Y6dXVK5XYd+RsQ5qlwvGjwxWFKEAcrWy5zflq0Xs9xuRpYVQLauVulndP2nl4hDLZoIndf/1u4V4rSLd4lIcaD9UghLar1UaXTziZg6kN8bXOB5RXJMVEzpv0fKXG1fHaQ8AGyAnyWV+kyyjNxhoHFH3dmzhsm7Ms+ScgspH74yrfqW6N/MqVWdgQ",
+       "x": "mYgcwonXVkKk1eExWLTIi/bP8RWQSYcG7jiEpp1WXgsPRQpJgLAYFjxJeaAVhGkSjd48Yj3gBrtCgBOi31DZxoeyaj8Y6dXVK5XYd+RsQ5qlwvGjwxWFKEAcrWy5zflq0Xs9xuRpYVQLauVulndP2nl4hDLZoIndf/1u4V4rSLd4lIcaD9UghLar1UaXTziZg6kN8bXOB5RXJMVEzpv0fKXG1fHaQ8AGwgjwV3ahyDjrxTYCFmHFlytnmq0x8iIHtoXe4gTCpGKB8tylU9QwDeOSzEGW5L1mwm4h8zFtkQYeNbzboyoy8d86Q+LZZSql5sTw",
        "h": "狹義：電腦本身就是被攻擊的對象。"
       },
       {
        "q": "用網路假冒銀行騙人匯款，比較接近哪一種電腦犯罪？",
        "options": [
-        "不算電腦犯罪，只是詐騙",
+        "廣義，銀行電腦受到攻擊",
         "廣義，網路是犯罪的工具",
         "狹義，網路是攻擊的目標",
-        "狹義，因為有人損失金錢"
+        "狹義，過程中用到了網路"
        ],
        "a": "1bclnf6",
        "x": "mwKYpyBJBqt5MAHjzAd3aU3k5PHMEiSJDy1n+hXrxPIF5tCiOtrk2tYRKY0AjFBlunQTfcnrMsW1+PiqcSvCyTcKZl8idrXnaTDozGrHZwiY4o1C09LEoleFXt0CdcyHWWs3xUsXpCZc3fXaGA2QPoJlqdqXBX4YHCWsSYujo7GbGKWbIShgCuiLadrD6s0JSEgx/V+5CJliOw+zIGb2aROHhmukxu5+iI50iWCx5nZ8TA0rKBsg99NyLK0XPm3UD1jeb9VWrna3knyircGyfg5OgcOc",
@@ -1420,13 +1779,13 @@ window.QUIZ_READ = {
       {
        "q": "為什麼透過網路犯罪的類型非常多樣？",
        "options": [
-        "網路上沒有任何法律規定",
-        "只有專家才會使用網路服務",
+        "網路使用者大多都是匿名",
+        "網路犯罪大多不會被處罰",
         "各種資訊設備都離不開網路",
-        "網路上犯罪一定不會被抓"
+        "網路上的法律規定比較少"
        ],
        "a": "12ejic8",
-       "x": "NcMRljDmHVT90ckEDTlibED665FIPEA8HHAlOofjn2OksyjgFITDJtgtfgV1NwVKymDp9hm9JAh/bFGrBFenMS1BvzlxuF8p7z+IOIeNGyi+kBO/Fj4Uy4EUEmW4CbfN/jyqw0bvcaHQnmk1zSKgZdtsI+emJ5//Y/zlojOaClp2EQH3kcj2q5wTMpiQZWU+2MDaL9yPq2/HBCrgzc6xtnTZC+oTWZBKrN1tYajNpYiw3PuZmBAtTwYzb6ORdvgxtd1+6VMlMr4UvTJ8",
+       "x": "NcMRljDmHVT90ckEDTlibED665FIPEA8HHAlOofjn2OksyjgFITDJtgtfgV1NwVKymDp9hm9JAh/bFGrBFenMS1BvzlxuF8p7z+IOIeNGyi+kBO/Fj4Uy4EUEmW4CbfN/jyqw0bvcaHQnmk1zSKgZdtsI+emJ5//Y/zlojOaClp2EQH3kcj2q5wTMpiQZWU+2MDaL9yPq2/HBCrgzc6xtnTZC+oTWZBKrN1tYajNpYiw3PuZmBAtTjMTboucdOkNtd5Y5E8ZMbw3vTJ/6Wn9EbQMhamMdGU/Zj4GxExr",
        "h": "現在幾乎所有設備都要連上什麼？"
       },
       {
@@ -1440,6 +1799,18 @@ window.QUIZ_READ = {
        "a": "gem4wl",
        "x": "nF70344BctmM0JP5aB6+psVLpnGG/GVupgxl2WnhsnJ4IfncCrQSRbA4grNldQFdYyI2HJans3n/4X7A0yZPdOLO5Hc5jjqlWih4AoehYTRbELLvgQS6EWkgcp/NzD9z5OWxlK+VNUvWlYPg1LsoqKhtMAQXp47bwb7OP4SAcaG5skkblVgq/m4fNlZqo+RC5ARxFhxwAiDJGu41u1eV8sxobEt1Qr7FKoAFbMURwhF18fxwnuzR37CCJQ8gBCxRqygoUO6uRV4Vo7TlhrKl",
        "h": "常見網路犯罪：誘騙個資、賣違禁品、入侵電腦；哪一個只是正常使用？"
+      },
+      {
+       "q": "駭客發動攻擊，讓學校網站癱瘓一整天。這屬於哪一種電腦犯罪？",
+       "options": [
+        "狹義，網站就是攻擊目標",
+        "廣義，學校因此損失金錢",
+        "狹義，過程中使用到電腦",
+        "廣義，網站是犯罪的工具"
+       ],
+       "a": "189w9m1",
+       "x": "2WwfXcBJ6BQREKLpxHesCpMuryf4eM5+ic5vj14FxxwiAZ0opK/6JKC17N+CvgO2daDy7bMUFkSeQdoNHcC1cxkXgdno9Px9kmgv8kuYtSE/VP6y6RCTagJoywJP6yt9Taqn6UgOEUM/MMHpown1ofZgcX1wnmPxwFrhq9RkC7EEWw1WoBlnyVCyz5AyJauof4eQcgrUdadNDCna4Fp5x7tu9FZzWuP9bLDdBks2v9bwkGzw04Q9EocejqYt",
+       "h": "駭客想打倒的是「人」還是「網站本身」？理由也要對。"
       }
      ]
     },
@@ -1454,9 +1825,9 @@ window.QUIZ_READ = {
        "q": "人工智慧除了帶來社會及經濟效益，還可能帶來什麼？",
        "options": [
         "新的風險或影響",
-        "更低的電費支出",
-        "全面取代學校教育",
-        "自動消除所有犯罪"
+        "更長的工作時間",
+        "更貴的網路費用",
+        "更慢的運算速度"
        ],
        "a": "10n0mi1",
        "x": "x+rU+0UAa8bZuXVDq4sP0pyB4fJpshlhCA58DbVbxIAEfc+4yghMF0g9FZpmk7iamykUPCYNsTQdUQxQZQvJjlyAbuI5GBHuooui+vrDXHK5132MCE9KdJl29IJbUjeuJwA6cuOxpq+Jqb66+YNq4db29K/qUIZz1gZ2zyE/EjQw8AcHR7eFxLcIWwO9JcRZ92Ub1Sn07uovwQZMcu+PFbW0telXwj58oRZ8gKaiVwWefomT",
@@ -1466,12 +1837,12 @@ window.QUIZ_READ = {
        "q": "全球許多國家在「不妨礙技術發展」的前提下，致力做什麼？",
        "options": [
         "建立 AI 的治理方針與原則",
-        "讓 AI 完全不受任何管理",
-        "只讓大公司開發 AI 技術",
-        "全面禁止 AI 的研究開發"
+        "由企業自行決定 AI 的規則",
+        "統一各國 AI 的技術與規格",
+        "暫停 AI 的研究與應用開發"
        ],
        "a": "kqgh85",
-       "x": "gdNTAKSc7zvK7UU0jMiehIofKSq03JxF7LjwO2EaSQlG+79YJA2hgwRcitTvBh2QPildta90795PuKOprI6q2plbnL4KHLC8GCvlE1W249CfDlefP48jSSRG0d4Gle8J6aW5wZB4G8ywKrbWJkzxPJs0kdHkpFhKM8jm+y6ygOfYhUnRxMs8obM/mZt+2WVTyJKpYVelIqDCDNucntBgVPrsibx1LlzYWXfbu1TrF3OT/iPJX0f1bONFeVZ3RS/LAqGgqkqsBUKgCSkXuIGJ+Q==",
+       "x": "gdNTAKSc7zvK7UU0jMiehIofKSq03JxF7LjwO2EaSQlG+79YJA2hgwRcitTvBh2QPildta90795PuKOprI6q2plbnL4KHLC8GCvlE1W249CfDlefP48jSSRG0d4Gle8J6aW5wZB4G8ywKrbWJkzxPJs0kdHkpFhKM8jm+y6ygOfYhUnRxMs8obM/mZt+2WVTyJKpYVelIqDCDNucntBgVPrsibx1LlzYWXfbu1TrF3OT/iPJX0bJRuBpR1Z3RS/LAqGgqkqsBUCMOikMv4a1+i0Cv0v+rdpivt/8YglGhnIp7w==",
        "h": "不禁止、也不放任，而是訂出「治理」的方向。"
       },
       {
@@ -1487,24 +1858,24 @@ window.QUIZ_READ = {
        "h": "簡稱「國科會」的那個單位。"
       },
       {
-       "q": "「人工智慧基本法」草案是哪一年制訂的？",
+       "q": "政府想推動 AI，又擔心侵犯人民的權利。「人工智慧基本法」草案的做法是什麼？",
        "options": [
-        "2024 年",
-        "2019 年",
-        "1995 年",
-        "2020 年"
+        "先開放使用再來處理問題",
+        "訂出基本原則引導發展",
+        "等技術成熟後再制訂法律",
+        "由各家公司自行訂出規範"
        ],
-       "a": "oojylt",
-       "x": "uoDc8QR+zw+WLsrdoZP8M4gPXr9JLeKhPe3oYkF5gN2VdN8ySIYEI0SFabKMyIaA1ra84sWgWM1YeOewuidjxLdKHpg0NGq/gsM17BYXrHmCwpTT4rgj+DdbXC/EW+EcQVVG3fwod90bIPhyFgMO+ag=",
-       "h": "這份草案是最近兩三年才制訂的。"
+       "a": "1co1vho",
+       "x": "EJ/BBwYGqw3dCxNVw509cAQgmNPYtcCFS9zlmDinGQ52m2ivC4esg1d44bV8ATO+XikkjTTnEoY4wKaw8HQYl4zQrBltzCWLECHk6NUP1kZlgSxroJPE3ljxBy95hxoYWvdUhR4LfIzwg2Yy5Oqk7JIIL4v5fM03OPlBXpjbw5B5KhUMzl6dkeJ5eu7Pwzyy7FgwLnNef1aoPih8DJoKu4N9KpkL2o7NMPAmEIUPhT2oBayM0kaOw885tZQg6Urz9U92ArgKVORHwnO2H2e/wq808EwF3Q==",
+       "h": "不是等一等，也不是放著不管，而是先說清楚大方向。"
       },
       {
        "q": "「人工智慧基本法」草案希望我國的 AI 發展達成什麼？",
        "options": [
         "促進創新兼顧人權與風險",
-        "由政府獨占所有 AI 技術",
-        "限制民眾使用 AI 產品",
-        "只追求最快的技術發展"
+        "由政府統一研發 AI 的產品",
+        "限制民眾使用 AI 的時間",
+        "優先追求最快的技術發展"
        ],
        "a": "15zpe16",
        "x": "qlFLoNpv61miZXc8gVZDBSVTwGB8DUzAM4/iHUQgWsVeUdy72jwnxuY32RG+yvZFJ7PuZBt0b+XOeMQZHxLNknk6rK6F7tL7FEvIiyL1YRGGbVRM4tjiFjD938b7vFl5Yqj/hJXwokHwup6uWreUrtGM2aMGy/s15lCzTuV6RoTA74N39XdYEOiNzaWhiYMZup5k74Uco/VE+Zmk2W+vi9aRWdxW3vlDWqeaEQwhjtXm187e8Z/lkhGomQkmSIH0wiBP+naCWBC46epvvAuQGmlZ",
@@ -1577,14 +1948,50 @@ window.QUIZ_READ = {
       {
        "q": "隨著網路普遍融入日常生活，使用者更需要怎麼做？",
        "options": [
-        "把帳號密碼告訴好友保管",
-        "減少使用任何網路服務",
-        "只用免費的公共網路",
+        "和好友共用帳號與密碼",
+        "減少使用網路上的服務",
+        "改用免費的公共網路",
         "提高警覺保障自身安全"
        ],
        "a": "xmb544",
        "x": "5ztr8oqwLsdq6m91u7Q6STuT1IKZR684Ie9EqOKTxvnodOEMvjmjwtW7QKFaErwQBlsycSt9iYB1GjAln3ZIMAZMzGwOQPuBndpBekCQ5kMzm3GeD516z7I8ozl7FoY75GvVPBISOwpEbDmQqHjhIsEe2o6Qry/S4pw/UtQZWXDFVT3cgUWRXO+zLQrRVdQYh3bu0ReLw/L0poEMfcgBCW4/2+7qJHmBdcBwFxxCQw==",
        "h": "網路越方便，越要對自己的安全怎樣？"
+      },
+      {
+       "q": "「入侵電腦」和「破壞電磁紀錄」容易搞混，下列哪一個配對正確？",
+       "options": [
+        "複製他人檔案是干擾電腦",
+        "盜用他人帳號是破壞紀錄",
+        "複製他人檔案是入侵電腦",
+        "盜用他人帳號是入侵電腦"
+       ],
+       "a": "13ij8so",
+       "x": "utkavUEAVefjCpCp9hEaAdjvo5kPnmPMgdOY+FtRWa0ICzAgJ45QBeVpDx+8Nqm+ui6Hs0JNB5X0BlES5nxwHcWF88qxXY0st3WKTiyw9r9kqlsvnH4pdIgnc5FcaUIomhZHJw8yOZIghlrhGqPOzMD6oiNUOGwwO6+O/b2o0jS5pw5AYKIRk5oSa9djlxVdCF3GRW8pZS5a2QYIfa8fXZtBQQ==",
+       "h": "一個是「進到別人的帳號」，一個是「拿走別人的檔案」。"
+      },
+      {
+       "q": "小芬看到公用電腦上同學的帳號沒登出，就把裡面的報告複製到自己的帳號。她說：「我又沒有猜密碼。」這樣有問題嗎？",
+       "options": [
+        "沒有，是同學自己沒登出",
+        "沒有，要猜密碼才算違法",
+        "有，無故取得他人電腦檔案",
+        "沒有，檔案還留在原來地方"
+       ],
+       "a": "b1zvie",
+       "x": "UThQxUC+MY085U77kE37vkDeSWjqb0TmHa8bqUkWeoYBVp+TsMPzZhPteSsDEpnH8tNcHogtsqOog9r+sayAeQkBqCoWruIpWz3LDzbcPzXq1KqS6toZzapSe1UcUZ33HnMvhRk9X8Hgks65pPTH593zpzonD9P5xrjEUVGc0Wwhhq6DZTeBHeD8woWOKfE7QY1SXD+Jl1ItyPRDUSgEX28su3XlmG6AswXIsolpX6grBrw=",
+       "h": "別人家的門沒鎖，就可以進去拿東西嗎？"
+      },
+      {
+       "q": "阿強猜中小游的密碼，登入後看一看就登出，什麼也沒買。這樣的行為怎麼樣？",
+       "options": [
+        "屬於普通的詐欺行為",
+        "仍可能觸犯入侵電腦罪",
+        "沒有拿走東西所以合法",
+        "屬於破壞電磁紀錄罪"
+       ],
+       "a": "nnomf6",
+       "x": "d0gUahlIe4xgteFXUSO2FQwtNLj92s9OE/SNqIaLbRsz9+6cbsMfVGkZ/EIjp09f0sWM1KGN4w571WQONQ1wKWrxfqIOGFwjJlaaN2ujMmgV3F9DmjyQDFRTM9HbEkIao/gypHJZgzXeJGzEMVEOIrR36wDTtShv7Z5zmeHNJqtnQmRC6rqh3B0yS8xzOI3jaOhBoys1kqG0BxWSlqRxAQikfb9IBxs2O9ZArloYvzg7Gaw7UgPfuojZybM=",
+       "h": "他已經用別人的帳號「進去」了。這一步本身有沒有問題？"
       }
      ]
     },
@@ -1621,16 +2028,16 @@ window.QUIZ_READ = {
        "h": "隱形眼鏡和藥品、醫療器材歸同一部法律管。"
       },
       {
-       "q": "違反藥事法販售隱形眼鏡，依法可處多少罰鍰？",
+       "q": "修改學校無線網路的密碼，為什麼算是「干擾」電腦設備？",
        "options": [
-        "五百元以上、二萬元以下",
-        "五萬元以上、五十萬元以下",
-        "三萬元以上、十五萬元以下",
-        "一千元以上、三千元以下"
+        "讓別人無法正常使用網路",
+        "因為登入了別人的帳號",
+        "因為複製了別人的檔案",
+        "因為在網路上販賣東西"
        ],
-       "a": "1fnhee",
-       "x": "LckFVNUMHgj8DZ1VCppnzkO4Lw4aYY3NRgSeGypxG73dk5gWIU4ab3gD04/97kbGtIWf/cI8pyB0kPTAW/RXFJD1egyuufOYkBH8QVftoVj20sTJesHQ0HvRWDacnXO+Q55ILQy7/QXImG1BNvCrAbI3lgFu/tGnqnvvIVQRER45Akbd9aZzvxYtySIFq3+ARwzGVZx+E1iGHpWB0Tk+nih1ffkD5iLRXroL0Yy/pEBnv5d4w8PTgJunOCCIuEFgU8UJbbmwj3Ra+/1ofSCCzHoIxBViPAU9uuQu85TI7CrfKlfWj/hf1z4=",
-       "h": "這個金額比個資法的賠償（五百～二萬）高，以「萬」起跳。"
+       "a": "jdg7gg",
+       "x": "lWry6OykyQWVd/VWcGBa/gzM8HWBB9BsX/vmdBhlYHXLAGw1RG8CIW9Kjkw7n83j1ECUDMJ96r+yU6hYFtGJCQaf4ykcmgJdUoKZjZwf7PsPUaHIFW8MYBP6L/+D+Aa/MRkKEa8FsQZ23zVaEpTtJ08ajF9M1PRsYIcXWHeLR9pQPIupvEVc8bU2AyjIsT83l+VRjZiRrSoIEtLxsYlBjvNqrYIONwuBhRZo3x76van+pzqsr+pD9nQjjUrLN9LGB+MgB4XXFNTif0VpYefoAYOM+1JieMIb8BrLU6/HJJBAELauax75SBZbbWOKZICEMamrAA+0MAkIq24TS+WB4f5bUg==",
+       "h": "密碼被改掉之後，老師的筆電發生了什麼事？"
       },
       {
        "q": "隱形眼鏡為什麼不能自己拿到網路上賣？",
@@ -1655,6 +2062,30 @@ window.QUIZ_READ = {
        "a": "1484z92",
        "x": "XMWA1V3KYVs5SDrtyilCpK6cfOJ37iqVNQPtugNq+ti3PFsgNELt15Z1ENNSERWUELi489H69XywxXu0emKajIhcevXVrxe+OjCtEI3r1E4+35Yo9jrvoMQEbIwoflMoElGMyE/4PVtwziLxD/NeQc1AC44C",
        "h": "小華想讓老師沒辦法做什麼？"
+      },
+      {
+       "q": "小均把沒用完的隱形眼鏡半價放上拍賣網站，他說：「我是賣二手，又沒有賺錢。」這樣可以嗎？",
+       "options": [
+        "不行，會違反藥事法",
+        "不行，違反著作權法",
+        "可以，沒賺錢就合法",
+        "可以，東西是自己的"
+       ],
+       "a": "tviwjw",
+       "x": "tOj6+yeEeHrDJcEkSlNBhbGNPI4SkoAMWNMr69iMeQQEaH3qKZL+lga8Oa4VnQnNfZxy7ZOK6T41l3OdjrJ8WE+ms7Fhz6Nom3wMkZt1otSoQg2FNVQW58HO2to3i+U63aHC8OT6/jtAclXvVo0mK8zF01LSQmXd7MdZOvB65aIby/ul9aEyct8Com7qpG3GZCf5O0BNhQG4fG+Jn5fEb6tkLkuUXcpWGmiE",
+       "h": "隱形眼鏡和衣服、玩具不一樣，它屬於哪一類物品？"
+      },
+      {
+       "q": "阿倫偷偷改掉鄰居無線網路的連線密碼，害鄰居一家不能上網。他恐觸犯哪一項罪？",
+       "options": [
+        "利用電腦設備來詐欺",
+        "製作犯罪的電腦程式",
+        "散布不當圖片或影片",
+        "干擾電腦或相關設備"
+       ],
+       "a": "1dbv24p",
+       "x": "HkMFaKs6k3V0xCVAYsFvNZwKuKwtPVg8Rcocdb0InECpapHPIYeYrrnqOac87dfMzEmBuFvK57yMCqBiyQYJCdQe3WZd/d6m727qtaeRJnS3LFqDLMwu4A00pIjTiN8zVnJeIsQS2MtBX7sqsfyDEkN6RK1CmOFL8RSJjfKhvjWjZ3LLbxa24t7jJ0Q8CRPeVO26YDc=",
+       "h": "他沒有騙錢，也沒有寫病毒。結果是讓別人「用不了」。"
       }
      ]
     },
@@ -1724,6 +2155,30 @@ window.QUIZ_READ = {
        "a": "jpybx5",
        "x": "qbYBJtQXg1lgGIo3uv/fMb2P33lIndjo/SFiaMxygEyP7QN765dN7mZXFJGB0X3I23sfdOfQ1hkhxjqdgJd0tdYCft0vTKa4V7eNdYe85lZ4OYZSO93D4NEzwK4kwD6QDSNroOAHDbQHl+gCCF/64MZ166AVIkMd8LRVCB+2dnHsBMfXJ4nnkfMoT24KLmcNqwqy9rIe",
        "h": "騙人的叫詐欺；透過電腦設備騙的，還多一條。"
+      },
+      {
+       "q": "簡訊說「積分快到期，點連結可以換手機」，還要你輸入手機收到的驗證碼。怎麼做最安全？",
+       "options": [
+        "先換便宜的商品試試看真假",
+        "先輸入，沒收到貨再打電話",
+        "不輸入，先向電信公司查證",
+        "轉傳給家人請他們也試試看"
+       ],
+       "a": "12389go",
+       "x": "GRdCWtt8AcAnXsWHvTQ/RFOjtBYO6a9+66q5NVPyoSh0fPb/VCohyCENda6FEhX3WqC1XXrbD0Q7cijxAvBP8q6pu3+hO8S7TH7tpI1tNzJkpBDODlXWCTDKKREKvPNqoCRlDUzhSwnegUnl9+q/EtNZ9I+VHA0tEfY/YhGG1YnN7w3z17gXDsT99RMD9R/BpGyQsLLAtdNqHP9jNAds4RcnA0ub5Etu4w/LF6OuQhkzd3yTv/X6eRN1",
+       "h": "驗證碼一輸入，錢可能就付出去了。應該在輸入「之前」做什麼？"
+      },
+      {
+       "q": "小玲把別人傳來的色情圖片連結，轉貼到公開的社群。圖片不是她做的，她會有責任嗎？",
+       "options": [
+        "不會，她只貼了連結",
+        "不會，她沒有收到錢",
+        "會，散布也可能觸法",
+        "不會，圖不是她做的"
+       ],
+       "a": "tp42sd",
+       "x": "JqJ/8fNZxz8G9URvZjNipF2DJLp6mcBtAW0Wv5JiEw2nHsMs75PW8YbhJ1c7pxxg8dXo7doTiagOYwRivoAElx02pBv4+RdgqKU2XvEQEs7roOofKi6WITI0NHusrYbtwagecSS6uWp3n0DkE+BVIPRfL43kBOC+zGSUoAjC1+keGrVGGKfczwtNE/pQTlOR+bwDHDjQBmo2oiZw495hzJTAb8LEC+oxuzAjPlDE7m//2UDq1Az770ZXIxNNrVuqvWtCRh5dLxS644lfbW/z+yTOG6jqC0XHqKhQ5qo=",
+       "h": "法律管的不只是「製作」的人。讓更多人看得到，是什麼行為？"
       }
      ]
     }
@@ -1744,10 +2199,10 @@ window.QUIZ_READ = {
       {
        "q": "擅自重製他人著作，哪一種情況的刑度比較重？",
        "options": [
-        "只擅自重製給自己用",
-        "符合合理使用的範圍",
+        "重製後留在家裡自己看",
+        "重製後和家人一起欣賞",
         "重製後意圖銷售或出租",
-        "僅供個人參考使用"
+        "重製後放進隨身碟備份"
        ],
        "a": "1xiux4k",
        "x": "e7Yu4nbGGmO0RhFB18PrB82N95PHMbZWgCeVfE+2G/Rwh9c3PBmaXujXIArAlpG4SWeQGiEewhTx/V6OlqWjOAPqXR1wnvidU6j36qHDmXEM4Vq0HfZEEeMAQjUw3KYk6myiQwck26hq/QZhAX2N1aj9uo0TeeCePzuPk34+ajOyqIx/7ndNPfS6J2ANiWltc7giXNaJuPt7YhwXA1NgvACnP/1XM1Jr6b8zT229RGvLo7a/s9CgLk0ji6kuuGj/m1w7Kw3Z",
@@ -1800,6 +2255,30 @@ window.QUIZ_READ = {
        "a": "1vsneys",
        "x": "dQ4CgAMfXDPl61XaejTkPwuBYz7jrqsyT5TX3qotM6kVYL7rTJ4szsXW3yXpD/8O5bjVivdD61+L7fCDToXESZsWLNH/uvhJ8n+7Dk4DN8JPMZylaUl48bF8LpB0fWuYSNkF46uYa/cnDTAzmJLvYGAo0SVC/IMiHDSWsFbCZW91XpMSH8yqiQT78Nvu3S01fbIZ1HijlRFX3QYjs0lcuUNdpFTMOcG0kONvLxLgdDgl",
        "h": "預告片的權利屬於電影的權利擁有者，要經過他同意。"
+      },
+      {
+       "q": "甲和乙都沒得到同意就改作同一首歌：甲用在課堂教學，乙拿去販賣。誰的刑度可能比較重？",
+       "options": [
+        "甲，影響的人比較多",
+        "一樣，歌曲是同一首",
+        "一樣，都是改作著作",
+        "乙，目的是銷售牟利"
+       ],
+       "a": "1mpnu5w",
+       "x": "iuI6dowH8wcyEK5/EGfUyk/KnVnjw4LeEg575yFk2J/bBiLlgunmfmAQ3gGDQMaLm7g9ZPozDa7o20Y3lWmqlqK4wqlJ2wvkXydRO3XqPUi2C9nCUl/iYjt2TSJqG5mcT8HWGb1axqs4+ujerQoh4y6jTIWKrldq1Nzcpl0ZGvx9ZdrDmrslyLdD/+BOnamti0+6VicsUMlLZEQE9suBcXZMDiMw0IaSZPB1oEgkuXleBuWFU4JTqyxfLsTlTuWsxJmEyOAm4qKUyRAq",
+       "h": "做的事一樣，差在「拿來做什麼」。"
+      },
+      {
+       "q": "小傑把下載的電影燒成光碟，在網路上一片賣 50 元。這屬於哪一種情況？",
+       "options": [
+        "個人參考合理使用",
+        "擅自公開播送影片",
+        "擅自改作他人著作",
+        "重製並且意圖銷售"
+       ],
+       "a": "w9yxcg",
+       "x": "a2yLfbOxh0dkja8aIna+5RT5paNjO0LpBEITYrJgFHoP1JTkD9ZyTr4BEqeu2+iEomeG8/6GvVaE+AGTqSKqyLCzmWg2k0DwiIHRE6j+XBLv+ACEg1jXysutbHlCcWTTIiHULkpEMLc5X9mluDuEiD7EuudBiCjpJ6mIo66Bvj+s/KI8quo/tvOOAeVrJBvjuRcoMghteDBASuP//Y09CWCckH0/PCFpDJq5yY2hyJBn0INz",
+       "h": "「燒成光碟」是哪一個動作？「一片賣 50 元」是什麼目的？"
       }
      ]
     },
@@ -1839,9 +2318,9 @@ window.QUIZ_READ = {
       {
        "q": "公務人員假借職務之便故意違反個資法，刑責會怎樣？",
        "options": [
-        "因為是公務員所以減輕",
-        "只要道歉就不必處罰",
-        "改成行政罰鍰就好",
+        "減輕刑責至二分之一",
+        "改由所屬的機關負責",
+        "改處以行政罰鍰即可",
         "加重刑責至二分之一"
        ],
        "a": "b5pu62",
@@ -1863,14 +2342,26 @@ window.QUIZ_READ = {
       {
        "q": "同一個個資外洩事件，如果 20 人以上受害，可以怎麼做？",
        "options": [
-        "要求系統商道歉",
-        "集體轉學到別校",
+        "申請國家保護",
+        "要求公開道歉",
         "提起團體訴訟",
-        "改申請新身分證"
+        "聲請停止上課"
        ],
        "a": "1dn1cv8",
        "x": "lzfSHng1FqZgo93UU1x77/yI3YO6lzw0Rr4JR6QCAjvkuGRDb4CmDS+UMuO/m+ihqec9tMh4s/eDUEZyi3GEXYiPPw0mjc46adQQ/pkLzFc6ZGhpQb+ALztcN8yEytwuf7eQUr2DlOSRL7IXTXqnTjXp87hcI7VtFlnrFagv6dh8oTMuBEyEp/r0UQcMgt7Mq8bg",
        "h": "很多人一起告，叫做什麼訴訟？"
+      },
+      {
+       "q": "戶政事務所違反個資法的規定，造成民眾個資外洩。民眾的損害應該怎麼求償？",
+       "options": [
+        "由民眾自行承擔損失",
+        "申請國賠，由國家負責",
+        "向開發系統的廠商求償",
+        "向承辦人員個人去求償"
+       ],
+       "a": "1hc47z3",
+       "x": "Un4Afu0mz+VXRFkjPW61olXv4Relw3oFbqWHpdkzG+ATZSLV0cRo79sZ2KIpQknQacOQ36Z8k8kGuwf7t0POD3lUD8wVLBlfLKGZuVYDnSivGhlqUgN0h+6e5S4+1PGO+L1q/7PqpelXhlhg+5Z0PI7Y4Yw722RInCzZ8+1gTD5K7IJD5dTHsqP7aAfgqA5oPMefd3Q0nHUXIUrcTsCJEIHmlFic8yDrLxNA0DET",
+       "h": "戶政事務所是「公務機關」。公務機關造成的損害，最後是誰負責？"
       }
      ]
     },
@@ -1887,10 +2378,10 @@ window.QUIZ_READ = {
       {
        "q": "非公務機關因違反個資法被處以罰鍰，負責人會怎樣？",
        "options": [
-        "由員工替他繳罰款",
+        "以公開道歉來代替罰鍰",
         "被課以相同額度的罰鍰",
-        "完全不必負任何責任",
-        "只要寫悔過書就好"
+        "被課以一半額度的罰鍰",
+        "由承辦的員工代為繳納"
        ],
        "a": "jf9xy1",
        "x": "3IFEKjEKg0slkEJndkgrzc2dzFChfMdFvgSAulSssMtcmIHJb/KcFRa2wdJ/oo9IjUJNhOuw6/XPur4JMcrWY697xl+9jA0GisxaE0TTzjM+6NOeVmwXy5kp7ftttbsxhbFEI7Kphoc6kRcaRt5puLQSKsD/sY+oM8oaPOyKUXFBiK8/dsP5ZSIsZP0ptZ1uy51GR0Xdwy/0Rhm/oZ9pH6vZhLCGU9Qwg+sQI1UXFb+qjwLEr0h8IPerK6Z6oToX",
@@ -1911,10 +2402,10 @@ window.QUIZ_READ = {
       {
        "q": "違反個資法，要負哪些責任？",
        "options": [
-        "只要民事賠償就好",
-        "只負刑事責任坐牢",
+        "民事與行政，沒有刑事",
+        "民事與刑事，沒有行政",
         "民事、刑事與行政責任",
-        "只要繳行政罰鍰"
+        "刑事與行政，沒有民事"
        ],
        "a": "1narsup",
        "x": "9aehdIJX4B8POI8Ekulcgz8ISKm3wzh13H2ph68nRnH5pNXYlJX/vAwUKdTQY9mYW2ROyzCiJzGYTF6DiN50dtlkyMuFZ9EB/HMEiFF78d0jF8TRJJGaXUPpzNFlccnqe2iwk9TGh1GAJnBcxtrYwOoCohysUQTCnVtDaMYse4Ylg0LNDGbSu9YdiCfb9ALbqca4GmASYRwi0ESlhTdIxfHhbajcQVu5fp3aWdnAYUSTOQ9xC4Pa5bjODaj5",
@@ -1935,14 +2426,26 @@ window.QUIZ_READ = {
       {
        "q": "托比的雇主（電信公司）在什麼情況下，也可能連帶負賠償責任？",
        "options": [
-        "公司生意太好",
-        "門號申辦太多",
-        "員工年資太淺",
+        "未公開員工資料",
+        "未收取查詢費用",
+        "未保留客戶門號",
         "未盡到監督責任"
        ],
        "a": "1dws76n",
-       "x": "k/Pda9VK3H7325C/FPTT4rDGOlQsBtGcgw4A53dtfLKpUQ0QiUJWeKI7bOkXbciohjD/t2BWLLH64jRFnxgv8AygVXuIleatTzbwqUy6dNyxEiusauFFGGX4Vr8U4fMIzAXfJ6StFKMI7SoxFsV/bMfVFtpU/PTwuf0sW3t4KE0tHmeZt/ikZtUi+N86aJeVsKl++PbLsfysMDVzHzwm",
+       "x": "k/Pda9VK3H7325C/FPTT4rDGOlQsBtGcgw4A53dtfLKpUQ0QiUJWeKI7bOkXbciohjD/t2BWLLH64jRFnxgv8AygUkylmuG8TBLwqUGmdsiqGgqGathMGkLpXpg94d06zQLWJ4mzG6wW7S4XHNZxbOnQF/Nu/d/1sfwXUHhpKVs0HmCxuM6Jac458tsFb5m5vKNB+P37sc29PQ5rGQQSZHcYXH02/t6rRzSAHBKqMWgw",
        "h": "公司如果沒有好好管員工（例如沒簽保密切結書）。"
+      },
+      {
+       "q": "電信公司怕員工偷查客戶個資，自己也要連帶賠償。公司事先怎麼做最有幫助？",
+       "options": [
+        "等有人申訴再來處理",
+        "讓員工自行保管個資",
+        "要員工簽署保密切結書",
+        "請客戶定期更換門號"
+       ],
+       "a": "3efcry",
+       "x": "8CETgOqjm7hPy6iMhXtqcAgbtUFuUTgsdVfN6VhgA3/aPGu2Ln3zU7HY/xQ6+qy2LcIe2lmiLEGWo8aIAQ66Ee2J6VmKSWHe95iSAOQI1oRKFaIRLuxJMQFUHpCV3J0RhO9fhaImrLZHaiK8tT2ViK719E+pebVxraaeK8vU1EF7KkFxPEEvGxUU39wCML2X+5e2kGKG0V/0koSuHWGVI9givwEoF4RS8ZIStMC/Cb44HDcdGPHp1yji/CqXnPHBLyq9FVMyY757",
+       "h": "公司要證明自己有「監督」、有先做好防止。哪一個是事情發生前就做的？"
       }
      ]
     },
@@ -1972,10 +2475,10 @@ window.QUIZ_READ = {
       {
        "q": "判有期徒刑三個月、可易科罰金每日 1,000 元，代表什麼？",
        "options": [
-        "坐牢而且還要繳九萬元",
-        "只要繳一千元就好",
+        "坐牢並且再繳九萬元",
+        "坐牢之後領回九萬元",
         "坐牢或繳九萬元擇一",
-        "坐牢三天就能抵銷"
+        "繳一千元來代替坐牢"
        ],
        "a": "vvyfuk",
        "x": "SxTVoT34nIKjzmj/xsc4cTyS+n0TtO+e1RtxorOuUk5I50dwnkyBBUoGz578FJtBfuGu5IEWQaf2w27AOzUnB/QKLbJEBWAhCNoDANQ8cU+9wSW3f0R3lWvupMD38NZFRU8Ki7B2/RBCKKkzKPBJtjXs0Oe8tdMAY8qpKHKAMCcPXO4uywA/5NEVDUUFSCv8++YuhNFVAMiuCtmQU3SQRvIpIvyVGq4nMqkwNq2w+qz5",
@@ -2016,6 +2519,30 @@ window.QUIZ_READ = {
        "a": "18chumm",
        "x": "xqdqqeegNzp1z0a0x1KFMeVcV/1nG9KtXGDZutQU7U+Wnw5NtXnzVs2qDAftJmzMbW0j0pDFLfx5he+JnxVNYFdeFG8JPhV/+KXN/J9XEqFmtRWPqXBP4bohhEYw9NWGBMigtIT3z9N3F6BawQVSnRJVTwfRui3WADqGGtRea3bMsIpbo6sFlELCseownsqQzaRenL8MTPD4hmXyr3Z1e2VCbVYRt8J5+fYzLVvVooRk99js",
        "h": "跟「賠錢」有關的是民事還是刑事？"
+      },
+      {
+       "q": "判「有期徒刑三個月，併科罰金 90,000 元」，代表什麼？",
+       "options": [
+        "繳錢之後就不用坐牢",
+        "坐牢三個月還要繳錢",
+        "坐牢或繳錢兩個選一",
+        "坐牢之後就不用繳錢"
+       ],
+       "a": "1rfrnwx",
+       "x": "CGuIUxFyv4VL7pqabq+NoGjYhcjPRPr89n/kYMzDBn7tDGFvOfKxrgHDLXbacsO56uHgdgY2HSZFSOUbv8KfA23cwfpBYP7rXAnLP/rNtaZaIC1cm3ZT7xDdt+vF+196sxhE9fVPRX3MIJdwxkJCexH/qXcw6jLwJriM8LbJXRf5TYOnh8igT0Fc7QPVaM2IHChrptbIpy9ZZZE=",
+       "h": "「併」和「易」差一個字：一個是連帶，一個是替代。"
+      },
+      {
+       "q": "酒醉駕車被法院判三萬元，和交通違規被警察機關罰三千元，兩者有什麼不同？",
+       "options": [
+        "兩者都是罰鍰，金額不同",
+        "兩者都是罰金，金額不同",
+        "前者是罰金，後者是罰鍰",
+        "前者是罰鍰，後者是罰金"
+       ],
+       "a": "tydj8k",
+       "x": "C+1JnJ3rHRRcnR2BQr5p+EIWiLESYOh43ajQ815MysX+Q0tGMGpX6PQc7sTuEJnGiEcN+WkEpQKZxTvxfRW8JP+OP2RpzkqQY4N5mg6HH160nP9HbuBc9mXAhkIEk+xjcQIhSB5Wub1aoLbsCPHuEnTkEHon0YvjKPgHk2BSz3RJ1jcf1mN20ruK9uykZA+xbC24IWasQbprjxR9",
+       "h": "看是誰罰的：法院判的是刑罰，警察機關（行政機關）罰的是行政罰。"
       }
      ]
     },
@@ -2069,10 +2596,10 @@ window.QUIZ_READ = {
       {
        "q": "生成式 AI 產生的圖像、音訊或影片，屬於哪個等級、要負什麼義務？",
        "options": [
-        "高風險，需要合格評定",
+        "高風險，需要通過合格評定",
         "有限風險，要負透明度義務",
-        "不可接受風險，全面禁止",
-        "最小風險，沒有任何義務"
+        "不可接受風險，要禁止使用",
+        "最小風險，沒有應負的義務"
        ],
        "a": "1lj09lv",
        "x": "j6lGFa/8QkZfuivew2lmHA0R/25ozWFXBmTE7K15Nz6RPPySeQme80Vogay946OcvXaHojeuyUXladg7+d8Dd1iDzqAYxPXnEerQ/+CCj3rkAxkL9cIjRzxsKSvkKukgE8gUQHDT5ADnoFATc/vQZuLcN0OyPB62Eadq4cSTYFSd8fnQ+sTQJ5mA7CpQmiHHJ4JlwdRG97wgMKRIYnduwjT+V4vZqhZMMZY+yyxcKTwXghCtHRybjhT0e03YIzw=",
@@ -2081,14 +2608,38 @@ window.QUIZ_READ = {
       {
        "q": "臺灣《人工智慧基本法》草案的七大基本原則，「不包括」哪一項？",
        "options": [
-        "追求最高獲利",
+        "產業獲利優先",
         "透明與可解釋",
         "人類自主",
         "公平與不歧視"
        ],
-       "a": "1ihaicd",
-       "x": "QrIPgn24zk2OA7gnPKJjd+hd58xJMddoXQWDperfES4x5e0lLMBM8eUK7m9WfrFjaDcSHoK+5e4YUxypJOlvjHuQs7vWboH0/HnlX1Ur7KuMgcboX/mvcPDupAarwHUTU1YDyPe6p9zosFEw9HTWtZ6tZMv6TUm9RR0PiIL+aEcRHZzGFy+t7U+/IPk44Bv3IVS3YwBo9y1s1TClGZWS2OXBCYyZYt0MjcI3ynQ+Xix+aiZvUSj/j3jcQKVAsu/kboCipN/6lWSjfC1KRc3tnRAI7Xv9g3B+/aJD2jCVfCmPfKFW1DUpHgx3n+8AgiJO",
-       "h": "七大原則都在保護人和社會，有沒有一個是在講賺錢？"
+       "a": "5i6tjl",
+       "x": "3aiUhH4dwBTbXBeKFyZovZSHKKxXr/PU8f+5ZY1hxSDVrVb51XQgLz+x6gElwDTsTME9IBPKHriEM86ETSwdhUCmGKKhHaFVy4n9CDHJtLPIV8nwXuIZZ5ArAgBl0spgIz75R3J9871J46az4t5akzqq7Zw61efLXNUxdaYi1MlNSTAbgEf1gk6rwt0a/C7eCx/H6Rk7sBpGnJxlXsdalBLsUUxKN/wJsiNHPxVuXnftPgQDgeprU8YPmvNDKxLLCtjBdoUZoRZFbdEeP73ZCUYtNuWNL1ytEz8m",
+       "h": "七大原則都在保護人和社會。哪一項是以賺錢為主？"
+      },
+      {
+       "q": "公司用 AI 系統分析應徵者的履歷、幫忙評分。在歐盟《人工智慧法案》中，這屬於哪一個風險等級？",
+       "options": [
+        "有限風險",
+        "最小風險或無風險",
+        "不可接受風險",
+        "高風險"
+       ],
+       "a": "1yr0dn1",
+       "x": "Raif/Ai8LEG2Dz+ZsYqD/WDL9t0QPvQ36KeL9SZFrKJGG8jbsrry72jb9YSVa+uioa3wYDjw/P6Ju1/4lyel5BcGIEz+WYmiN5qKnLBdiQjUJpV9ff2TqZ8V2EVcnsSdftgNfki1ku5ZAYFeu55JA5QmttlaTQf7oWMBGKBKKOVt5V299saYYIWAgdTfRnGNvvNOdwjd8tdLFKxK",
+       "h": "它會影響一個人能不能得到工作，影響很大，但沒有被禁止。"
+      },
+      {
+       "q": "下列哪一種 AI 應用，在歐盟《人工智慧法案》中是被禁止的？",
+       "options": [
+        "自動過濾信箱中的垃圾郵件",
+        "分析求職者的履歷並且評分",
+        "公共場所即時遠端識別人臉",
+        "輸入文字自動產生圖片影片"
+       ],
+       "a": "1e5pux7",
+       "x": "Fzw82LHAjH90PjcBIvKLgDaTrtsRKixSaoxxMd8ZewjfDJZ9O4FwcuhRBMr7YvgOFLxY6VQB4zKKgz2Om9Y6Fqbi78OnUpBUkre0+H5RClPw5jnXkEMgJYtZbbbK6LVFhlk8F8/x2ahvlvpWki2Qc80DHPLFY74fAbiIbFBPnHXZ2datOENlK8cdfXQ696QNcaR8XFJ/i6JjN9dxwSscgkXjSdASpuPsBTKh2VJlezrdqBgMbu5HaW9EIuG6FrRVs3+Ph6MgpMF1prOpiEgDbpdHoAoBLpXsOk49h2r+iITbQWruQiW8iQ==",
+       "h": "哪一種會讓每個走在路上的人，都在不知情的情況下被認出來？"
       }
      ]
     }

@@ -15,7 +15,7 @@
      五個人的實驗室（minlab）證明不了這句話 —— 五個人**真的**一眼就看完。
      一百個人才會痛。痛過一次，第 6 關要寫的迴圈才有理由。
 
-   三題（老師 2026-08-17 選的）：
+   三題：
      ① 找出最矮的　　　　→ 用眼睛掃一百個，會漏
      ② 已排好 10 個，找第 11 個 → 那就是選擇排序的第 11 回合
      ③ 比速度：你 vs 電腦　→ 重點不是誰快，是**電腦不會漏看**
@@ -31,7 +31,8 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '2026-08-17-bigfind';
+  var VERSION = '2026-12-28-bigfind';
+  var LIVES = 3;                 // 每一題幾顆愛心（和「動手試一次」同一套，見 labshell.js）
 
   /* ── 規則（純函式）───────────────────────────────── */
 
@@ -43,17 +44,6 @@
   function makeCase(n, rnd) {
     rnd = rnd || Math.random;
     n = n || 100;
-    /* ⚠️⚠️ 2026-08-17 老師問「每次的最小值與 100 個數字是固定嗎」——
-       查下來：組合每次都不同，但**最小值幾乎固定**。
-       原本的池子是 120～199.5 每 0.5 一格（160 種），每次抽 100 個
-       ⇒ 120 公分被抽中的機率 100/160 = 62.5%，
-         實測 400 次：最小值是 120 的有 249 次、120.5 有 97 次 —— 兩者就佔了 86%。
-         學生玩兩次就會發現「找 120 開頭的那個」，題目等於白出。
-
-       ⇒ 改成：**每一題的身高範圍自己浮動**。
-         起點在 125～148 之間隨機，往上 42 公分（都在國中生的合理範圍），解析度 0.1。
-         這樣最小值可能是 121.4、也可能是 149.8，猜不到。
-       ★ 0.1 公分看起來也更像真的身高（163.7 公分）。 */
     /* ⚠️ 範圍要**像真的國中生**：125～190 公分。
        原本寫 118～202，最高那個 202 公分不是國中生的身高，
        學生一看就知道是亂數，人群的說服力就沒了。 */
@@ -103,7 +93,7 @@
       why: '五個人你一眼就看完了。一百個人呢？' +
            '你剛才是不是也「掃了好幾遍、怕漏掉」——<b>那個感覺就是重點</b>。' },
     { key: 'next', icon: '📥', name: '找下一個',
-      ask: '最矮的 <b>10</b> 個已經被搬到「已排序」了（畫面上<b>打勾</b>的那些）。' +
+      ask: '最矮的 <b>10</b> 個已經被搬到「已排序」了（畫面上<b>插旗子 🚩</b> 的那些）。' +
            '<br>剩下的人裡面，<b>下一個</b>該搬走的是誰？',
       why: '這就是選擇排序的<b>第 11 回合</b> —— ' +
            '每一回合都在剩下的人裡面挑最矮的。做十一次，就排好十一個。' },
@@ -125,6 +115,9 @@
     '  background:#e2e8f0;color:#475569}',
     '.bf-step.on{background:#6366f1;color:#fff}',
     '.bf-step.ok{background:#dcfce7;color:#166534}',
+    '.bf-hp{margin-left:auto;font-size:16px;letter-spacing:2px;white-space:nowrap}',
+    '.bf-hp + .bf-timer{margin-left:6px}',
+    '.bf-yard.off{opacity:.45;pointer-events:none}',
     '.bf-timer{margin-left:auto;font-size:13px;font-weight:900;color:#6366f1}',
     /* ── 一整片站著的人 ─────────────────────────────
        ★ 為什麼要畫成人形而不是一格一個數字
@@ -136,14 +129,6 @@
        ⚠️ 所以人形的高度一定要跟著身高變，不可以全部一樣高。 */
     '.bf-yard{background:linear-gradient(#f8fafc,#eef2ff);border:1px solid #e2e8f0;',
     '  border-radius:14px;padding:10px 8px 4px;margin-bottom:11px}',
-    /* ⚠️⚠️ 一百個人**一定要一屏塞得下**。
-       2026-08-17 老師：「不在同一個頁面內顯示全部的人，不好選擇與比對」。
-       ★ 這一關的動作就是「掃一遍、比一比」——
-         要捲動的話，學生看不到全部，也就無從比較；
-         而且捲上捲下更容易漏看，那不是這一關想製造的困難。
-       ⇒ 20 欄 × 5 排。一排 20 個人在 4xl 寬度下每人約 40px，
-         放得下 11～15px 的人形，總高度約 300px，一屏看得完。
-       ⚠️ 手機窄，20 欄會擠成一條線 —— 改 10 欄 10 排（那時本來就要捲）。 */
     '.bf-row{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));',
     '  align-items:end;border-bottom:2px solid #cbd5e1;margin-bottom:6px;padding-bottom:2px}',
     '@media (max-width:640px){.bf-row{grid-template-columns:repeat(10,minmax(0,1fr))}}',
@@ -237,6 +222,7 @@
     var cleared = {};              // 過了哪幾題
     var msg = '', kind = 'info';
     var tries = 0;                 // 這一題點錯幾次
+    var hp = LIVES, fails = 0, over = false, wait = 0, tick = null;
     var mark = {};                 // 畫面上的臨時標記（點錯／點對）
     var doneSet = {};              // 第 ② 題：已經排序好的那 10 個
     var t0 = 0, mySec = 0;         // 第 ③ 題的計時
@@ -252,12 +238,6 @@
 
     function render() {
       host.className = 'bf' + (opts.big ? ' bf-big' : '');
-      /* ⚠️⚠️ 第 ③ 題還沒按「開始計時」之前，人群要**蓋起來**。
-         2026-08-17 老師：「第三個要按計時開始，但是我可以先找到再開始」。
-         看得到的話，學生先慢慢找到目標、再按開始、再一秒點下去 ——
-         計時量到的是按按鈕的速度，整題就白出了。
-         ★ 蓋住而不是不畫：學生要先看到「等一下要面對這麼一大片」，
-           心理準備和實際開始是兩件事。 */
       var hide = (task().key === 'race' && !cleared.race && !t0);
       host.innerHTML =
         tipHTML() +
@@ -270,13 +250,20 @@
                 '<div class="tx">一百個人已經站好了，先蓋起來。' +
                 '<br>按下<b>開始計時</b>才會掀開 —— 到時候再找。</div>' +
               '</div></div>'
-          : '<div class="bf-yard" id="bf-yard"></div>') +
+          : '<div class="bf-yard' + (over ? ' off' : '') + '" id="bf-yard"></div>') +
         (msg ? '<div class="bf-msg ' + kind + '">' + msg + '</div>' : '') +
         (allDone() ? doneHTML() : '') +
         barHTML();
       grid();
       wire();
+      /* 三題都過了：總結和「完成」按鈕在一百個人的下面，畫面外看不到 ⇒ 捲過去（只捲一次） */
+      if (allDone() && !told) {
+        told = true;
+        var dn = host.querySelector('.bf-done');
+        if (dn && dn.scrollIntoView) global.setTimeout(function () { try { dn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 60);
+      }
     }
+    var told = false;
 
     function allDone() { return cleared.min && cleared.next && cleared.race; }
 
@@ -294,6 +281,7 @@
           return '<span class="bf-step' + cls + '">' +
                  (cleared[t.key] ? '✔ ' : (i + 1) + '. ') + t.name + '</span>';
         }).join('') +
+        (allDone() ? '' : '<span class="bf-hp" title="點錯少一顆，用完要換一批人重找">' + '❤️'.repeat(hp) + '🤍'.repeat(LIVES - hp) + '</span>') +
         (t0 && !cleared.race && task().key === 'race'
           ? '<span class="bf-timer" id="bf-t">計時中…</span>' : '') +
         '</div>';
@@ -377,14 +365,14 @@
     }
 
     function tap(i) {
-      if (allDone() || auto) return;
+      if (allDone() || auto || over || cleared[task().key]) return;
       var t = task();
       if (t.key === 'race' && !t0) {
         say('info', '先按「⏱️ 開始計時」再找。');
         return;
       }
       if (t.key === 'next' && doneSet[items[i].id]) {
-        say('info', '打勾的那些<b>已經排好了</b> —— 要在剩下的人裡面挑。');
+        say('info', '插旗子 🚩 的那些<b>已經排好了</b> —— 要在剩下的人裡面挑。');
         return;
       }
       var want = answer();
@@ -396,17 +384,38 @@
                     t.why.replace('%c', compares(n)));
         return;
       }
-      tries++;
+      tries++; hp--;
       mark = {}; mark[i] = 'bad';
-      var d = items[i].h - items[want].h;
+      if (hp <= 0) { out(); return; }
+      /* ⚠️ 不可以說差幾公分：減一下就是答案，不用找了 */
       say('bad', '第 ' + (i + 1) + ' 個是 ' + items[i].h + ' 公分，' +
-                 '但還有人比他矮 <b>' + d.toFixed(1) + ' 公分</b>。' +
+                 '但<b>還有人比他矮</b>。' +
                  (tries >= 2
                    ? '<br>⚠️ 一個一個看很累對不對？<b>那正是這一關要你體會的事。</b>'
                    : '<br>再找找看。'));
     }
 
     function say(k, m) { kind = k; msg = m; render(); }
+
+    /** 愛心用完：這一批人先不能點，等幾秒，再換一批人重找同一題 */
+    function out() {
+      over = true; fails++; wait = Math.min(15, fails * 5); t0 = 0;
+      say('bad', '❌ <b>愛心用完了</b>。試試看：<b>一排一排看，心裡記住目前最矮的那一個</b>，看到更矮的再換掉。');
+      global.clearInterval(tick);
+      tick = global.setInterval(function () {
+        if (host.isConnected === false) { global.clearInterval(tick); return; }
+        wait--; if (wait <= 0) global.clearInterval(tick);
+        var b = host.querySelector('[data-a="again"]');
+        if (b) { b.disabled = wait > 0; b.textContent = againText(); }
+      }, opts.fast ? 20 : 1000);
+    }
+    function againText() { return wait > 0 ? '先想一想……' + wait + ' 秒' : '換一批人，再找一次 →'; }
+    /** 換一批人（題目不變）。第 ② 題的「已經搬走 10 個」、第 ③ 題的計時都重來 */
+    function fresh() {
+      global.clearInterval(tick); over = false; wait = 0; tries = 0; mark = {}; t0 = 0;
+      items = makeCase(n, opts.rnd); measure();
+      doneSet = task().key === 'next' ? lowestK(items, 10) : {};
+    }
 
     /**
      * 三題都過了之後的收尾。
@@ -430,11 +439,10 @@
       var t = task();
       var b = [];
       if (allDone()) {
-        /* ⚠️ 和 bigcost 同一條規則（老師 2026-08-18）：
-           按鈕上的字要說出**按下去會發生什麼**，而模組不知道自己後面還有沒有東西。
-           ⇒ 由關卡頁傳進來。第 5 關目前後面沒有期末檢核，所以維持預設。 */
         b.push('<button class="bf-btn" data-a="finish">' +
                (opts.nextLabel || '完成，回闖關地圖 →') + '</button>');
+      } else if (over) {
+        b.push('<button class="bf-btn" data-a="again"' + (wait > 0 ? ' disabled' : '') + '>' + againText() + '</button>');
       } else if (cleared[t.key]) {
         b.push('<button class="bf-btn" data-a="next">下一題 →</button>');
       } else if (t.key === 'race') {
@@ -458,8 +466,9 @@
         say('info', '開始了 —— 找出最矮的那一個。');
         return;
       }
+      if (a === 'again') { if (wait > 0) return; fresh(); hp = LIVES; msg = ''; kind = 'info'; render(); return; }
       if (a === 'next') {
-        at++;
+        at++; hp = LIVES;
         if (at >= TASKS.length) at = TASKS.length - 1;
         tries = 0; mark = {}; msg = ''; kind = 'info';
         if (TASKS[at].key === 'next') doneSet = lowestK(items, 10);
@@ -516,10 +525,15 @@
     render();
 
     return {
-      destroy: function () { if (auto) global.clearInterval(auto); host.innerHTML = ''; },
+      destroy: function () { if (auto) global.clearInterval(auto); global.clearInterval(tick); host.innerHTML = ''; },
+      /* 離開畫面回來：換一批人，愛心不補（和「動手試一次」相同，見 awayguard.js） */
+      away: function () {
+        if (allDone() || over || auto || cleared[task().key]) return;
+        fresh(); say('info', '你剛剛離開了這個畫面，換一批人給你。');
+      },
       _s: function () {
         return { at: at, cleared: cleared, items: items, doneSet: doneSet,
-                 tries: tries, mySec: mySec, autoAt: autoAt, done: allDone() };
+                 tries: tries, mySec: mySec, autoAt: autoAt, done: allDone(), hp: hp, over: over, wait: wait };
       }
     };
   }
@@ -533,12 +547,14 @@
            '這一段給你 <b>' + n + '</b> 個人：' +
            '用眼睛掃會漏、會眼花、會想放棄，那個感覺就是第 6 關存在的理由。',
       pass: '三題都答對：<br>' +
-            '① 找出最矮的　② 已排好 10 個，找下一個該搬的　③ 計時比一次，再讓電腦做一次'
+            '① 找出最矮的　② 已排好 10 個，找下一個該搬的　③ 計時比一次，再讓電腦做一次<br>' +
+            '每一題有 ' + LIVES + ' 顆愛心 ❤️，點錯少一顆；用完先等幾秒，再換一批人重找。'
     };
   }
 
   global.BIGFIND = {
     VERSION: VERSION,
+    LIVES: LIVES,
     mount: mount,
     goal: goal,
     makeCase: makeCase,

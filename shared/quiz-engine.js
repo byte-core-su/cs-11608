@@ -36,16 +36,34 @@
     return typeof h === 'string' ? h.trim() : '';
   }
 
-  /* ── 段落閱讀模式（老師 2026-11-06）─────────────────────────
-     ★ content/*.read.js 提供 window.QUIZ_READ = { per, sections: { 小節id: { src, paras: [
-         { title, text: [課本原文段落…], qs: [ { q, options, a, x, h } ] } ] } } }
-     ★ 流程：讀一段 → 考這一段 5 題（答對進下一題、答錯換同段另一題，累積答對 5 題過這段）→ 讀下一段 … 全部段落走完 ＝ 通關。
-     ★ 原來的作答時失焦原則與其他防弊規則全部保留（遮罩、離開就換題、攔複製、每題 60 秒倒數、容錯 20 題警示單）。
-     ⚠️ 上線日期：config.js 的 READ_MODE_FROM（'2026-11-25'）。之前一律走舊的連對 10 題；
+  /* ── 段落閱讀模式 ─────────────────────────────────────
+     ★ content/*.read.js 提供 window.QUIZ_READ = { target, sections: { 小節id: { src, paras: [
+         { title, text: [課文段落…], qs: [ { q, options, a, x, h } ] } ] } } }
+     ★ 流程：讀一段 → 這一段連續答對幾題 → 讀下一段 … 全部段落走完 ＝ 通關（每節共連對 10 題，見下方 readNeed）。
+        答錯 ⇒ 公布正解＋理由（10 秒閱讀、2 秒後可跳過）⇒ 換同一段的另一題。
+     ★ 作答時的防弊規則全部保留（遮罩、離開就換題、攔複製、每題 60 秒倒數、容錯 20 題警示單）。
+     ⚠️ 上線日期：根目錄 config.js 的 READ_MODE_FROM。之前一律走舊的連對 10 題；
         網址加 ?preview=read 可以先預覽。 */
   var READ = window.QUIZ_READ || null;
   try { delete window.QUIZ_READ; } catch (e) { window.QUIZ_READ = undefined; }
-  var READ_PER = (READ && READ.per) || 5;
+  /* ★ 通關條件：每一節一樣要「連對 10 題」，平均分到各段：5 段 → 每段 2 題、4 段 → 3/3/2/2、3 段 → 4/3/3。
+       答錯 ⇒ 只有「這一段」的連對歸零（前面已經過的段落保留，不必重讀）。 */
+  function readTarget() { return (READ && READ.target) || TARGET; }
+  /** 第 p 段要連續答對幾題 */
+  function readNeed(p) {
+    var N = rd.sec.paras.length, T = readTarget();
+    return Math.max(1, Math.floor(T / N) + (p < T % N ? 1 : 0));
+  }
+  function readTotal() { var s = 0; for (var i = 0; i < rd.sec.paras.length; i++) s += readNeed(i); return s; }
+  function readCounter() {
+    var done = rd.got; for (var i = 0; i < rd.p; i++) done += readNeed(i);
+    return '連對: ' + done + ' / ' + readTotal() + '（第 ' + (rd.p + 1) + ' / ' + rd.sec.paras.length + ' 段）';
+  }
+  /* 頁面有掛段落題庫、卻沒有載到（檔案 503／傳到一半斷掉）⇒ 不可以默默退回舊題庫（不用讀課文就能過），請他重新整理。
+     平常 term.js 的載入保護會先處理；這裡是第二道（檔案有來但內容不完整時，那一道看不出來）。 */
+  function readBroken() {
+    return !(READ && READ.sections) && readLive() && !!(document.querySelector && document.querySelector('script[src*=".read.js"]'));
+  }
   function readPreview() {
     try { return new URLSearchParams(location.search).get('preview') === 'read'; } catch (e) { return false; }
   }
@@ -74,7 +92,7 @@
   var TARGET    = C.target   || 10;   // 目標連對題數
   var MAX_WRONG = C.maxWrong || 20;   // 容錯上限，超過就跳學習警示單
   var KEEP      = C.keepRecords || 3; // 每個章節保留幾筆闖關紀錄
-  /* ⏱️ 每題作答時間限制（老師 2026-11-06）：
+  /* ⏱️ 每題作答時間限制：
      一題 60 秒；時間到還沒送出 ⇒ 算答錯；連續兩題時間到 ⇒ 這次挑戰作廢，回到起點重來。 */
   var Q_LIMIT   = C.questionSeconds || 60;
   /* 🧠 記憶補給站：通關後的重複練習，每次十題、一樣採用失焦機制。內容檔寫了 practice 才有。 */
@@ -91,6 +109,7 @@
      =================================================================== */
   var PALETTE = {
     pink:    { text:'text-pink-600',    textDark:'text-pink-700',    hover:'hover:text-pink-500',    bg:'bg-pink-600',    bgHover:'hover:bg-pink-700',    soft:'bg-pink-50',    softText:'text-pink-700',    softHover:'hover:bg-pink-600',    chip:'bg-pink-100 text-pink-700 border-pink-300',       border:'border-pink-500',    optHover:'hover:bg-pink-50 hover:border-pink-300',       optSel:['bg-pink-100','border-pink-500','text-pink-800'],       shadow:'shadow-pink-100' },
+    indigo:  { text:'text-indigo-600',    textDark:'text-indigo-700',    hover:'hover:text-indigo-500',    bg:'bg-indigo-600',    bgHover:'hover:bg-indigo-700',    soft:'bg-indigo-50',    softText:'text-indigo-700',    softHover:'hover:bg-indigo-600',    chip:'bg-indigo-100 text-indigo-700 border-indigo-300',       border:'border-indigo-500',    optHover:'hover:bg-indigo-50 hover:border-indigo-300',       optSel:['bg-indigo-100','border-indigo-500','text-indigo-800'],       shadow:'shadow-indigo-100' },
     blue:    { text:'text-blue-600',    textDark:'text-blue-700',    hover:'hover:text-blue-500',    bg:'bg-blue-600',    bgHover:'hover:bg-blue-700',    soft:'bg-blue-50',    softText:'text-blue-700',    softHover:'hover:bg-blue-600',    chip:'bg-blue-100 text-blue-700 border-blue-300',       border:'border-blue-500',    optHover:'hover:bg-blue-50 hover:border-blue-300',       optSel:['bg-blue-100','border-blue-500','text-blue-800'],       shadow:'shadow-blue-100' },
     emerald: { text:'text-emerald-600', textDark:'text-emerald-700', hover:'hover:text-emerald-500', bg:'bg-emerald-600', bgHover:'hover:bg-emerald-700', soft:'bg-emerald-50', softText:'text-emerald-700', softHover:'hover:bg-emerald-600', chip:'bg-emerald-100 text-emerald-700 border-emerald-300', border:'border-emerald-500', optHover:'hover:bg-emerald-50 hover:border-emerald-300', optSel:['bg-emerald-100','border-emerald-500','text-emerald-800'], shadow:'shadow-emerald-100' },
     purple:  { text:'text-purple-600',  textDark:'text-purple-700',  hover:'hover:text-purple-500',  bg:'bg-purple-600',  bgHover:'hover:bg-purple-700',  soft:'bg-purple-50',  softText:'text-purple-700',  softHover:'hover:bg-purple-600',  chip:'bg-purple-100 text-purple-700 border-purple-300',   border:'border-purple-500',  optHover:'hover:bg-purple-50 hover:border-purple-300',   optSel:['bg-purple-100','border-purple-500','text-purple-800'],   shadow:'shadow-purple-100' },
@@ -123,9 +142,20 @@
          · 浮水印：截圖會連班級座號一起拍進去（嚇阻＋可追溯）
        ⚠️ 浮水印一定要 pointer-events:none —— 不然它會吃掉選項的點擊，
           那就從「防作弊」變成「這題點不下去」。 */
+    /* 從地圖直接打開某一節：進度讀完之前先不要露出選單 */
+    + "#chapter-screen.qz-opening>*{display:none!important}"
+    + "#chapter-screen.qz-opening::before{content:attr(data-opening);display:block;text-align:center;"
+    +   "padding:90px 16px;font-size:20px;font-weight:900;color:#475569}"
+    + ".qz-steps{display:flex;gap:4px;margin:-18px 0 26px}"
+    + ".qz-steps i{flex:1;height:8px;border-radius:99px;background:#e2e8f0;transition:background .25s}"
+    + ".qz-steps i.on{background:#10b981}"
+    + ".qz-yes{position:absolute;left:32px;bottom:40px;z-index:15;pointer-events:none;"
+    +   "background:#059669;color:#fff;font-weight:900;font-size:16px;padding:8px 18px;border-radius:99px;white-space:nowrap;"
+    +   "box-shadow:0 8px 20px rgba(5,150,105,.35);animation:qz-yes 1.3s ease-out forwards}"
+    + "@keyframes qz-yes{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}"
     + ".qz-mark{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden;"
     +   "display:flex;align-items:center;justify-content:center;"
-    +   "font-weight:900;font-size:clamp(28px,7vw,64px);letter-spacing:.12em;"
+    +   "font-weight:900;font-size:clamp(20px,5.2vw,52px);letter-spacing:.12em;"
     +   "color:rgba(100,116,139,.10);transform:rotate(-22deg);white-space:nowrap;"
     +   "user-select:none;-webkit-user-select:none}"
     + ".qz-veil{position:absolute;inset:0;z-index:20;border-radius:1.5rem;"
@@ -173,7 +203,7 @@
     }
   });
 
-  /* ★ 整章挑戰：舊模式、新題庫（老師 2026-11-06：
+  /* ★ 整章挑戰：舊模式、新題庫（
        ‧ 新題庫上線（READ_MODE_FROM／?preview=read）後，整章挑戰的題目＝所屬小節段落題庫的聯集；
          沒有小節的（總整理 review-all）＝這學期全部小節。
        ‧ 作答仍是舊模式：連對 10 題、答錯全部歸零、只給「想一想」（題目的 h），不公布答案。 */
@@ -267,6 +297,8 @@
     +         '</div>'
     +       '</div>'
     +     '</div>'
+    /* 照學習地圖解鎖時：還沒開放的小節為什麼鎖著、還差什麼 */
+    +     '<p id="route-note" class="hidden mb-2 text-sm font-bold text-indigo-800 bg-indigo-50 border-2 border-indigo-200 rounded-xl px-4 py-2 leading-relaxed"></p>'
     +     '<div id="qz-island-mount" class="mb-4"></div>'
     +     '<div id="qz-list-wrap" class="glass-card p-8 max-w-2xl mx-auto hidden">'
     +       '<p class="mb-4 text-xs text-slate-400 text-center leading-relaxed">💡 小提示：<span class="hl">章節大標題也是測驗</span>，點下去可一次挑戰整章；下方小方塊則是單一小節的測驗。</p>'
@@ -314,7 +346,7 @@
     +           '<div id="current-chapter-title" class="' + MAIN.text + ' font-black text-xl leading-tight"></div>'
     +           '<div class="flex items-center flex-wrap gap-2 mt-2">'
     +             '<span id="score-counter" class="bg-orange-500 text-white text-xs px-3 py-1 rounded-full font-black shadow-sm">連對: 0 / ' + TARGET + '</span>'
-    +             '<span id="target-counter" class="bg-amber-100 text-amber-800 text-xs px-3 py-1 rounded-full font-bold border border-amber-300">目標連對: ' + TARGET + '</span>'
+    +             '<span id="target-counter" style="display:none" class="bg-amber-100 text-amber-800 text-xs px-3 py-1 rounded-full font-bold border border-amber-300">目標連對: ' + TARGET + '</span>'
     +             '<span id="wrong-counter" class="bg-red-100 text-red-600 text-xs px-3 py-1 rounded-full font-bold shadow-sm">容錯: ' + MAX_WRONG + '</span>'
     +             '<span id="q-countdown" class="hidden bg-sky-100 text-sky-700 text-xs px-3 py-1 rounded-full font-black shadow-sm">⏳ 這題剩 ' + Q_LIMIT + ' 秒</span>'
     +           '</div>'
@@ -324,6 +356,7 @@
     +           '<button id="quiz-top-close-btn" type="button" title="中斷測驗並返回島嶼目錄 (Esc)" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 text-xs font-black transition cursor-pointer">✕ 離開 (Esc)</button>'
     +         '</div>'
     +       '</div>'
+    +       '<div id="qz-steps" class="qz-steps" aria-hidden="true"></div>'      // 一格一格看得到還差幾題
     +       '<div id="question-container" class="min-h-[300px]"></div>'
     /* 浮水印與遮罩都掛在 quiz-screen 裡（它是 position:relative） */
     +       '<div id="qz-mark" class="qz-mark"></div>'
@@ -345,27 +378,29 @@
     +         '<div class="text-center mb-6">'
     +           '<h2 class="text-4xl font-black ' + MAIN.text + ' italic underline tracking-tighter uppercase">QUIZ PASS CARD</h2>'
     +           '<p class="text-[10px] text-slate-400 font-bold tracking-[0.3em] mt-1">INFORMATION TECHNOLOGY LEARNING SYSTEM</p>'
+    +           '<div id="res-stars" class="mt-3 text-4xl leading-none tracking-widest" aria-live="polite"></div>'
+    +           '<p id="res-starnote" class="mt-2 text-sm font-bold text-slate-500"></p>'
     +         '</div>'
     +         '<div class="bg-slate-50/50 border-y-4 border-double border-slate-100 rounded-xl p-6 mb-6">'
     +           '<div class="flex justify-around items-center mb-4">'
-    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">Class</span><span id="res-class" class="text-2xl font-black text-slate-800"></span></div>'
+    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">班級</span><span id="res-class" class="text-2xl font-black text-slate-800"></span></div>'
     +             '<div class="h-8 w-[2px] bg-slate-200"></div>'
-    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">No.</span><span id="res-no" class="text-2xl font-black text-slate-800"></span></div>'
+    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">座號</span><span id="res-no" class="text-2xl font-black text-slate-800"></span></div>'
     +             '<div class="h-8 w-[2px] bg-slate-200"></div>'
-    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black uppercase mb-1">Name</span><span id="res-name" class="text-2xl font-black text-slate-800"></span></div>'
+    +             '<div class="text-center"><span class="block text-[10px] text-slate-400 font-black mb-1">姓名</span><span id="res-name" class="text-2xl font-black text-slate-800"></span></div>'
     +           '</div>'
-    +           '<div class="text-center pt-2 border-t border-slate-100"><span class="text-[10px] text-slate-400 font-black uppercase mr-2">Challenge Date:</span><span id="res-date" class="text-sm font-bold text-slate-600 tracking-widest"></span></div>'
+    +           '<div class="text-center pt-2 border-t border-slate-100"><span class="text-[10px] text-slate-400 font-black mr-2">挑戰日期</span><span id="res-date" class="text-sm font-bold text-slate-600 tracking-widest"></span></div>'
     +         '</div>'
     +         '<div class="space-y-4 mb-8">'
-    +           '<div class="bg-slate-50 p-5 rounded-2xl border border-slate-100"><span class="text-[10px] text-slate-400 font-black uppercase block mb-1">Completed Chapter</span><span id="res-chapter" class="font-black ' + MAIN.textDark + ' text-lg leading-tight"></span></div>'
+    +           '<div class="bg-slate-50 p-5 rounded-2xl border border-slate-100"><span class="text-[10px] text-slate-400 font-black uppercase block mb-1">完成章節</span><span id="res-chapter" class="font-black ' + MAIN.textDark + ' text-lg leading-tight"></span></div>'
     +           '<div class="grid grid-cols-2 gap-4">'
-    +             '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">DURATION</span><span id="res-duration" class="font-black text-orange-600 text-lg"></span></div>'
-    +             '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">ACCURACY</span><span id="res-rate" class="font-black text-green-600 text-lg">0%</span></div>'
+    +             '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">花費時間</span><span id="res-duration" class="font-black text-orange-600 text-lg"></span></div>'
+    +             '<div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center"><span class="text-[10px] text-slate-400 font-black block mb-1">正確率</span><span id="res-rate" class="font-black text-green-600 text-lg">0%</span></div>'
     +           '</div>'
     +         '</div>'
     +         '<div class="grid grid-cols-2 gap-4 text-center mb-8">'
-    +           '<div><div class="text-[10px] text-slate-400 font-bold">CORRECT</div><div id="res-correct" class="text-2xl font-black text-green-500">0</div></div>'
-    +           '<div><div class="text-[10px] text-slate-400 font-bold">TOTAL Q.</div><div id="res-total" class="text-2xl font-black text-slate-800">0</div></div>'
+    +           '<div><div class="text-[10px] text-slate-400 font-bold">答對</div><div id="res-correct" class="text-2xl font-black text-green-500">0</div></div>'
+    +           '<div><div class="text-[10px] text-slate-400 font-bold">作答題數</div><div id="res-total" class="text-2xl font-black text-slate-800">0</div></div>'
     +         '</div>'
     +         '<p id="pass-msg" class="text-center text-sm text-slate-400 mb-8 italic font-bold"></p>'
     +         '<button id="cert-return-btn" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black text-xl shadow-xl hover:bg-black transition transform active:scale-95">完成挑戰</button>'
@@ -499,12 +534,7 @@
     mountEl.classList.remove('hidden');
     listEl.classList.add('hidden');
 
-    // 上下學期章節在島上的座標與「豐收果園 × 玻璃溫室」主題 3D 模型
-    // ★ 小節（1-1、5-2…）的招牌不寫在這裡：一律用題庫裡的章節標題（NODES[id].title），
-    //   寫死的話題庫一改、或當初寫錯，招牌就和打開的內容對不上（2026-11-12 修：上學期 7 個小節錯了 6 個）。
-    //   只有「整章／總複習」這幾棟主題建築才另外取名（shortTitle）。
     var layout = {
-      // 11501 上學期（資訊倫理與安全）
       '1-1':        { x: 22, y: 66, kind: 'orchard-apple',       icon: '🍎' },
       '1-2':        { x: 36, y: 55, kind: 'orchard-peach',       icon: '🍑' },
       '1-3':        { x: 24, y: 40, kind: 'orchard-orange',      icon: '🍊' },
@@ -515,7 +545,6 @@
       '3-3':        { x: 76, y: 39, kind: 'orchard-peach',       icon: '🍑' },
       'ch3-all':    { x: 68, y: 20, kind: 'orchard-mill',        icon: '🧃', shortTitle: '第3章 風車果坊' },
       'review-all': { x: 50, y: 18, kind: 'orchard-golden-tree', icon: '🌟', shortTitle: '黃金神木總測驗' },
-      // 11502 下學期（媒體與社會議題・基本演算法）
       '5-1':        { x: 20, y: 66, kind: 'orchard-apple',       icon: '🍎' },
       '5-2':        { x: 35, y: 56, kind: 'orchard-peach',       icon: '🍑' },
       '5-3':        { x: 22, y: 42, kind: 'orchard-orange',      icon: '🍊' },
@@ -528,7 +557,7 @@
       '6-all':      { x: 68, y: 20, kind: 'orchard-mill',        icon: '🧃', shortTitle: '第6章 風車果坊' }
     };
 
-    var firstUnpassed = ORDER.find(function (id) { return !lastUnitsMap[id] || !(lastUnitsMap[id].star > 0); });
+    var firstUnpassed = ORDER.find(function (id) { return routeOpen(id) && (!lastUnitsMap[id] || !(lastUnitsMap[id].star > 0)); });
     var islandNodes = ORDER.map(function (id, idx) {
       var n = NODES[id] || { id: id, title: id };
       var u = lastUnitsMap[id] || {};
@@ -552,7 +581,8 @@
         statusLabel: star >= 3 ? '已滿星' : (star > 0 ? '已通關' : '待挑戰'),
         flagText: isNext ? '👉 推薦挑戰' : '',
         flagKind: isNext ? 'next' : '',
-        locked: false,
+        locked: !routeOpen(id),
+        lockReason: routeOpen(id) ? '' : ((window.ROUTE && RTQ && window.ROUTE.lockText(RTQ)) || '照學習地圖開放').replace(/^🔒\s*/, ''),
         actions: [{
           label: star >= 3 ? '⭐⭐⭐ 已滿星（查看紀錄）→' : (star > 0 ? '查看紀錄 / 再挑戰 →' : '閱讀重點並挑戰 →'),
           primary: true,
@@ -648,7 +678,7 @@
     var startId  = firstUnpassed || ORDER[0];
     var startLay = layout[startId] || { x: 22, y: 66 };
     var sig = qzViewMode + '|' + (user.name || '') + '|' + ORDER.map(function (id) {
-      return id + ':' + ((lastUnitsMap[id] && lastUnitsMap[id].star) || 0);
+      return id + (routeOpen(id) ? '' : 'x') + ':' + ((lastUnitsMap[id] && lastUnitsMap[id].star) || 0);
     }).join(',');
     if (mountEl.dataset.mountedSig === sig && mountEl.children.length > 0) return;
     mountEl.dataset.mountedSig = sig;
@@ -686,7 +716,7 @@
     });
     return s;
   }
-  /** 依是否已滿 3 星切換闖關紀錄視窗的文字與按鈕（老師 2026-11-06：已拿 3 星就鎖定，要複習去記憶補給站） */
+  /** 依是否已滿 3 星切換闖關紀錄視窗的文字與按鈕（已拿 3 星就鎖定，要複習去記憶補給站） */
   function paintLock(full) {
     locked = !!full;
     $('hist-title').textContent = full ? '⭐⭐⭐ 本章已拿滿三星！' : '過關紀錄查詢';
@@ -698,7 +728,76 @@
     $('hist-close').textContent = (full && PRACTICE) ? '返回（去記憶補給溫室）' : '返回目錄';
   }
 
+  /* ── 從闖關基地的地圖直接打開某一節：quiz.html?sec=6-1 ──
+     ⚠️ 由 quiz-firebase.js 在「登入好、進度讀完」之後才叫：太早開會讀不到過關紀錄，滿星的章節就擋不住。
+     ⚠️ 一樣走 openChapter ⇒ 還沒開放的小節照樣擋、講還差什麼；只開一次，重新整理不會再跳進去。 */
+  var linked = (function () {
+    var m = /[?&]sec=([\w-]+)/.exec(window.location.search || '');
+    return m && Object.prototype.hasOwnProperty.call(NODES, m[1]) ? m[1] : null;
+  })();
+  /* 選單先收著、寫「正在打開…」；最多 8 秒，網路太慢就把選單還給學生自己點 */
+  function coverMenu() {
+    var scr = $('chapter-screen');
+    if (!linked || !scr) return;
+    scr.setAttribute('data-opening', '📖 正在打開「' + NODES[linked].title + '」…');
+    scr.classList.add('qz-opening');
+    setTimeout(function () { if (linked) { linked = null; uncoverMenu(); } }, 8000);
+  }
+  function uncoverMenu() { var scr = $('chapter-screen'); if (scr) scr.classList.remove('qz-opening'); }
+  function openLinked() {
+    var id = linked, scr = $('chapter-screen'); linked = null;
+    if (!id) return;
+    try { window.history.replaceState(null, '', window.location.pathname); } catch (e) { /* 改不了網址就算了 */ }
+    if (!scr || scr.classList.contains('hidden') || !$('action-modal').classList.contains('hidden')) { uncoverMenu(); return; }   // 學生已經在別的畫面了
+    Promise.resolve(openChapter(id)).then(uncoverMenu, uncoverMenu);      // 打開了、或擋下來了，選單才露出來
+  }
+
+  /* ── 照學習地圖解鎖（config.js 的 UNLOCK_BY_ROUTE；判斷在 shared/route.js）──
+     沒打開 ⇒ 全部開放。打開時：路線還沒算出來之前先擋，讀取失敗則放行（不要因為連線問題整節課卡住）。 */
+  var routeAble = !!(window.CONFIG && window.CONFIG.ROUTE && window.ROUTE && window.ROUTE.forDoc && !(window.GRADING && window.GRADING.openAll(window.CONFIG)) && window.REPORT && window.REPORT.doc);
+  var RTQ = null, routeReady = !routeAble;
+  function routeOpen(id) { return routeReady && (!RTQ || !!RTQ.sections[id]); }
+  function loadRoute() {
+    if (!routeAble) return Promise.resolve(null);
+    return Promise.all([window.REPORT.doc(),
+                        window.REPORT.roster ? Promise.resolve(window.REPORT.roster()).catch(function () { return null; }) : null])
+      .then(function (r) { RTQ = ROUTE.forDoc(r[0] || {}, r[1], window.CONFIG); routeReady = true; return RTQ; })
+      .catch(function (e) { console.error('闖關路線讀取失敗', e); RTQ = null; routeReady = true; return null; });
+  }
+  function paintRoute() {
+    var note = $('route-note');
+    var anyLocked = false;
+    document.querySelectorAll('.qz-open').forEach(function (btn) {
+      var id = btn.getAttribute('data-ch'), lock = !routeOpen(id);
+      if (lock) anyLocked = true;
+      btn.classList.toggle('opacity-40', lock);
+      btn.classList.toggle('cursor-not-allowed', lock);
+      btn.querySelectorAll('.route-lock').forEach(function (el) { el.remove(); });
+      if (lock) {
+        var k = document.createElement('span');
+        k.className = 'route-lock mr-1'; k.textContent = '🔒';
+        btn.insertBefore(k, btn.firstChild);
+        btn.title = '還沒開放：' + (window.ROUTE.lockText(RTQ) || '依闖關路線開放');
+      } else if (btn.title && btn.title.indexOf('還沒開放') === 0) btn.title = '';
+    });
+    if (note) {
+      note.classList.toggle('hidden', !(RTQ && anyLocked && RTQ.next));
+      note.textContent = (RTQ && anyLocked && RTQ.next) ? window.ROUTE.lockText(RTQ) : '';
+    }
+  }
+
   function openChapter(id) {
+    // 闖關路線還沒開放的小節／整章挑戰：不進去，把「還差什麼」講清楚
+    if (!routeOpen(id)) {
+      var note = $('route-note');
+      if (note) {
+        note.classList.remove('hidden');
+        note.textContent = !routeReady ? '讀取進度中，請稍候再點一次…'
+          : ((window.ROUTE && window.ROUTE.lockText(RTQ)) || '這一節還沒開放，請先完成闖關基地上的路線。');
+        note.scrollIntoView && note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
     currentId = id;
     recent = [];
 
@@ -757,6 +856,14 @@
 
   function proceedToStudy(id) {
     if (bestStar(id || currentId) >= 3) return;    // 已滿 3 星：雙重保險，不進教材與測驗
+    if (readBroken()) {
+      rd = null;
+      $('study-title').textContent = '題庫沒有載入完整';
+      $('study-content').innerHTML = '<p class="font-bold">網路剛才斷了一下，這一節的課文和題目沒有載到。按下面的按鈕重新載入就可以了，已經存好的進度不會不見。</p>';
+      $('start-quiz-btn').textContent = '🔄 重新載入';
+      hide('chapter-screen'); show('study-screen');
+      return;
+    }
     if (readOn(id || currentId)) {
       rd = { id: id || currentId, sec: READ.sections[id || currentId], p: 0, got: 0, pool: [], started: false, reread: false };
       showReadPara();
@@ -776,14 +883,17 @@
     var n = NODES[rd.id], P = curPara(), N = rd.sec.paras.length;
     $('study-title').textContent = (n ? n.title : '') + '｜第 ' + (rd.p + 1) + ' 段／共 ' + N + ' 段';
     $('study-content').innerHTML =
-        (rd.reread ? '<div class="mb-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-700 font-bold text-base">'
+        (rd.passed ? '<div class="mb-4 p-4 rounded-xl bg-emerald-50 border-2 border-emerald-200 text-emerald-800 font-bold text-base">'
+                     + '✅ 第 ' + rd.passed + ' 段過關！接著讀第 ' + (rd.p + 1) + ' 段。</div>' : '')
+      + (rd.reread ? '<div class="mb-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-200 text-rose-700 font-bold text-base">'
                      + '這一段的題目都考過了，先把課文再讀一次，再換一組題目。</div>' : '')
       + (P.title ? '<h4>' + P.title + '</h4>' : '')
       + paraHTML(P)
       + (rd.sec.src ? '<p class="text-xs text-slate-400 mt-4">— ' + rd.sec.src + '</p>' : '');
-    $('start-quiz-btn').textContent = '讀完了，開始作答（這段要答對 ' + READ_PER + ' 題）';
+    $('start-quiz-btn').textContent = '讀完了，開始作答（這段要連續答對 ' + readNeed(rd.p) + ' 題）';
     ['quiz-screen', 'warning-screen', 'result-screen'].forEach(function (x) { if ($(x)) hide(x); });
     show('study-screen');
+    rd.passed = 0;
     var box = $('study-content'); if (box) box.scrollTop = 0;
   }
 
@@ -801,7 +911,7 @@
     $('res-date').textContent = d.getFullYear() + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + String(d.getDate()).padStart(2,'0');
     $('res-chapter').textContent = (NODES[h.unit] && NODES[h.unit].title) || h.unit;
     $('res-duration').textContent = h.duration || '—';
-    $('res-rate').textContent = (h.score || 0) + '%';
+    $('res-rate').textContent = (h.score || 0) + '%'; paintStars(h.score || 0);
     $('res-correct').textContent = (h.correct === undefined ? '—' : h.correct);
     $('res-total').textContent = (h.total === undefined ? '—' : h.total);
     $('pass-msg').textContent = praise(h.correct !== undefined && h.correct === h.total, h.score || 0);
@@ -809,10 +919,19 @@
     show('result-screen');
   }
 
+  /** 通關卡上的星星（門檻只問 GRADING，這裡不寫第二份） */
+  function paintStars(rate) {
+    var el = $('res-stars'), note = $('res-starnote'), G = window.GRADING;
+    if (!el || !G || !G.ethicsStar) return;
+    var n = G.ethicsStar(rate), need = 0;
+    for (var r = rate + 1; r <= 100 && !need; r++) if (G.ethicsStar(r) > n) need = r;
+    el.innerHTML = '<span class="text-amber-400">' + '★'.repeat(n) + '</span><span class="text-slate-200">' + '★'.repeat(Math.max(0, 3 - n)) + '</span>';
+    note.textContent = '這次拿到 ' + n + ' 顆星' + (need ? '；正確率 ' + need + '% 以上就有 ' + G.ethicsStar(need) + ' 顆（可以再挑戰，只留最好的一次）' : '，滿星！');
+  }
   function praise(perfect, rate) {
-    if (perfect) return 'PERFECT! 零失誤完美通關！';
-    if (rate >= 80) return 'GREAT! 表現出色，順利完成挑戰！';
-    return 'GOOD! 雖然有波折，但還是成功達成連對目標！';
+    if (perfect) return '零失誤，完美通關！';
+    if (rate >= 80) return '表現出色，順利完成挑戰！';
+    return '雖然有波折，還是成功達成連對目標！';
   }
 
   /* ── 測驗 ────────────────────────────────────────────── */
@@ -827,19 +946,14 @@
   var behav = { t: [], copy: 0, away: 0, swap: 0 };
   var qStart = 0;
 
-  /* ── 離開就換題（config.js 的 QUIZ_SWAP_ON_LEAVE: true 時生效）──────
-     沒開的話：只蓋遮罩，點回來繼續同一題。
-     ★ 做法：作答中焦點一離開（切分頁、切 App、點網址列的 AI 模式、開 Gemini 側邊欄、
-       擷取工具跳出來）⇒ **題目文字立刻從網頁裡拿掉**；回來 ⇒ **換一題**。
-       ‧ 拿掉而不只是蓋住：Chrome 的 Gemini「詢問這個網頁」讀的是網頁內容，
-         遮罩蓋得住畫面、蓋不住文字。
-       ‧ 回來換題：離開時查到的答案（或截下來的圖）對新的這一題沒有用。
-     ⚠️ 不扣分、不歸零連對、不算答錯 —— 誤判（跳通知、切輸入法）的代價只是換一題。
-        「自動抓作弊」會冤枉人（見上面 behav 那一段），這裡只讓偷查變得沒有用。
-     ⚠️ 換掉的那一題放回題庫最後面，不算作答、不進逐題統計。 */
   /* 用的當下才讀 CONFIG（不是載入時） */
   function swapOn() { return !!(window.CONFIG && window.CONFIG.QUIZ_SWAP_ON_LEAVE === true); }
   var swapPending = false;
+  /* 離開之後，回來會不會換題（遮罩上的說明和真的收題目看同一份） */
+  function willSwap() {
+    return !explain && !!current && (swapOn() || mode === 'practice' || !!(rd && mode === 'quiz'))
+        && !(mode === 'practice' && prac && prac.answered);
+  }
   function pullQuestion() {
     /* 解釋畫面不收、不換題：那不是題目，而且換題會把解釋直接跳掉。
        離開時由 readhold 暫停倒數、遮罩蓋住畫面（見 showExplain）。 */
@@ -848,9 +962,7 @@
        已經公布正解的那一題不必收（答案都看到了，收起來也沒意義）。 */
     /* 段落閱讀模式也一律「離開就換題」（換同一段的另一題）：題目旁邊就有課文可以對照，
        不換的話，離開去查到的答案回來照樣能用。 */
-    var on = swapOn() || mode === 'practice' || (rd && mode === 'quiz');
-    if (!on || !isQuizOn() || !current || swapPending) return;
-    if (mode === 'practice' && prac && prac.answered) return;
+    if (!isQuizOn() || swapPending || !willSwap()) return;
     swapPending = true;
     behav.swap++;
     var box = document.getElementById('question-container');
@@ -887,10 +999,6 @@
   /** 回到頁面：收遮罩＋（有需要時）換題 */
   function comeBack() { veil(false); swapIfPulled(); }
 
-  /* 段落閱讀模式上方橘色徽章的文字（老師 11-06：是「答對 5 題過這一段」，不是「連對 5 題」） */
-  function readCounter() {
-    return '第 ' + (rd.p + 1) + ' / ' + rd.sec.paras.length + ' 段：答對 ' + rd.got + ' / ' + READ_PER;
-  }
 
   /** 段落閱讀模式：讀完一段，開始考這一段 */
   function readStart() {
@@ -905,10 +1013,10 @@
       startTimer();
       $('current-chapter-title').textContent = n ? n.title : '';
     }
-    if (!rd.reread) rd.got = 0;      // 重讀同一段：已經答對的題數留著
+    if (!rd.reread) rd.got = 0;      // 重讀同一段：讀課文不算中斷，連對留著
     rd.reread = false;
     rd.pool = shuffle(curPara().qs.slice());
-    $('target-counter').textContent = '共 ' + rd.sec.paras.length + ' 段';
+    $('target-counter').textContent = '目標連對: ' + readTotal();
     paintMark();
     hide('study-screen'); show('quiz-screen');
     loadQuestion();
@@ -922,16 +1030,18 @@
   function readAfter(right, isTimeout) {
     if (right) {
       score++; rd.got++;
-      if (rd.got >= READ_PER) {
+      if (rd.got >= readNeed(rd.p)) {
         if (rd.p + 1 >= rd.sec.paras.length) { showResult(); return; }
         stopCountdown();
-        rd.p++; rd.got = 0; rd.reread = false;
+        rd.p++; rd.got = 0; rd.reread = false; rd.passed = rd.p;      // 剛過了第幾段（下一段課文上面講一聲）
         showReadPara();
         return;
       }
       readNextQ();
+      sayYes('✅ 答對了！這一段再 ' + (readNeed(rd.p) - rd.got) + ' 題');
       return;
     }
+    rd.got = 0;                      // 答錯：這一段的連對歸零（前面已經過的段落保留）
     wrong++;
     if (wrong >= MAX_WRONG) {        // 和舊模式同一條：累積答錯 20 題 → 學習警示單
       saveStat();
@@ -945,10 +1055,11 @@
     item.shuffled.forEach(function (o, i) { if (ans < 0 && isRight(item, i)) ans = i; });
     var why = (ans >= 0 && window.ANSKEY && window.ANSKEY.open)
       ? window.ANSKEY.open(item.q, item.shuffled[ans].text, item.x) : '';
-    endExplain(); stopCountdown();
+    endExplain(); stopCountdown(); dropYes();
     explain = { hold: null, read: true };
     $('score-counter').textContent = readCounter();
-    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
+    paintSteps();
     $('question-container').innerHTML =
         '<div id="qz-explain" class="animate-pop">'
       +   '<p class="text-lg font-black text-rose-600 mb-3">' + (isTimeout ? '⏰ 時間到，這題算答錯（連續兩題沒作答會從頭開始）' : '❌ 答錯了，看看為什麼') + '</p>'
@@ -968,6 +1079,7 @@
   }
 
   function startQuiz() {
+    if (readBroken()) { location.reload(); return; }
     if (rd) { readStart(); return; }
     var n = NODES[currentId];
     if (!n || !n.questions.length) { showModal('題庫建置中', '本小節題庫尚未建置完成，敬請期待！'); return; }
@@ -1055,7 +1167,7 @@
       el.className = 'qz-veil';
       el.innerHTML = '<b>👀 題目先蓋起來了</b>' +
         '<span>你切到別的視窗去了。<br>' +
-        '點一下這裡就繼續 —— <b>答案和計時都留著</b>。</span>';
+        '點一下這裡就繼續 —— ' + (willSwap() ? '會<b>換一題新的</b>給你，不算答錯。' : '<b>答案和計時都留著</b>。') + '</span>';
       /* 點遮罩本身也能收起來（有些情況 focus 事件不會來，例如點到別的分頁再回來） */
       el.addEventListener('click', comeBack);
       winEl.appendChild(el);
@@ -1079,17 +1191,6 @@
     el.textContent = (user.cls || '') + '班 ' + (user.no || '') + '號　' + stamp;
   }
 
-  /** 把每題的秒數濃縮成幾個數字 —— 不存整個陣列（history 有長度上限）
-
-     ★ 光有 med 和 min 分不出人和腳本（例如用瀏覽器外掛自動作答）—— 真的很熟的學生也可能很快。
-       **分得出來的是最慢那一題**：
-         人　 一定有長尾（某題卡住、回頭重看）→ max 常常十幾二十秒
-         腳本 每題都一樣快　　　　　　　　　 → max 和 min 幾乎相同
-     ⇒ 「連最慢的一題都在 1 秒內」才是那個訊號，不是「平均很快」。
-     ⚠️ 這只是記錄，引擎不會因為它擋任何人 ——
-        擋不擋、怎麼處理，是老師看了教師端之後的決定。
-     ⚠️ 要裝得像人，腳本得刻意做出隨機長尾；那已經不是
-        「隨手裝個外掛」的層次了。這一層擋不死，但拉高了門檻。 */
   function pace() {
     var a = behav.t.slice().sort(function (x, y) { return x - y; });
     if (!a.length) return null;
@@ -1162,11 +1263,30 @@
     showModal('⏰ 連續兩題沒有作答', '連續兩題超過 ' + Q_LIMIT + ' 秒沒有作答，這次挑戰作廢，請從頭開始。準備好再按開始！');
   }
 
+  /** 進度格：直接讀計數器那行字（連對: 3 / 10、第 2 / 10 題），不另外算一份 */
+  function paintSteps() {
+    var box = $('qz-steps'), m = String(($('score-counter') || {}).textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+    if (!box || !m) return;
+    var on = Number(m[1]) - (mode === 'practice' ? 1 : 0), n = Math.min(30, Number(m[2])), h = '';
+    for (var i = 0; i < n; i++) h += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+    box.innerHTML = h;
+  }
+  /** 答對：上面閃一下（不擋作答）。原本答對就直接換題，學生不確定剛才那題到底對不對。 */
+  function sayYes(text) {
+    var host = $('quiz-screen'), old = document.querySelector('.qz-yes');
+    if (old) old.remove();
+    if (!host || host.classList.contains('hidden')) return;
+    var el = document.createElement('div');
+    el.className = 'qz-yes'; el.setAttribute('role', 'status'); el.textContent = text;
+    (host.querySelector('.ac-float-window') || host).appendChild(el);
+    setTimeout(function () { el.remove(); }, 1400);
+  }
+
   function loadQuestion() {
     picked = -1;
     if (rd && mode === 'quiz') {     // 段落閱讀模式：從這一段的題目出
       $('score-counter').textContent = readCounter();
-      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
       if (!rd.pool.length) rd.pool = shuffle(curPara().qs.slice());
       current = rd.pool.shift();
     } else if (mode === 'practice') {
@@ -1175,7 +1295,7 @@
       $('next-btn').textContent = '送出答案';
     } else {
       $('score-counter').textContent = '連對: ' + streak + ' / ' + TARGET;
-      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+      $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
     }
     if (!(rd && mode === 'quiz')) {
       if (!pool.length) pool = (mode === 'practice')
@@ -1186,6 +1306,7 @@
 
     var opts = current.options.map(function (t, i) { return { text:t, orig:i }; });
     current.shuffled = shuffle(opts);
+    paintSteps();
 
     var html = '<h3 class="text-xl md:text-2xl font-black mb-6 text-slate-800 leading-relaxed">' + current.q + '</h3><div class="space-y-3">';
     current.shuffled.forEach(function (o, i) {
@@ -1259,13 +1380,16 @@
       b.textContent = canSkip ? go : wait + '（' + (left - (EXPLAIN_SEC - EXPLAIN_SKIP)) + '）';
     }
   }
+  function dropYes() { var y = document.querySelector('.qz-yes'); if (y) y.remove(); }
   function showExplain(item, mineText, hint, isTimeout) {
+    dropYes();
     endExplain(); stopCountdown();
     explain = { hold: null };
     /* 計分要當下就更新（平常是 loadQuestion 才更新，而解釋畫面還沒載下一題）—— 
        不然學生會看到「連對 7」停在那裡，以為答錯不算。 */
     $('score-counter').textContent = '連對: ' + streak + ' / ' + TARGET;
-    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong);
+    $('wrong-counter').textContent = '容錯: ' + (MAX_WRONG - wrong) + ' 題';
+    paintSteps();
     $('question-container').innerHTML =
         '<div id="qz-explain" class="animate-pop">'
       +   '<p class="text-lg font-black text-rose-600 mb-3">' + (isTimeout ? '⏰ 時間到，這題算答錯（連續兩題沒作答會從頭開始）' : '❌ 這題答錯了，先別急著下一題') + '</p>'
@@ -1327,6 +1451,9 @@
     if (right) {
       score++; streak++;
       if (streak >= TARGET) { showResult(); return; }
+      loadQuestion();
+      sayYes('✅ 答對了！連對 ' + streak + ' 題');
+      return;
     } else {
       wrong++; streak = 0;
       pool = shuffle(NODES[currentId].questions.slice());   // 答錯就重新洗牌，避免背題序
@@ -1341,16 +1468,6 @@
     loadQuestion();
   }
 
-  /* ===================================================================
-     記憶補給站（通關後的重複練習）
-     ★ 每次 PRACTICE.size 題（10）：先出「他自己在這一章答錯過」的題目
-       （答對率最低的先），不夠再隨機補滿。資料來源是本來就有的逐題紀錄
-       modules.{模組}.qstat —— 不新增任何資料。
-     ★ 每題送出後**當場公布正解**，結束列出答錯的題目。
-     ⚠️ 不計分、不寫闖關紀錄、不進題目統計（runStat 不累加）——
-        重複練習會把答對率灌高，教師端「題目分析」與排行賽每天的難度分級都讀那一份。
-     ★ 一律「離開就換題」（見 pullQuestion），換成這一輪沒有的題目。
-     =================================================================== */
   /** 挑題：答錯過的**隨機**挑最多 maxWeak 題，其餘從答對過／沒做過的任選；
       沒有錯題就全部任選。回傳 { pick, spare, weak }。
       ⚠️ 錯題是「隨機挑」不是「答對率最低的固定那幾題」：補給站不記錄，
@@ -1547,10 +1664,10 @@
     var rate = Math.round((score / total) * 100);
 
     $('res-duration').textContent = dur;
-    $('res-rate').textContent = rate + '%';
+    $('res-rate').textContent = rate + '%'; paintStars(rate);
     $('res-correct').textContent = score; $('res-total').textContent = total;
     $('pass-msg').textContent = rd
-      ? (wrong === 0 ? 'PERFECT! 全部 ' + rd.sec.paras.length + ' 段課文零失誤！' : 'GREAT! 讀完全部 ' + rd.sec.paras.length + ' 段課文，完成挑戰！')
+      ? (wrong === 0 ? '全部 ' + rd.sec.paras.length + ' 段課文零失誤！' : '讀完全部 ' + rd.sec.paras.length + ' 段課文，完成挑戰！')
       : praise(wrong === 0, rate);
     $('cert-return-btn').textContent = '完成挑戰';
 
@@ -1579,7 +1696,7 @@
   /* ── 通關標記 ────────────────────────────────────────── */
   function paintBadges() {
     if (!window.REPORT) return Promise.resolve();
-    return window.REPORT.get(C.moduleId).then(function (mod) {
+    return loadRoute().then(function () { paintRoute(); return window.REPORT.get(C.moduleId); }).then(function (mod) {
       var units = (mod && mod.units) || {}, done = 0;
       passedIds = ORDER.filter(function (id) { return units[id] && (units[id].star || 0) > 0; });
       unitStars = {};
@@ -1597,7 +1714,8 @@
           badge.className = 'pass-badge ml-1 whitespace-nowrap text-amber-500 font-black';
           badge.textContent = '✅' + '★'.repeat(u.star);
           btn.appendChild(badge);
-          btn.classList.add('ring-2','ring-emerald-400');
+          // 通關的小節按鈕加綠框；章節大標題不加（文字外面多一圈方框，看起來像選取錯誤）
+          if (!btn.classList.contains('text-left')) btn.classList.add('ring-2','ring-emerald-400');
         }
       });
       var info = $('chapter-progress');
@@ -1793,7 +1911,8 @@
     failIdentity: function (msg) {
       var el = $('sso-msg'); if (el) el.textContent = msg || '無法確認身分，請回闖關基地重新登入。';
     },
-    refreshBadges: paintBadges
+    refreshBadges: paintBadges,
+    openLinked: openLinked
   };
 
   /* ===================================================================
@@ -1801,6 +1920,7 @@
      =================================================================== */
   render();
   bind();
+  coverMenu();
 
   // 快速通道：闖關基地已快取身分時直接進章節頁，不讓學生看到「正在確認身分…」
   var cached = (window.SSO && window.SSO.me) ? window.SSO.me() : null;

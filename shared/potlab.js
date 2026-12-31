@@ -1,27 +1,30 @@
 /* =====================================================================
-   可變電阻：原理 ＋ 接線練習（5016B 第三節「無段風扇」暖身）
+   可變電阻：原理 ＋ 接線練習（上學期 第三節「無段風扇」暖身）
    ---------------------------------------------------------------------
-   開發板上沒有可變電阻，要學生自己接到 A7 —— 五節課裡第一次自己接線，
-   所以暖身的重點不只是「知道原理」，是**接對**。
 
-   接線對照（面對旋鈕方向）：
+   ⚠️⚠️ 這是**五節課裡第一次要學生自己接線**（前兩節都在模組上，不必接）。
+      所以暖身的重點不只是「知道原理」，是**接對**。
+
+   接線對照：
        開發板 G（接地）→ 可變電阻 腳 1
        開發板 P（電源）→ 可變電阻 腳 3
        開發板 S（訊號）→ 可變電阻 腳 2   ★ 中間那支＝刷片
-   學生最自然的錯是「G-P-S 照順序對 1-2-3」—— 那會把**電源接到刷片上**。
+   ★★ 學生最自然的錯是「G-P-S 照順序對 1-2-3」——
+      那會把**電源接到刷片上**。這正是這個練習存在的理由。
 
    三個節點：
-     ① 原理　　可變電阻在做什麼（轉旋鈕看讀值 ＋ 概念題）
-     ② 接線　　連連看：把 G／P／S 接到對的腳
-     ③ 接錯會怎樣　三選一（大圖選項）
+     ① 原理　　可變電阻在做什麼（拉旋鈕看讀值 ＋ 概念題）
+     ② 接線　　把 G／P／S 接到對的腳
+     ③ 接錯會怎樣　三選一
 
-   接回第二節：可變電阻本身就是**一把尺**（0～1023），又是「兩把尺對齊」。
+   ★ 接回第二節：可變電阻本身就是**一把尺**（0～1023），
+     第三節要把它換算成 PWM（0～255）—— 又是「兩把尺對齊」。
    ===================================================================== */
 (function (global) {
   'use strict';
 
   var ADC_MAX = 1023;            // 類比輸入的解析度（0～1023）
-  var PIN = 'A7';                // 訊號接 A7
+  var PIN = 'A7';
 
   /* 接線對照。★ 這一份是**唯一的來源** —— 畫面、判定、回饋都讀它。 */
   var WIRING = [
@@ -120,13 +123,10 @@
   ];
   function caseQ1(rng, prev) { return LK().pick(rng, Q1, prev, function (x) { return x.q; }); }
 
-  /* ═══ 畫面 ═══════════════════════════════════════════
-     ① 真的會轉的旋鈕　② 上下對照的連連看（點兩下連一條線）　③ 每個選項配一張大圖 */
   var CSS = '' +
   '.pt-wrap{font-size:15px}' +
   '.pt-q{font-size:16px;font-weight:900;color:#0f172a;line-height:1.9;margin-bottom:10px}' +
   '.pt-stage{background:#f8fafc;border:2px solid #e2e8f0;border-radius:14px;padding:16px;margin:12px 0}' +
-  /* ── ① 旋鈕（真的會轉，和實物的操作感一致）─────── */
   /* ★ .pt-dial 的基本樣式已經搬到 shared/labkit.js 的 .lk-dial（第四節共用）。 */
   '.pt-hint{text-align:center;font-size:13px;font-weight:900;color:#94a3b8;margin-top:2px}' +
   '.pt-read{text-align:center;font-size:30px;font-weight:900;color:#0f172a;margin:8px 0 2px}' +
@@ -148,7 +148,6 @@
   '.pt-node.sel circle{fill:#fde68a;stroke:#d97706;stroke-width:4}' +
   '.pt-wireline{stroke:#0891b2;stroke-width:5;stroke-linecap:round}' +
   '.pt-legend{text-align:center;font-size:13px;font-weight:900;color:#64748b;margin-top:4px}' +
-/* ── ③ 大圖選項 ────────────────────────────────── */
   '.pt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:10px 0}' +
   '.pt-card{border:2px solid #e2e8f0;border-radius:14px;background:#fff;padding:12px;' +
     'cursor:pointer;text-align:center}' +
@@ -180,6 +179,7 @@
   /* 旋鈕的幾何與拖曳**都在 shared/labkit.js**（第四節也要用同一個）。
      ⚠️ 這裡只留三個薄薄的別名 —— 幾何不可以有兩份。 */
   function angleOf(pct) { return LK().dialAngle(pct); }
+  function pctFromAngle(deg) { return LK().dialPctFromAngle(deg); }
 
   /** ① 的旋鈕（SVG，會跟著轉）。★ 畫的人是 labkit，這裡只指定名字。 */
   function dialHtml(pct) {
@@ -196,9 +196,6 @@
       '</div>';
   }
 
-  /* ── ② 連連看的座標 ────────────────────────────
-     開發板在上（孔 G P S 由左到右），可變電阻在下（腳 1 2 3 由左到右）。
-     正解的 P→3 和 S→2 會**交叉**，「照順序接」是三條直的 —— 那個差別就是這一關要學生看見的。 */
   var HOLE_X = { G: 130, P: 200, S: 270 }, HOLE_Y = 62;
   var LEG_X = { 1: 130, 2: 200, 3: 270 }, LEG_Y = 168;
 
@@ -228,7 +225,6 @@
       /* ── 開發板（上）── */
       '<text x="200" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="#94a3b8">開發板</text>' +
       '<rect x="76" y="30" width="248" height="64" rx="10" fill="none" stroke="#cbd5e1" stroke-width="3"/>' +
-      /* 板子上那一組三支腳印著 A7：標在整組旁邊，「訊號」那一個孔也註明（真正接到 A7 的是 S） */
       '<rect x="84" y="50" width="38" height="26" rx="7" fill="#0891b2"/>' +
       '<text x="103" y="68" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">' +
         PIN + '</text>' +
@@ -248,7 +244,6 @@
     '</svg>';
   }
 
-/* ── ③ 三張大圖 ────────────────────────────────── */
   function miniHtml(kind) {
     /* 一顆簡化的可變電阻 ＋ 三條線，用顏色標出接到哪。 */
     var w = { wiper: { 1: '#0891b2', 2: '#94a3b8', 3: '#94a3b8' },
@@ -309,7 +304,6 @@
             : '<div class="pt-msg bad">⚠️ 兩端都轉到才會出題　' +
               '<span id="pt-goal-lo">' + (turned.lo ? '✅' : '⬜') + ' 轉到最左</span>　' +
               '<span id="pt-goal-hi">' + (turned.hi ? '✅' : '⬜') + ' 轉到最右</span>' +
-              /* 用轉的比拉的難，留兩顆「直接轉到底」的按鈕給拖不順的人用 */
               '<div style="margin-top:8px">' +
                 '<button class="pt-go" id="pt-jl" style="padding:7px 14px;font-size:13px">' +
                   '⟲ 直接轉到最左</button> ' +
@@ -317,7 +311,6 @@
                   '直接轉到最右 ⟳</button></div>' +
               '</div>');
       } else if (node === 2) {
-        /* 連連看：點一個孔、再點一支腳，就連一條線 */
         body =
           '<div class="pt-q">🔌 這一節的可變電阻<b>不在模組上</b>，要自己接三條線。<br>' +
           '⚠️ 點一下開發板的孔，再點一下要接的那支腳 —— 就連起來了。<br>' +
@@ -348,9 +341,6 @@
       bind();
     }
 
-    /* ⚠️ 轉動時只改指針的 transform，SVG 元素從頭到尾不換：
-       重畫會換掉正在被拖曳的 SVG，監聽器和 pointer capture 跟著消失，
-       變成「滑鼠只能點第一下」。 */
     function paint() {
       var g = el.querySelector('#pt-needle');
       if (g) g.setAttribute('transform', 'rotate(' + angleOf(pct) + ' 60 60)');
@@ -408,7 +398,10 @@
     }
 
     /* 點孔：
-       · 已經接過 → 拆掉，並且選起來等著接新的一支腳（「我要改這一條」一步到位）
+       · 已經接過 → **拆掉，並且選起來**等著接新的一支腳
+         ⚠️ 第一版是「拆掉但不選起來」，結果想改接的人點了孔、
+            再點腳完全沒反應，得回頭再點一次孔（測試當場抓到）。
+            「我要改這一條」本來就該一步到位。
        · 還沒接 → 選起來（再點一次取消）。 */
     function tapHole(h) {
       if (pick[h]) { pick[h] = ''; sel = 'hole' + h; view('', ''); return; }
@@ -487,7 +480,7 @@
     readAt: readAt, judgeWire: judgeWire, sayWire: sayWire,
     /* ⚠️ 這裡不再自己寫一個 SWEEP = 270 —— 那個數字只能有一份，
        要拿去 LABKIT.DIAL_SWEEP。 */
-    angleOf: angleOf,
+    angleOf: angleOf, pctFromAngle: pctFromAngle,
     HOLE_X: HOLE_X, HOLE_Y: HOLE_Y, LEG_X: LEG_X, LEG_Y: LEG_Y,
     optsWhy: optsWhy, judgeWhy: judgeWhy, sayWhy: sayWhy, caseQ1: caseQ1,
     mount: mount

@@ -1,14 +1,6 @@
 /* =====================================================================
    期末檢核（第 10 關的最後一步，也是整門課的最後一步）
    ---------------------------------------------------------------------
-   ★ 老師 2026-08-18 指定的規格
-     · 十題：循序搜尋 ×1、二元搜尋 ×1、選擇排序 ×1、插入排序 ×1、
-             搜尋比較 ×2、排序比較 ×2、海量資料成本 ×2
-     · 每個題型五個變化版，隨機抽 —— 不容易整份重複
-     · 四選一，選項不能一眼看出規律
-     · 門檻 **100%**（十題全對）
-     · **40 分以下會重置第 10 關的進度**，而且要有警語
-     · 過了發證書（和第 5 關一樣）
 
    ⚠️⚠️ 這一支的規則比課程裡任何一步都嚴，所以有幾件事一定要做對：
      ① 警語要在**開始之前**看到，不是考完才告訴他
@@ -33,7 +25,7 @@
    用法：
      FINALTEST.mount(host, {
        bank,                 // window.FINAL_BANK
-       onPass: (score) => …, // 十題全對
+       onPass: (score) => …, // 答對 6 題以上，按了「完成」
        onReset: () => …,     // 40 分以下、而且學生按了確認
        onScore: (score, detail) => …   // 每次交卷都會叫（存成績用）
      })
@@ -43,7 +35,8 @@
 
   var VERSION = '2026-08-18-finaltest';
 
-  /* 門檻：十題全對才算過。 */
+  /* 門檻：答對 6 題＝完成；十題全對＝證書。 */
+  var DONE = 6;
   var PASS = 10;
   /* 這個分數（含）以下會重置第 10 關。40 分 = 十題只對 4 題。
      ★ 四選一亂猜的期望值是 2.5 題 —— 4 題以下大致就是「沒有比亂猜好多少」。 */
@@ -145,7 +138,7 @@
     '  border:2px solid #cbd5e1;border-radius:10px;padding:10px 13px;margin-bottom:7px;',
     '  font-size:13.5px;line-height:1.8;font-family:inherit;color:#334155;cursor:pointer}',
     '.ft-opt:hover{border-color:#6366f1;background:#eef2ff}',
-    '.ft-opt.on{border-color:#4f46e5;background:#e0e7ff;color:#3730a3;font-weight:800}',
+    '.ft-opt.on{border-color:#4f46e5;background:#e0e7ff;color:#3730a3;font-weight:800;box-shadow:inset 7px 0 0 #4f46e5}',
     '.ft-opt.right{border-color:#22c55e;background:#dcfce7;color:#166534;font-weight:800}',
     '.ft-opt.wrong{border-color:#ef4444;background:#fee2e2;color:#991b1b}',
     '.ft-opt:disabled{cursor:default}',
@@ -202,6 +195,15 @@
 
     host.className = 'ft' + (opts.big ? ' ft-big' : '');
     render();
+    if (global.AWAYGUARD) global.AWAYGUARD.watch(host, { text: '點一下這裡回來，還沒作答的題目會換一題', when: function () { return phase === 'test'; }, back: function () { swapLeft(); render(); } });
+    function swapLeft() {
+      paper = paper.map(function (it, i) {
+        if (picked[i] != null) return it;
+        var t = (bank.types || []).filter(function (x) { return x.key === it.type; })[0], used = paper.map(function (x) { return x.q; });
+        var c = shuffle((t && t.questions) || [], rnd).filter(function (q) { return used.indexOf(q.q) < 0; })[0];
+        return c ? { type: it.type, typeName: it.typeName, icon: it.icon, q: c.q, a: c.a, options: shuffle(c.options || [], rnd) } : Object.assign({}, it, { options: shuffle(it.options, rnd) });
+      });
+    }
 
     /* ⚠️ 和選擇題模組同一條規則：擋複製。
        右鍵選單的「複製」一樣會觸發 copy，所以攔出口就夠 ——
@@ -227,13 +229,14 @@
         '這是整門課的<b>最後一關</b>，考的是第 6 章的四個演算法。</div>' +
         '<ul>' +
         '<li>📝 共 <b>' + N + ' 題</b>，四選一。</li>' +
-        '<li>✅ <b>十題全對</b>才算通過 —— 錯一題就要重考。</li>' +
+        '<li>✅ 答對 <b>' + DONE + ' 題以上</b>就完成第 10 關，得 <b>2⭐</b>。</li>' +
+        '<li>🏆 <b>十題全對</b>另外發<b>證書</b>。</li>' +
         '<li>🔄 重考會<b>換一組題目</b>，而且會告訴你錯在哪裡。</li>' +
         '<li>⚠️⚠️ <b>只對 ' + RESET_AT + ' 題（含）以下</b>的話，' +
         '<b>第 10 關的進度會被清掉</b>，要從情境解說重走一遍。</li>' +
         '</ul>' +
         '<div style="font-size:12.5px;line-height:1.9;color:#991b1b;margin-top:9px">' +
-        '★ 標準訂得高，是因為這十題你在前面都做過了 —— ' +
+        '★ 這十題你在前面都做過了 —— ' +
         '實驗室量過、概念檢測寫過、實作體驗算過。<br>' +
         '不確定的話<b>先回去看</b>，上面的步驟隨時點得回去。</div>' +
         '</div>' +
@@ -263,18 +266,20 @@
     /* ── ③ 結果 ────────────────────────────────────── */
     function resultHTML() {
       var s = res.score;
-      var passed = s >= PASS;
+      var passed = s >= PASS, done = s >= DONE;
       var bad = s <= RESET_AT;
-      var cls = passed ? 'ok' : (bad ? 'bad' : 'no');
+      var cls = done ? 'ok' : (bad ? 'bad' : 'no');
       var out = '<div class="ft-res ' + cls + '">' +
-        '<div class="h">' + (passed ? '🎉 通過！' : (bad ? '⚠️ 這次差得比較多' : '再一次就好')) +
+        '<div class="h">' + (passed ? '🎉 十題全對！' : done ? '🎉 完成第 10 關！' : (bad ? '⚠️ 這次差得比較多' : '再一次就好')) +
         '　' + s + ' / ' + N + ' 題</div>' +
         '<div class="s">' +
         (passed
           ? '十題全對 —— 第 6 章的四個演算法，你是真的懂了。'
           : (bad
-              ? '只對了 ' + s + ' 題。<br>照規則，<b>第 10 關的進度要重來一遍</b>（下面那一塊）。'
-              : '錯 ' + (N - s) + ' 題。下面標紅的就是錯的那幾題，' +
+              ? '只對了 ' + s + ' 題。<br>照規則，<b>第 10 關的進度要重來一遍</b>（最下面那一塊）。'
+              : done
+              ? '答對 ' + DONE + ' 題以上，<b>第 10 關完成了</b>。下面標紅的是錯的那幾題，看完可以再挑戰一次 —— <b>十題全對有證書</b>。'
+              : '還差 ' + (DONE - s) + ' 題就完成。下面標紅的就是錯的那幾題，' +
                 '看完可以直接重考 —— 會換一組題目。')) +
         '</div>' + sumHTML() + '</div>';
 
@@ -306,6 +311,9 @@
             })
           : '') +
           '<button class="ft-btn" data-a="finish">完成，回闖關地圖 →</button>';
+      } else if (done) {
+        out += '<button class="ft-btn" data-a="finish">完成，回闖關地圖 →</button> ' +
+               '<button class="ft-btn ghost" data-a="again">🏆 再考一次，挑戰十題全對</button>';
       } else if (bad && !resetDone) {
         /* ⚠️⚠️ 重置不可以安靜地發生。
            先把「會清掉什麼、會留下什麼」列出來，再讓他自己按。 */
@@ -355,20 +363,24 @@
       });
     }
 
+    function toTop() {
+      try { if (host.scrollIntoView) host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+    }
+
     function act(a) {
       if (a === 'start' || a === 'again') {
         tries++;
         paper = draw(bank, rnd);
         picked = new Array(paper.length);
         res = null; phase = 'test';
-        render();
+        render(); toTop();
         return;
       }
       if (a === 'send') {
         res = grade(paper, picked);
         phase = 'result';
         if (opts.onScore) opts.onScore(res.score, res);
-        render();
+        render(); toTop();
         if (res.score >= PASS && opts.onDone) opts.onDone(res.score);
         return;
       }
@@ -397,8 +409,8 @@
     return {
       why: '第 6 章四個演算法（循序／二元搜尋、選擇／插入排序）你都做過了。' +
            '這一步把它們<b>一起</b>考一次 —— 也是整門課的最後一關。' +
-           '<br>⚠️ 十題全對才算通過，重考會換一組題目。',
-      pass: '<b>' + PASS + ' 題全對</b>。' +
+           '<br>重考會換一組題目。',
+      pass: '答對 <b>' + DONE + ' 題以上</b>就完成第 10 關，再得 <b>2⭐</b>；<b>十題全對</b>另外有證書。' +
             '<br>⚠️ 只對 <b>' + RESET_AT + ' 題以下</b>的話，' +
             '第 10 關的步驟進度會被清掉，要重走一遍。'
     };
@@ -408,6 +420,7 @@
     VERSION: VERSION,
     mount: mount,
     goal: goal,
+    DONE: DONE,
     PASS: PASS,
     RESET_AT: RESET_AT,
     _draw: draw,

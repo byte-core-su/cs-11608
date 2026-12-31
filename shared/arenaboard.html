@@ -14,7 +14,7 @@
 <script src="arenarank.js"></script>
 <!-- 匯入題庫用：老師的瀏覽器從章節測驗的題目抽出排行賽題庫 -->
 <script src="qstat.js"></script>
-<script>TERMSEL.include(CONFIG.QUIZ.CONTENT);</script>
+<script>TERMSEL.include(CONFIG.QUIZ.CONTENT); TERMSEL.include(CONFIG.QUIZ.READ);</script>
 <script src="arenabank.js"></script>
 <style>
   html,body,button{font-family:'Noto Sans TC',system-ui,sans-serif}
@@ -72,7 +72,7 @@ const state = { who: null, busy: '', msg: '', rows: [], klass: '', today: '', ru
                 bank: undefined, bankMsg: '', bankBusy: false, err: '' };
 
 /* 網站上的題庫（從這一學期的章節測驗抽）＋指紋（和 Apps Script 存的比，知道有沒有改過） */
-const LOCAL = (window.ARENABANK && window.QUIZ_CONTENT && window.QSTAT) ? ARENABANK.build(window.QUIZ_CONTENT, window.QSTAT, TERM) : null;
+const LOCAL = (window.ARENABANK && window.QUIZ_CONTENT && window.QSTAT) ? ARENABANK.build(window.QUIZ_CONTENT, window.QSTAT, TERM, ARENABANK.readOf(window.QUIZ_READ, C)) : null;
 const LOCAL_TEXT = LOCAL ? JSON.stringify(LOCAL) : '';
 async function sha256(text) {
   if (!(window.crypto && crypto.subtle)) return '';

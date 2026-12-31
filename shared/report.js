@@ -42,7 +42,7 @@
   /** history 陣列的長度上限：超過就把最舊的丟掉，避免單一文件無限長大 */
   var HISTORY_CAP = CFG.HISTORY_CAP || 400;
 
-  function configure(deps) { fb = deps; }
+  function configure(deps) { fb = global.DEMOSTORE ? global.DEMOSTORE.wrap(deps) : deps; }   // 測試模式的進度存在分頁裡
 
   function ready() {
     if (!fb) { console.warn('[REPORT] 尚未 configure()，這次回報略過'); return false; }
@@ -208,6 +208,23 @@
       .sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
   }
 
+  /** 整份進度文件（學習地圖要用）。讀不到回 {}。 */
+  async function docAll() {
+    var d = ready() ? await readDoc() : {};
+    return global.PUZZLESTARS ? global.PUZZLESTARS.apply(d, { sid: SSO.sid() }) : d;     // 程式的星星由存下來的程式算
+  }
+
+  /** 名冊這一筆（學習地圖要讀老師的放行）。讀不到回 null。
+      ⚠️ 名冊學生只能單筆讀、只有老師能寫 —— 放行學生改不了。 */
+  async function roster() {
+    if (!ready()) return null;
+    try {
+      var col = (CFG.COLLECTIONS && CFG.COLLECTIONS.ROSTER) || 'roster';
+      var snap = await fb.getDoc(fb.doc(fb.db, col, SSO.sid()));
+      return snap.exists() ? (snap.data() || {}) : null;
+    } catch (e) { console.error('[REPORT] 讀取名冊失敗', e); return null; }
+  }
+
   /* 🔒 鎖住：載入完就凍結，window 上這個名字也不能再指向別的東西 ——
      擋的是在 Console 把回報函式換掉。只擋「網頁載入之後」才動手的；同一頁載入兩次時保留第一份。 */
   function __lockGlobal(g, name, obj) {
@@ -226,6 +243,8 @@
 
   global.REPORT = {
     configure: configure,
+    doc: docAll,
+    roster: roster,
     unit: unit,
     qstat: qstat,
     get: get,

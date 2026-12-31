@@ -559,14 +559,21 @@ body.ac-sky-bg {
   inset: 0 !important;
   z-index: 65 !important;
   background: rgba(15, 23, 42, 0.36);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 58px 14px 24px;
   overflow-y: auto;
   animation: acModalFadeIn 0.22s ease-out;
+}
+/* 模糊放在底下這一層：直接寫在視窗的外層，裡面用 position:fixed 的東西（拖曳中的卡片、放大的舞台）位置會跟著捲動跑掉 */
+.ac-float-backdrop::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @keyframes acModalFadeIn {

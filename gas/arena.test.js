@@ -25,7 +25,8 @@ function bankOf(term) {
   const cfg = FG.loadTerm(ROOT, term), W = {};
   new Function('window', fs.readFileSync(path.join(ROOT, 'shared', 'qstat.js'), 'utf8'))(W);
   new Function('window', fs.readFileSync(path.join(ROOT, term, cfg.QUIZ.CONTENT), 'utf8'))(W);
-  return { cfg, raw: ARENABANK.build(W.QUIZ_CONTENT, W.QSTAT, term) };
+  new Function('window', fs.readFileSync(path.join(ROOT, term, cfg.QUIZ.READ), 'utf8'))(W);
+  return { cfg, raw: ARENABANK.build(W.QUIZ_CONTENT, W.QSTAT, term, W.QUIZ_READ) };      // 逐段閱讀那一套
 }
 const RAW = bankOf('11501').raw;
 const BANK_TEXT = JSON.stringify(RAW);
@@ -46,7 +47,7 @@ const sec = s => { env.clock += s * 1000; };
 /* ===================================================================== */
 section('題庫');
 const prepared = G.arenaPrepareBank(RAW);
-ok(RAW.count === 141 && Object.keys(prepared).length === 141, '★★ ethics.js 抽出 141 題，全部反查得到正確選項', RAW.count + ' / ' + Object.keys(prepared).length);
+ok(RAW.count > 150 && Object.keys(prepared).length === RAW.count, '★★ 上學期的題庫抽得出來，全部反查得到正確選項', RAW.count + ' / ' + Object.keys(prepared).length);
 ok(RAW.items.every(it => G.arenaQid(it.q) === it.id), '★★ 題目 id 和題目分析頁（QSTAT.id）一樣');
 ok(JSON.stringify(RAW.units) === JSON.stringify(['1-1', '1-2', '1-3', '1-4', 'ch1-all', '3-1', '3-2', '3-3', 'ch3-all', 'review-all']), '★ 參賽資格是 10 個章節', RAW.units.join(','));
 FG.terms(ROOT).forEach(term => {
@@ -89,7 +90,7 @@ ok(!post({ kind: 'arenaSetBank', idToken: S1, bankText: BANK_TEXT }).ok, '★★
 
 section('老師匯入題庫');
 r = post({ kind: 'arenaSetBank', idToken: T, bankText: BANK_TEXT });
-ok(r.ok && r.count === 141 && r.dropped === 0, '匯入 141 題', r.message);
+ok(r.ok && r.count === RAW.count && r.dropped === 0, '匯入上學期全部題目', r.message);
 const sig = crypto.createHash('sha256').update(BANK_TEXT, 'utf8').digest('hex');
 ok(r.sig === sig && post({ kind: 'arenaInfo', idToken: T }).bank.sig === sig, '★ 指紋和瀏覽器算的一樣（後台才知道網站上的題庫有沒有改過）');
 const broken = JSON.parse(BANK_TEXT); broken.items = broken.items.slice(0, 10);
@@ -111,7 +112,7 @@ ok(post({ kind: 'arenaToday', idToken: 'bad' }).ok === false, '假的登入憑�
 
 /* 全班答題統計（決定今天的難度） */
 const all10 = {}; RAW.units.forEach(u => { all10[u] = { star: 3 }; });
-const qs = {}; qids.forEach((k, i) => { qs[k] = { n: 12 + (i % 7), ok: 12 - (i % 13) }; });   // 141 題都有足夠的作答人次 ⇒ 每一級約 28 題
+const qs = {}; qids.forEach((k, i) => { qs[k] = { n: 12 + (i % 7), ok: 12 - (i % 13) }; });   // 每一題都有足夠的作答人次 ⇒ 五級平均分
 seed('11501-progress/' + SID, { modules: { ethics: { units: all10, qstat: qs } } });
 seed('11501-progress/' + SID2, { modules: { ethics: { units: all10 } } });
 r = post({ kind: 'arenaToday', idToken: S1 });
@@ -124,7 +125,7 @@ let q = r.question;
 ok(q.index === 1 && q.tier === 1 && q.points === 15 && q.limit === 20, '★★ 第一題 ★1、15 分、限時 20 秒');
 ok(JSON.stringify(Object.keys(q).sort()) === JSON.stringify(['index', 'limit', 'options', 'points', 'q', 'score', 'tier', 'total']), '★★★ 題目裡沒有答案、沒有雜湊');
 const day = DB['11501-arena-days/2026-10-23'];
-ok(day && docOf('11501-arena-days/2026-10-23').rated === 141, '★ 今天的分級存起來了（依全班答對率，141 題都分到級）');
+ok(day && docOf('11501-arena-days/2026-10-23').rated === RAW.count, '★ 今天的分級存起來了（依全班答對率，每一題都分到級）');
 const run1 = r.run_id, seen = new Set(), pathT = [];
 let last;
 for (let i = 0; i < 20; i++) {

@@ -31,6 +31,7 @@
      ⇒ 證書用 LABTEST.certificate(1, { single: true })，
         文案不會再叫學生去挑戰一個不存在的下一關。
 
+
    用法：
      MINLAB.mount(host, { n: 5, big: true, onPass: fn })
    ===================================================================== */
@@ -160,13 +161,23 @@
     '  border-radius:10px;padding:7px 12px;font-size:18px;font-weight:900;color:#b45309}',
     '.ml-keep .box.on{border-style:solid;background:#fef3c7}',
     '.ml-keep .hint{font-size:12px;color:#92400e;line-height:1.7}',
+    '.ml-keep{flex-wrap:wrap}',
+    '.ml-cmpz{min-width:110px;text-align:center;background:#eef2ff;border:2px dashed #818cf8;border-radius:10px;',
+    '  padding:7px 12px;font-size:14px;font-weight:900;color:#4338ca}',
+    '.ml-cmpz.on{border-style:solid;background:#e0e7ff}',
+    '.ml-keep .box.hot,.ml-cmpz.hot,.ml-row.hot{box-shadow:0 0 0 4px #22c55e}',
+    '.ml-row{border-radius:12px;padding:4px}',
+    '.ml-ghost{position:fixed;z-index:9999;pointer-events:none;background:#fff;border:2px solid #6366f1;border-radius:12px;',
+    '  padding:10px 14px;font-size:18px;font-weight:900;color:#3730a3;opacity:.92}',
+    '.ml-fb{font-size:12px;color:#64748b;margin-top:6px}',
     '.ml-row{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:10px}',
     /* ⚠️ 樣式的宣告順序會決定誰蓋過誰（同權重後面贏）。
        順序：done（比過了）→ keep（記住的）→ sel（正在比）→ bad（點錯）
        ★ 反過來的話，學生點了正在比的那一個，顏色被「比過了」的灰色蓋掉，
          畫面看起來完全沒反應 —— 而系統不會報任何錯。 */
     '.ml-p{position:relative;min-width:64px;padding:12px 10px;border:2px solid #cbd5e1;background:#fff;',
-    '  border-radius:12px;font-family:inherit;cursor:pointer;transition:.12s;text-align:center}',
+    '  border-radius:12px;font-family:inherit;cursor:grab;transition:.12s;text-align:center;',
+    '  touch-action:none;user-select:none;-webkit-user-select:none}',
     '.ml-p:hover{border-color:#6366f1;background:#eef2ff}',
     '.ml-p .nm{font-size:15px;font-weight:900;color:#334155}',
     '.ml-p .ht{font-size:12px;color:#94a3b8;margin-top:2px;letter-spacing:1px}',
@@ -274,26 +285,29 @@
       if (passed) {
         return '<div class="ml-tip">✅ 找到了 —— 最矮的是 <b>' + items[keep].name + '</b>。' +
                '<div class="ml-sub">身高現在公開了。你剛才做的事，' +
-               '就是第 6 關要用積木拼出來的<b>「找出最小值」</b>。</div></div>';
+               '第 6 關會再用到：<b>找出最小的那一個</b>。</div></div>';
       }
       return '<div class="ml-tip">' +
         '這幾個人的身高<b>看不到</b> —— 電腦也看不到。' +
         '<div class="ml-sub">' +
-        '① 先點一個人，把他<b>記住</b>（還沒比過，誰都可以）。<br>' +
-        '② 再點另一個人 —— 系統會告訴你<b>誰比較矮</b>，但<b>不會</b>告訴你身高。<br>' +
-        '③ 你要自己決定：<b>記住的那一個要不要換成他</b>。<br>' +
+        '① 把一個人<b>拖進 🧠</b>，把他<b>記住</b>（還沒比過，誰都可以；也可以點一個人）。<br>' +
+        '② 再把另一個人<b>拖到 ⚖️ 比一比</b> —— 系統會告訴你<b>誰比較矮</b>，但<b>不會</b>告訴你身高。<br>' +
+        '③ 你要自己決定：<b>記住的那一個要不要換成他</b> —— 換就把他<b>拖進 🧠</b>，不換就把他<b>拖回隊伍</b>。<br>' +
         '⚠️ 每個人都要比過，才算找完 —— 跳過任何一個，都可能漏掉最矮的。' +
         '</div></div>';
     }
 
     function keepHTML() {
       var on = keep !== null;
+      var cmpOn = pick !== null && !passed;
       return '<div class="ml-keep">' +
         '<span class="lab">🧠 記住的最矮</span>' +
-        '<span class="box' + (on ? ' on' : '') + '">' + (on ? items[keep].name : '—') + '</span>' +
+        '<span class="box' + (on ? ' on' : '') + '" id="ml-keepbox">' + (on ? items[keep].name : '—') + '</span>' +
+        (on && !passed ? '<span class="ml-cmpz' + (cmpOn ? ' on' : '') + '" id="ml-cmpz">⚖️ 比一比' +
+          (cmpOn ? '：<b>' + esc(items[pick].name) + '</b>' : '<br><span style="font-size:11.5px;font-weight:700">（把人拖到這裡）</span>') + '</span>' : '') +
         '<span class="hint">' +
         (on
-          ? '這一格就是<b>變數</b>。電腦比完就忘，只有放進這裡的才留得住。'
+          ? '電腦比完就忘，只有<b>放進這一格</b>的才留得住。'
           : '還是空的。<b>先點一個人</b>放進來 —— 沒有這一格，比出來的結果沒地方放。') +
         '</span></div>';
     }
@@ -315,8 +329,80 @@
                '<div class="ht">' + ht + '</div></button>';
       }).join('');
       [].forEach.call(box.querySelectorAll('[data-i]'), function (el) {
-        el.onclick = function () { tap(Number(el.dataset.i)); };
+        el.onclick = function () { if (justDragged) return; tap(Number(el.dataset.i)); };
+        el.addEventListener('pointerdown', function (e) { dragDown(e, Number(el.dataset.i)); });
       });
+      var cz = host.querySelector('#ml-cmpz');
+      if (cz && pick !== null && !passed) {
+        cz.style.cursor = 'grab'; cz.style.touchAction = 'none'; cz.style.userSelect = 'none';
+        cz.addEventListener('pointerdown', function (e) { if (pick !== null) dragDown(e, pick); });
+      }
+    }
+
+    /* ── 拖曳（純幾何找目標：🧠、⚖️、隊伍）────────────── */
+    var drag = null, justDragged = false;
+    function zoneAt(x, y) {
+      var hit = null;
+      [['keep', '#ml-keepbox'], ['cmp', '#ml-cmpz'], ['row', '#ml-row']].forEach(function (z) {
+        if (hit) return;
+        var el = host.querySelector(z[1]), b = el && el.getBoundingClientRect();
+        if (b && b.width && x >= b.left - 8 && x <= b.right + 8 && y >= b.top - 8 && y <= b.bottom + 8) hit = z[0];
+      });
+      return hit;
+    }
+    function hot(z) {
+      [['keep', '#ml-keepbox'], ['cmp', '#ml-cmpz'], ['row', '#ml-row']].forEach(function (p) {
+        var el = host.querySelector(p[1]); if (el) el.classList.toggle('hot', p[0] === z);
+      });
+    }
+    function dragDown(e, i) {
+      if (passed || (e.button != null && e.button !== 0)) return;
+      drag = { i: i, x: e.clientX, y: e.clientY, moved: false, ghost: null };
+      global.document.addEventListener('pointermove', dragMove);
+      global.document.addEventListener('pointerup', dragUp);
+      global.document.addEventListener('pointercancel', dragUp);
+    }
+    function dragMove(e) {
+      if (!drag) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        drag.ghost = global.document.createElement('div');
+        drag.ghost.className = 'ml-ghost'; drag.ghost.textContent = items[drag.i].name;
+        global.document.body.appendChild(drag.ghost);
+      }
+      drag.ghost.style.left = (e.clientX - 24) + 'px'; drag.ghost.style.top = (e.clientY - 22) + 'px';
+      hot(zoneAt(e.clientX, e.clientY));
+    }
+    function dragUp(e) {
+      global.document.removeEventListener('pointermove', dragMove);
+      global.document.removeEventListener('pointerup', dragUp);
+      global.document.removeEventListener('pointercancel', dragUp);
+      var d = drag; drag = null;
+      if (!d || !d.moved) return;                       // 沒拖動 ⇒ 交給 onclick（點的方式）
+      if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+      hot(null);
+      justDragged = true; global.setTimeout(function () { justDragged = false; }, 60);
+      dropTo(d.i, e.type === 'pointercancel' ? null : zoneAt(e.clientX, e.clientY));
+    }
+    /** 把第 i 個人放到某一區。⚠️ 判斷都交給原本的 tap／answer —— 規則只有一份。 */
+    function dropTo(i, zone) {
+      if (passed) return;
+      if (keep === null) {
+        if (zone === 'keep' || zone === 'cmp') return tap(i);
+        return say('info', '先把一個人<b>拖進 🧠</b> 記住他。');
+      }
+      if (pick === null) {
+        if (zone === 'cmp') return tap(i);
+        if (zone === 'keep') {
+          return say('info', i === keep ? '他已經在 🧠 裡了。' :
+            '還沒比過就換？先把 <b>' + esc(items[i].name) + '</b> 拖到 <b>⚖️ 比一比</b>，知道誰比較矮再決定。');
+        }
+        return;                                         // 拖回原地 ⇒ 什麼都不做
+      }
+      if (i !== pick) return say('info', '先決定 <b>' + esc(items[pick].name) + '</b> 要不要換（拖進 🧠 或拖回隊伍），再比下一個。');
+      if (zone === 'keep') return answer(true);
+      if (zone === 'row') return answer(false);
     }
 
     /* 「要不要換」的那兩顆按鈕 —— 只有正在比的時候才出現。 */
@@ -327,6 +413,8 @@
         '比一下：<b>' + esc(items[pick].name) + '</b> 和記住的 <b>' + esc(items[keep].name) + '</b> —— ' +
         '<b>' + esc(items[win].name) + '</b> 比較矮。' +
         '<br>記住的那一格，要換成 <b>' + esc(items[pick].name) + '</b> 嗎？' +
+        '　換 ⇒ 把 <b>' + esc(items[pick].name) + '</b> <b>拖進 🧠</b>；不換 ⇒ 把他<b>拖回隊伍</b>。' +
+        '<div class="ml-fb">拖不順的話，按這裡：</div>' +
         '<div class="yn">' +
         '<button class="ml-btn" data-sw="1">換成他</button>' +
         '<button class="ml-btn ghost" data-sw="0">不換</button>' +
@@ -364,7 +452,7 @@
       if (pick === null || keep === null) return;
       var r = judge(items, keep, pick, swap);
       if (!r.ok) {
-        errs++;
+        errs++; if (opts.onMiss) opts.onMiss();
         badFlash = pick;
         say('bad', r.msg);
         global.setTimeout(function () { badFlash = null; render(); }, 550);
@@ -382,10 +470,6 @@
 
     function finish() {
       passed = true;
-      /* ⚠️ 這裡不必檢查 keep 是不是真的最矮 ——
-         每一步的「換／不換」都判過了，錯的不會生效，
-         所以走到這裡 keep 一定是最小值。
-         （真要不放心，minlab.test.js 有一條在跑一百次隨機走查。） */
       say('good', '每個人都比過了，總共比了 <b>' + cmps + '</b> 次。' +
                   (errs ? '（中間想錯 ' + errs + ' 次，沒關係 —— 想錯的地方才是學到的地方。）' : '') +
                   '<br>最矮的是 <b>' + esc(items[keep].name) + '</b>。');
@@ -403,7 +487,7 @@
        ⚠️ 第 5 關是前導關，只給一關；三個難度留給第 6～10 關。 */
     function openTest() {
       if (!global.LABTEST) { finishAll(); return; }
-      lvNow = 1;
+      lvNow = 1; if (opts.onStage) opts.onStage();
       render();
     }
     function finishAll() { if (opts.onPass) opts.onPass(stars()); }
@@ -427,7 +511,7 @@
         '第一個人有比過嗎？</span></div>' +
         '<div class="row"><input id="ml-g" type="number" min="1" placeholder="次數">' +
         '<button data-g="1">送出答案</button></div></div>' +
-        '<div class="lt-say ' + testKind + '">' + (testMsg || '　') + '</div>';
+        (testMsg ? '<div class="lt-say ' + testKind + '">' + testMsg + '</div>' : '');
       [].forEach.call(box.querySelectorAll('[data-g]'), function (el) {
         el.onclick = function () { submit(); };
       });
@@ -458,7 +542,7 @@
       }
       tsay('bad', '不是 ' + v + ' 次。再想一次：有幾個人<b>需要</b>跟記住的那個比？');
     }
-    function tsay(kind, m) { testKind = kind; testMsg = m; render(); }
+    function tsay(kind, m) { testKind = kind; testMsg = m; render(); if (kind === 'bad' && opts.onMiss) opts.onMiss(); }
 
     /* ── 逐步示範（通關才開）───────────────────── */
     function demoHTML() {
@@ -467,10 +551,9 @@
       var s = dAt >= 0 ? dSteps[dAt] : null;
       return '<div class="ml-demo">' +
         '<div class="c">記住的 ← 第 1 個</div>' +
-        '<div class="c">重複（剩下的每一個）</div>' +
-        '<div style="padding-left:16px"><span class="c">如果</span> ' +
-          '<span class="k">這一個</span> &lt; <span class="k">記住的</span> <span class="c">那麼</span></div>' +
-        '<div style="padding-left:32px" class="a">記住的 ← 這一個</div>' +
+        '<div class="c">剩下的，每一個都做：</div>' +
+        '<div style="padding-left:16px"><span class="k">這一個</span> 比 <span class="k">記住的</span> 矮嗎？</div>' +
+        '<div style="padding-left:32px" class="a">矮 → 記住的 ← 這一個</div>' +
         '</div>' +
         (s ? '<div class="ml-note"><b>第 ' + (dAt + 1) + ' 步／' + dSteps.length + '</b>　' +
              s.note + (s.at >= 0 ? '　（記住的：<b>' + esc(items[s.keep].name) + '</b>）' : '') +
@@ -517,8 +600,11 @@
     render();
 
     return {
+      fresh: function () { if (passed || lvNow) return false; nextCase(); return true; },
+      again: function () { if (lvNow) { testMsg = ''; n = 5 + Math.floor(Math.random() * 3); items = makeCase({ n: n }, opts.rnd); keep = 0; seen = {}; for (var i = 0; i < n; i++) seen[i] = true; keep = minOf(items); passed = true; dSteps = null; dAt = -1; render(); return true; } nextCase(); return true; },      // 離開畫面再回來（level.html）：換一組人
       destroy: function () { host.innerHTML = ''; },
       /* 測試用的窗口（畫面之外看不到的狀態）。 */
+      _drop: dropTo,
       _s: function () {
         return { items: items, keep: keep, seen: seen, cmps: cmps, errs: errs,
                  pick: pick, passed: passed, stars: stars(), lvNow: lvNow };
@@ -533,7 +619,7 @@
       why: '你一眼就看得出誰最矮 —— 但電腦沒有眼睛。' +
            '這一步把身高<b>全部蓋起來</b>，你只能一次比兩個。' +
            '你會親身撞到一件事：比完之後，結果要放哪裡？' +
-           '那一格「記住的最矮」就是<b>變數</b>，也就是下一關要拼的那塊積木。',
+           '那一格「記住的最矮」，就是這一關要學的東西。',
       pass: '① <b>' + n + ' 個人全部都比過</b>（跳過任何一個都可能漏掉最矮的）<br>' +
             '② 驗收挑戰 <b>一關</b>：最少要比幾次' +
             '<br>（這一關是前導關，挑戰只有一題，不是三關。）'
@@ -541,6 +627,7 @@
   }
 
   global.MINLAB = {
+    vary: function () { return { n: 5 + Math.floor(Math.random() * 2), seed: Math.random() }; },
     goal: goal,
     VERSION: VERSION,
     mount: mount,

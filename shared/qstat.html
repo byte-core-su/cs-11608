@@ -23,6 +23,7 @@
   /* ?v=… 防快取：老師的工具頁一天開不了幾次，永遠拿最新的最划算。 */
   var v = '?v=' + Date.now();
   TERMSEL.include(CONFIG.QUIZ.CONTENT);
+  TERMSEL.include(CONFIG.QUIZ.READ);      // 逐段閱讀的題目也要對得到
   /* ⚠️ anskey.js 一定要載：題庫裡的答案是雜湊，
      教師端要靠它反查「哪一個選項才是對的」。 */
   ['auth.js', 'anskey.js', 'qstat.js'].forEach(function (f) {
@@ -87,7 +88,7 @@ function clsOf(sid, r) {
 }
 
 const state = { who: null, cls: '', minN: 5, open: '', students: [], err: '' };
-const BANK = window.QSTAT ? QSTAT.bank(window.QUIZ_CONTENT) : {};
+const BANK = window.QSTAT ? QSTAT.bank(window.QUIZ_CONTENT, window.QUIZ_READ) : {};
 
 /* ── 登入：只有老師 ─────────────────────────────────
    ⚠️ 不能只判斷「有沒有人登入」。教師端和學生頁同一個 Firebase 專案、

@@ -26,7 +26,6 @@
 
    用法：
      DERIVE.mount(host, data, { onPass: fn })
-   資料格式見 11502/content/blocks.js 裡的 derive 欄位。
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -422,19 +421,24 @@
       if (at >= steps.length) {
         doneBox.className = 'dv-done';
         doneBox.innerHTML = data.done || '推導完成，接下來把它拼成積木。';
-        /* ⚠️⚠️ 2026-08-17 修：這裡原本只叫 opts.onPass，
-           但 level.html 傳進來的是 **onDone**（問題分析那一支用的就是 onDone）——
-           名字對不上，於是**推導做完之後什麼都不會發生**。
-           而推導那一步沒有「下一步」按鈕，回呼是唯一的出路
-           ⇒ 所有有推導的關卡（第 3、4、5 關）走到這裡就卡死。
-           老師 2026-08-17 在第 3 關實際卡住。
-           ★ 兩個都叫，而且兩個都不是必要的 ——
-             這種「模組叫 A、呼叫端傳 B」的錯完全不會報錯，
-             畫面上看起來就是「我明明做完了，它沒反應」。
-             shared/tests/stepflow.test.js 現在會比對兩邊的名字。 */
-        if (opts.onDone) opts.onDone();
-        if (opts.onPass) opts.onPass();
+        var go = document.createElement('button');
+        go.className = 'dv-btn'; go.id = 'dv-drnext'; go.style.cssText = 'display:block;margin-top:10px';
+        go.textContent = '看懂了，下一步 →';
+        go.onclick = function () {
+          go.disabled = true;
+          if (opts.onDone) opts.onDone();
+          if (opts.onPass) opts.onPass();
+        };
+        doneBox.appendChild(go);
+        near(doneBox);
+      } else {
+        near(list.lastElementChild);
       }
+    }
+    function near(el) {
+      if (!el || !el.getBoundingClientRect || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect(), H = window.innerHeight || 0;
+      if (r.top < 0 || r.bottom > H) el.scrollIntoView({ block: r.height > H * 0.8 ? 'start' : 'center', behavior: 'smooth' });
     }
 
     function render() {
@@ -513,10 +517,12 @@
       function say(ok, msg) {
         fb.style.display = '';
         fb.className = 'dv-fb ' + (ok ? 'good' : 'bad');
-        fb.textContent = (ok ? '✓ ' : '✗ ') + msg;
+        fb.innerHTML = (ok ? '✓ ' : '✗ ') + esc(msg).replace(/&lt;(\/?b)&gt;/g, '<$1>');
+        near(fb);
       }
       function run(n, turn, after) {
         if (anim) anim.cancel();
+        near(cv);                 // 圖在畫面外的話捲進來 —— 不然按了「畫畫看」什麼都沒看到
         anim = draw(cv, n, turn, { onDone: after, color: closes(turn, n) ? '#10b981' : '#f59e0b' });
       }
 
@@ -567,16 +573,40 @@
 
     /* 追蹤每一輪：學生從「未排序」點出最小的，看著它搬到「已排序」。 */
     function wireSort(box, st, i, say, passFn) {
-      var left = (st.items || []).slice();      // 未排序
+      var left = [];                             // 未排序
       var right = [];                            // 已排序
       var round = 0;
       var wrap = box.querySelector('.dv-sort');
+      var life = 2, hp = life, fails = 0, over = false, tick = null;
+      function deal() {
+        var n = (st.items || []).length || 5, pool = [];
+        for (var h = 135; h <= 169; h++) pool.push(h);
+        function mix(a) { for (var k = a.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = a[k]; a[k] = a[j]; a[j] = t; } return a; }
+        do { left = mix(pool).slice(0, n).map(function (v) { return { v: v, t: String(v) }; }); }
+        while (left.every(function (x, k) { return !k || x.v > left[k - 1].v; }));      // 不可以一開始就排好
+        right = []; round = 0; hp = life; over = false;
+      }
+      function out() {
+        over = true; fails++;
+        var wait = Math.min(30, fails * 10);
+        say(false, '愛心用完了。從左邊看到右邊，心裡記住目前最矮的，看到更矮的再換掉。');
+        var b = document.createElement('button'); b.className = 'dv-btn'; b.disabled = true; b.style.marginTop = '8px';
+        b.textContent = '先想一想……' + wait + ' 秒'; wrap.appendChild(b);
+        [].forEach.call(wrap.querySelectorAll('[data-i]'), function (x) { x.disabled = true; });
+        tick = setInterval(function () {
+          if (b.isConnected === false) { clearInterval(tick); return; }
+          wait--; b.textContent = wait > 0 ? '先想一想……' + wait + ' 秒' : '換一組數字，再試一次 →';
+          if (wait <= 0) { b.disabled = false; clearInterval(tick); }
+        }, opts.fast ? 20 : 1000);
+        b.onclick = function () { deal(); say(true, '換一組數字，從第 1 回合開始。'); draw2(); };
+      }
+      deal();
 
       draw2();
       function draw2() {
         round++;
         wrap.innerHTML =
-          '<div class="dv-round">第 ' + round + ' 回合</div>' +
+          '<div class="dv-round">第 ' + round + ' 回合<span class="dv-hp" style="float:right;letter-spacing:2px" title="點錯少一顆">' + '❤️'.repeat(hp) + '🤍'.repeat(life - hp) + '</span></div>' +
           row('未排序', left, true) +
           row('已排序', right, false) +
           (left.length ? '<p class="dv-unit" style="font-size:12.5px;margin-top:4px">' +
@@ -595,9 +625,12 @@
             : '<span class="dv-empty">（空的）</span>') + '</div>';
       }
       function hit(k, btn) {
+        if (over) return;
         var r = pickMin(left, k);
         if (!r.ok) {
-          btn.classList.add('wrong');
+          btn.classList.add('wrong'); hp--;
+          var hearts = wrap.querySelector('.dv-hp'); if (hearts) hearts.textContent = '❤️'.repeat(hp) + '🤍'.repeat(life - hp);
+          if (hp <= 0) { out(); return; }
           say(false, r.msg);
           setTimeout(function () { btn.classList.remove('wrong'); }, 700);
           return;
@@ -807,15 +840,6 @@
     var chosen = {};            // 每一問抽到哪一題、選項怎麼排
     var wrongN = {};            // 這一問已經選錯幾次（見 penalty()）
     var usedAsk = {};           // 這一問已經抽過哪幾題（見 pickAsk()）
-    /* ⚠️⚠️ 2026-08-17：**同一條規則又被犯了一次**。
-       SAY_MIN 本來宣告在下面 sayHtml() 的旁邊（約 1030 行），
-       但 sayHtml 在第一次 draw() 就會被呼叫 ——
-       於是畫面上寫著「先寫下你現在的想法（至少 <b>undefined</b> 個字）」。
-       ★ 老師回報「之前有幾次更新後，檢查字數都會變成 undefined 字」——
-         就是這個。每次有人在下面新增一個常數，就再中一次。
-       ⇒ 這裡是「第一次 draw() 之前」的唯一正確位置，**新的常數一律加在這裡**。
-         shared/tests/undefined.test.js 現在會把每一關的畫面渲染出來，
-         直接檢查有沒有 undefined／NaN 漏到畫面上。 */
     var SAY_MIN = 6;            // 沒有圈選題的那幾問，想法至少要寫幾個字
 
     host.innerHTML =
@@ -833,11 +857,6 @@
       if (at >= qs.length) { box.innerHTML = ''; writeStage(); return; }
 
       var it = qs[at];
-      /* ★ 提示改成題目後面的一顆 💡（2026-08-11）。
-         原本是題目下面一整條「▸ 想不出來？點開看提示」——
-         它佔掉一整行，而且就長在選項正上方，
-         等於一直在對學生說「你大概想不出來吧」。
-         做成圖示之後：想用的人看得到，不想用的人眼裡沒有它。 */
       box.innerHTML =
         '<div class="dv-num">第 ' + (at + 1) + ' 題 / 共 ' + qs.length + '</div>' +
         '<div class="dv-qt">' + it.q +
@@ -912,19 +931,6 @@
        ⚠️ 選項要洗牌 —— 正解固定在第一個的話，第二次就變成「背 A」。
        ⚠️ 沒有寫 asks 的問（例如 4-2-2 還沒補）就退回「寫一句」，
           而那條路一樣要擋抄襲（見 wireSay）。 */
-    /**
-     * 抽一題出來問。
-     *
-     * ★ 答錯之後要**換一題**（2026-08-11），不是把錯的選項劃掉重選。
-     *   劃掉重選的話：四選一 → 三選一 → 二選一，
-     *   一個完全不懂的學生也保證能過，而他學到的是刪去法。
-     *   換一題就沒有這個問題 —— 每一次都是重新的四選一。
-     *
-     * ⚠️ 三題都用過之後回頭再用（reuse），但選項會重新洗牌。
-     *    「用完就放行」等於答錯三次自動過關；
-     *    「用完就卡死」則是把不懂的人關在門外 ——
-     *    而他真正需要的是提示，那個由 penalty() 負責（錯兩次強制讀）。
-     */
     function pickAsk(it, i) {
       var bank = it.asks || [];
       var used = usedAsk[i] || (usedAsk[i] = []);
@@ -973,9 +979,6 @@
           b.classList.add('wrong');
           wrongN[i] = (wrongN[i] || 0) + 1;
           fb.className = 'dv-fb bad';
-          /* ★ 錯兩次 → 強制讀提示（2026-08-11）。
-             錯兩次通常不是手滑，是真的不懂 —— 而提示就是寫給這種情況的。
-             他自己不會點（點提示像認輸），所以由系統打開。 */
           var punish = wrongN[i] >= PENALTY_WRONG && qs[i].hint;
           if (punish) {
             wrap.querySelectorAll('.dv-opt').forEach(function (x) { x.disabled = true; });
@@ -988,11 +991,18 @@
              完全不懂的人也保證會過，而他學到的是刪去法。 */
           fb.innerHTML = '✗ 這個不是。<b>換一題再想想。</b>';
           wrap.querySelectorAll('.dv-opt').forEach(function (x) { x.disabled = true; });
-          setTimeout(function () { swapAsk(i); }, 900);
+          seeIt(fb);
+          setTimeout(function () { swapAsk(i); }, 1500);      // 原本 0.9 秒就換題，來不及看到「這個不是」
         }
       });
     }
 
+    /** 對錯那一行不在畫面裡就捲過去 */
+    function seeIt(el) {
+      if (!el || !el.getBoundingClientRect || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > (window.innerHeight || 0) - 8) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
     /** 換下一題（答錯之後）。只重畫這一問，不動整頁。 */
     function swapAsk(i) {
       if (i !== at || passed[i]) return;      // 已經走掉或已經答對了就不要再插手
@@ -1023,7 +1033,7 @@
         },
         onDone: function () {
           m.ok.disabled = false;
-          m.ok.textContent = '讀完了，換一題';
+          m.ok.textContent = then ? '讀完了，換一題' : '讀完了，再選一次';
           m.ok.onclick = function () { m.close(); free(); };
         }
       });
@@ -1052,8 +1062,6 @@
       if (said[i]) { ta.value = said[i]; }
       ta.addEventListener('input', function () {
         var t = ta.value.trim();
-        /* ⚠️ 這條路一樣要擋抄襲 —— 不擋的話，學生會把提示貼進來。
-           （2026-08-10：抄襲判定原本只做在概念檢測，這裡漏掉了。） */
         var isCopy = (typeof window !== 'undefined' && window.ANSWER)
           ? window.ANSWER._copied(t, [strip(it.q), strip(it.hint)]) : false;
         said[i] = (t.length >= SAY_MIN && !isCopy) ? t : '';
@@ -1100,7 +1108,8 @@
       var ready = (it.pick || hasAsk) ? passed[at] : !!said[at];
       bar.innerHTML = '<button class="dv-btn" style="width:100%;padding:10px" id="dv-nx"' +
         (ready ? '' : ' disabled') + '>' +
-        (ready ? (at === qs.length - 1 ? '五題都想過了 →' : '下一題 →')
+        (ready ? (at === qs.length - 1 ? (qs.length > 1 ? qs.length + ' 題都想過了 →' : '想過了 →') : '下一題 →')
+               : it.pick ? '先點選上面的程式，再按「確定」'
                : hasAsk ? '先選出正確的那一個'
                : '先寫下你的想法（至少 ' + SAY_MIN + ' 個字）') + '</button>';
       bar.querySelector('#dv-nx').onclick = function () {
@@ -1139,7 +1148,7 @@
       var wrap = root.querySelector('[data-pick="' + i + '"]');
       if (!wrap) return;
       var fb = wrap.querySelector('.dv-fb');
-      var done = false;
+      var done = false, wrongs = 0;
       wrap.addEventListener('click', function (e) {
         var row = e.target.closest('[data-line]');
         if (row && !done) { row.classList.toggle('on'); return; }
@@ -1158,6 +1167,10 @@
         } else {
           fb.className = 'dv-fb bad';
           fb.innerHTML = '✗ ' + missMsg(p, got, want);
+          if (++wrongs % PENALTY_WRONG === 0 && qs[i].hint) {
+            wrap.querySelectorAll('[data-line].on').forEach(function (r) { r.classList.remove('on'); });
+            penalty(wrap, qs[i].hint, null);
+          }
         }
       });
     }
@@ -1170,9 +1183,12 @@
       btn.onclick = function () {
         var t = ta.value.trim();
         var r = judgeWrite(t, w);
+        if (r.level !== 'none' && typeof window !== 'undefined' && window.ANSWER && window.ANSWER._mostlyCopied(t, [strip(JSON.stringify(data)), strip(root.textContent)]))
+          r = { level: 'none', why: '這一段和畫面上的文字幾乎一樣。用你自己的話說說看。' };
         out.style.display = '';
         if (r.level === 'none') {
           tries++;
+          r.why = String(r.why).replace(/(，或| —— 卡住的話|，卡住的話)按「提示」/, tries < 2 && w.hintText ? '，再寫一次；還是不行就會給你提示' : '');
           out.className = 'dv-fb bad';
           out.innerHTML = esc(r.why) +
             /* ★ 試兩次還不過就直接把提示端出來。

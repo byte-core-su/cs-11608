@@ -1,20 +1,24 @@
 /* =====================================================================
-   情境照明：三個概念的檢核（5016B 第四節）
+   第四節「情境照明」的三個檢核（5016B）
    ---------------------------------------------------------------------
-   重點：R G B 三原色的混色原理（色相換算的公式不解釋）。
-   骨架和其他節相同（引擎在 shared/labkit.js）：
+
+   三個檢核（沿用單元一的架構）：
      A 能預測　給三個數字，先講**看起來會是什麼顏色**，再執行
      B 能解釋　三組情境，壞的都是**上限寫成 255**
      C 能調整　自己填「類比對應」的兩個數字，做到指定的變色範圍
 
-   A 刻意和暖身**方向相反**：暖身是「給顏色，你去調數字」（有即時預覽）；
-   這裡是「給數字，你先說會是什麼顏色」（沒有預覽）。方向一樣的話就只是再做一次。
+   ⚠️ A 刻意和暖身**方向相反**：
+      暖身是「給顏色，你去調數字」（而且有即時預覽）；
+      這裡是「給數字，你先說會是什麼顏色」（沒有預覽，按下去才知道）。
+      方向一樣的話就只是再做一次，檢核不到東西。
 
-   B 針對這門課最容易混的地方 —— 出現過三個不同的範圍：
-     0～1023　A7 讀到的原始值（第三節）
-     0～255 　每一盞燈的亮度（紅綠藍）
-     0～359 　色環轉一圈（色相）
-   把 359 寫成 255 不會報錯，只是顏色少了一截 —— 這種「能動但不對」的錯，說得出原因才算懂。
+   ★★ B 釘的那個錯（上限寫 255）正是這一節最容易混的地方 ——
+      這門課到現在出現過**三個不同的範圍**：
+        0～1023　A7 讀到的原始值（第三節）
+        0～255 　每一盞燈的亮度（這一節的紅綠藍）
+        0～359 　色環轉一圈（這一節的色相）
+      把 359 寫成 255 不會壞掉、也不會報錯，只是**顏色少了一截**——
+      這種「能動但不對」的錯，說得出原因才算真的懂。
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -34,8 +38,8 @@
   }
 
   /* ── A：給三個數字 → 先講會是什麼顏色 ─────────────────
-     每個錯的選項都是學生真的會選的：
-        紅＋綠 → 咖啡色（顏料的直覺）
+     ⚠️ 每一個「錯的選項」都是學生**真的會選**的：
+        紅＋綠 → 咖啡色（美術課的顏料直覺）
         三盞全開 → 黑色（以為會互相抵消）
         三盞全關 → 白色（以為「沒設定」就是預設白） */
   var A_CASES = [
@@ -60,7 +64,7 @@
     var list = [{ t: c.name, good: true }].concat(c.wrong.map(function (w) {
       return { t: w, good: false };
     }));
-    /* 洗牌：正解不可以永遠在第一個 */
+    /* 洗牌 —— 正解不可以永遠在第一個。 */
     for (var i = list.length - 1; i > 0; i--) {
       var j = Math.floor(rng() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t;
     }
@@ -68,7 +72,6 @@
   }
   function judgeA(pick, c) { return pick === c.name; }
   function sayA(pick, c) {
-    /* 顏料那一族的錯要點名，不然學生只會覺得「我猜錯了」 */
     if (/咖啡|濁|灰/.test(String(pick)))
       return '⛔ 那是**顏料**的規矩 —— 顏料越混越暗。' +
              '燈是把光**加上去**的，越混越亮。';
@@ -81,16 +84,19 @@
   }
 
   /* ── B：三組情境，壞的都是「上限寫成 255」───────────
-     症狀刻意是「能動，但少了一截」：不會報錯，只能靠「說得出為什麼」來檢核。 */
+     ★★ 這是這一節最容易混的地方：這門課有三個不同的範圍
+        （1023 是讀到的、255 是亮度、359 是色環一圈）。
+     ⚠️ 症狀刻意寫成「能動，但少了一截」—— 不會壞、不會報錯，
+        所以只能靠「說得出為什麼」來檢核。 */
   var CASES_B = [
     { key: 'mood', thing: '上限',
       code: '重複無限次｜色相 ← 類比對應（A7，0，<b>255</b>）、燈條顏色 ← 色相',
-      symptom: '這一支要做的是氣氛燈「旋鈕轉一圈，顏色也繞一圈回到紅色」，' +
-               '可是旋鈕**轉到底了，顏色卻停在洋紅**，紅色一直回不來。',
+      symptom: '這一支要做的是氣氛燈「旋鈕轉一圈，顏色也繞一圈回到起點」，' +
+               '可是旋鈕**轉到底了，顏色卻停在天藍色**，青色和綠色那一段一直出不來。',
       fixes: [
         { key: 'max', good: true,
           text: '把上限從 255 改成 359',
-          after: '旋鈕轉到底時剛好繞完整個色環回到紅色 —— 這才是「轉一圈」。' },
+          after: '旋鈕轉到底時剛好繞完整個色環回到起點 —— 這才是「轉一圈」。' },
         { key: 'lo', good: false,
           text: '把下限從 0 改成 1',
           after: '幾乎沒有差別 —— 少的那一截在**後面**，不在前面。' },
@@ -101,29 +107,29 @@
     { key: 'sign', thing: '上限',
       code: '重複無限次｜色相 ← 類比對應（A7，0，<b>255</b>）、招牌顏色 ← 色相',
       symptom: '這一支要做的是招牌「旋鈕慢慢轉，七彩跑一輪」，' +
-               '可是**紅色和粉紅色那一段永遠出不來**，轉到底就沒了。',
+               '可是**青色和綠色那一段永遠出不來**，轉到天藍色就沒了。',
       fixes: [
         { key: 'max', good: true,
           text: '把上限從 255 改成 359',
-          after: '色環最後那一段（洋紅回到紅）補回來了，七彩才真的跑完一輪。' },
+          after: '色環最後那一段（天藍 → 青 → 綠 → 回到起點）補回來了，七彩才真的跑完一輪。' },
         { key: 'speed', good: false,
           text: '加一個「等待 0.1 秒」讓它轉慢一點',
           after: '只是變慢，**能到的顏色還是那些** —— 走不到的地方不會因為慢就走到。' },
         { key: 'swap', good: false,
           text: '把 0 和 255 對調，寫成 (255, 0)',
-          after: '⚠️ 顏色會**反著跑**（從洋紅倒回紅），但能到的範圍一樣少一截。' }
+          after: '⚠️ 顏色會**反著跑**（從天藍倒回黃綠），但能到的範圍一樣少一截。' }
       ] },
     { key: 'night', thing: '上限',
       code: '重複無限次｜色相 ← 類比對應（A7，0，<b>255</b>）、夜燈顏色 ← 色相',
       symptom: '這一支要做的是夜燈「想調成什麼顏色都可以」，' +
-               '可是不管怎麼轉，**就是調不出紅色**，最紅只能到橙色。',
+               '可是不管怎麼轉，**就是調不出綠色**，轉到底只到天藍色。',
       fixes: [
         { key: 'max', good: true,
           text: '把上限從 255 改成 359',
-          after: '整個色環都到得了，紅色自然就調得出來了。' },
+          after: '整個色環都到得了，綠色自然就調得出來了。' },
         { key: 'led', good: false,
-          text: '換一條紅色比較亮的燈條',
-          after: '⚠️ 燈條本來就做得出紅色 —— 是**那個數字沒讓它走到那裡**。' },
+          text: '換一條綠色比較亮的燈條',
+          after: '⚠️ 燈條本來就做得出綠色 —— 是**那個數字沒讓它走到那裡**。' },
         { key: 'level', good: false,
           text: '把上限改成 1023（A7 讀到的最大值）',
           after: '⚠️ 這是把**讀到的範圍**當成色環的範圍。色環一圈只有 0～359，' +
@@ -132,7 +138,6 @@
   ];
   function caseB(rng, prev) { return LK().pick(rng, CASES_B, prev); }
 
-  /* B 的第三階段：用自己的話說 */
   var SAY = {
     need: [
       { name: '色環一圈是 0～359',
@@ -141,26 +146,38 @@
         any: ['255', '亮度', '不一樣', '不同', '深淺', '每一盞', '三個數字', '搞混'] }
     ],
     min: 8,
-    full: 1
+    full: 1,
+    hints: [
+      '回想混色模式：「顏色」這個數字是在轉什麼東西？紅、綠、藍三盞燈各自的數字又代表什麼？',
+      '句型：「顏色的數字代表的是＿＿＿＿＿，最多到＿＿＿；紅綠藍三盞燈的數字代表的是＿＿＿＿＿。」',
+      '「顏色」像時鐘上的指針，走完一個圓要多少度？紅綠藍三盞燈的數字，是在調每盞燈多亮多暗——這兩種數字的範圍一樣嗎？'
+    ]
   };
   function saySpec(c) {
     c = c || CASES_B[0];
     var good = c.fixes.filter(function (f) { return f.good; })[0] || {};
-    return { need: SAY.need, full: SAY.full, min: SAY.min,
+    return { need: SAY.need, full: SAY.full, min: SAY.min, hints: SAY.hints,
              q: '為什麼上限要寫 ' + HUE_MAX + '，不是 ' + LEVEL + '？',
              src: ['為什麼上限要寫 359 不是 255', good.text || '', good.after || '', c.symptom] };
   }
   function judgeSay(text, c) { return LK().judgeSay(text, saySpec(c)); }
+  function reviewSay(text, res, opts, c) {
+    var spec = saySpec(c);
+    return LK().reviewSay(text, res, {
+      student: opts && opts.student, unit: '5016b-u4-B', q: spec.q, spec: spec
+    });
+  }
 
   /* ── C：自己填「類比對應」的兩個數字 ─────────────────
-     目標隨機，背不起來。判定分得出「超過一圈」「對調」「把亮度 255 當上限」「範圍不夠」。 */
+     ★ 目標隨機，所以背不起來。
+     ⚠️ 判定要分得出「超過一圈」「對調」「範圍不夠」—— 症狀完全不同。 */
   var GOALS = [
     { key: 'full', want: [0, 359],
-      text: '旋鈕轉一圈，顏色**繞完整個色環**再回到紅色' },
-    { key: 'warm', want: [0, 60],
-      text: '只在**紅色到黃色之間**變化（暖色系夜燈，不要出現藍綠）' },
-    { key: 'half', want: [0, 180],
-      text: '旋鈕轉到底剛好走**半圈**：從紅色變到青色' }
+      text: '旋鈕轉一圈，顏色**繞完整個色環**再回到起點' },
+    { key: 'warm', want: [30, 90],
+      text: '旋鈕最左是**黃色**、最右是**紅色**，只在這之間變化（暖色系夜燈，不要出現藍綠）' },
+    { key: 'half', want: [90, 270],
+      text: '旋鈕轉到底剛好走**半圈**：最左是**紅色**、最右是**青色**' }
   ];
   function caseC(rng, prev) { return LK().pick(rng, GOALS, prev); }
   function judgeC(lo, hi, c) {
@@ -170,9 +187,9 @@
       return { ok: false, how: 'bad' };
     if (n1 === c.want[0] && n2 === c.want[1]) return { ok: true, how: 'fit' };
     if (n1 === c.want[1] && n2 === c.want[0]) return { ok: false, how: 'swap' };
-    /* 超過 359：顏色會繞好幾圈，轉一點點就跳掉 */
+    /* ⚠️ 超過 359 —— 顏色會繞好幾圈，轉一點點就跳掉。 */
     if (n2 > HUE_MAX || n1 > HUE_MAX) return { ok: false, how: 'over' };
-    /* 把亮度的 255 拿來當色環上限（B 講過的那個錯） */
+    /* ⚠️ 把亮度的 255 拿來當色環上限（B 剛講過的那個錯）。 */
     if (n2 === LEVEL) return { ok: false, how: 'level' };
     return { ok: false, how: 'range' };
   }
@@ -188,7 +205,7 @@
              '（B 那一題就是這個錯。）';
     if (r.how === 'range')
       return '⛔ 範圍不對。⚠️ 先想清楚：這一題要走**多少度**？' +
-             '整圈是 ' + HUE_MAX + '、半圈是 180、紅到黃大約是 60。';
+             '看下面那條色環：每個顏色在幾度，最左、最右就填那個數字（整圈是 0～' + HUE_MAX + '）。';
     return '兩格都要填數字。';
   }
 
@@ -216,6 +233,18 @@
     st.id = 'mixlab-css'; st.textContent = CSS;
     document.head.appendChild(st);
   }
+  /* 色環條：照程式的 sin 公式取樣（LABKIT.hueRgb），標出幾個顏色在幾度 */
+  var WHEEL = [[0, '0'], [30, '30 黃'], [90, '90 紅'], [150, '150 洋紅'], [210, '210 藍'], [270, '270 青'], [330, '330 綠']];
+  function wheelCss() {
+    var st = [];
+    for (var h = 0; h <= HUE_MAX; h += 15) st.push(hex(LK().hueRgb(h)) + ' ' + (h / HUE_MAX * 100).toFixed(1) + '%');
+    return 'linear-gradient(90deg,' + st.join(',') + ')';
+  }
+  function wheelLabels() {
+    return WHEEL.map(function (w) {
+      return '<span style="position:absolute;left:' + (w[0] / HUE_MAX * 100).toFixed(1) + '%;transform:translateX(' + (w[0] ? '-50%' : '0') + ');white-space:nowrap">' + w[1] + '</span>';
+    }).join('');
+  }
   function hex(rgb) {
     return '#' + rgb.map(function (v) {
       return ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2);
@@ -241,7 +270,7 @@
     var done = { A: false, B: false, C: false };
     var tries = { A: 0, B: 0, C: 0 };
     var aCase = caseA(rng, null), bCase = caseB(rng, null), cCase = caseC(rng, null);
-    var bPicked = false, bFix = null, sayText = '';
+    var bPicked = false, bFix = null, sayText = '', sayBusy = false, sayFails = 0;
 
     function tabs() {
       return LK().tabsHtml(['A', 'B', 'C'],
@@ -280,9 +309,9 @@
       }
       var msg = sayA(pick, aCase);
       var old = aCase;
-      aCase = caseA(rng, aCase);          // 猜錯換一題
+      aCase = caseA(rng, aCase);          // ★ 猜錯換一題
       viewA('', 'bad', false);
-      /* 先把剛才那一題的答案畫出來，只說「錯了」學不到東西 */
+      /* 先把剛才那一題的答案畫出來 —— 只說「錯了」學不到東西。 */
       var d = document.createElement('div');
       d.className = 'dl-msg bad';
       d.innerHTML = LK().md(msg + '　剛才那一題的答案是**' + old.name + '**。' +
@@ -290,7 +319,7 @@
       el.querySelector('.dl-wrap').appendChild(d);
     }
 
-    /* ── B ── 三階段：選修法 → 先講會發生什麼 → 用自己的話說 */
+    /* ── B ── 三階段（和前三節同一套） */
     function goodFix() { return bCase.fixes.filter(function (f) { return f.good; })[0]; }
     function viewB(msg, cls) {
       var head =
@@ -309,7 +338,7 @@
       view(head +
         (bPicked
           ? '<div class="dl-note">✅ 你選的是：<b>' + esc(goodFix().text) + '</b></div>' +
-            LK().sayHtml({ q: saySpec(bCase).q, text: sayText })
+            LK().sayHtml({ q: saySpec(bCase).q, text: sayText, busy: sayBusy, hints: saySpec(bCase).hints, fails: sayFails })
           : bCase.fixes.slice().sort(function () { return rng() - 0.5; }).map(function (f) {
               return '<button class="dl-opt" data-fix="' + f.key + '">' + esc(f.text) + '</button>';
             }).join('')),
@@ -318,7 +347,7 @@
     function doB(key) {
       tries.B++;
       bFix = bCase.fixes.filter(function (x) { return x.key === key; })[0] || null;
-      viewB('', '');            // 還不執行，先問「你認為會發生什麼」
+      viewB('', '');            // ⚠️ 還不執行 —— 先問「你認為會發生什麼」
     }
     function doPred(key) {
       var f = bFix, predOk = (key === f.key);
@@ -337,9 +366,15 @@
       sayText = box ? box.value : '';
       var res = judgeSay(sayText, bCase);
       if (res.level !== 'none') return passB(res);
-      viewB('⚠️ 再想一次：這門課出現過三個範圍 —— ' +
-            '**' + ADC_MAX + '**（A7 讀到的）、**' + LEVEL + '**（每一盞燈的亮度）、' +
-            '**' + HUE_MAX + '**（色環一圈）。色相要用哪一個？為什麼？', 'bad');
+      sayBusy = true; viewB('', 'bad');
+      reviewSay(sayText, res, opts, bCase).then(function (r2) {
+        sayBusy = false;
+        if (r2.level !== 'none') return passB(r2);
+        sayFails++;
+        viewB('⚠️ ' + (res.why || '') + '　再想一次：這門課出現過三個範圍 —— ' +
+              '**' + ADC_MAX + '**（A7 讀到的）、**' + LEVEL + '**（每一盞燈的亮度）、' +
+              '**' + HUE_MAX + '**（色環一圈）。色相要用哪一個？為什麼？', 'bad');
+      });
     }
     function passB(res) {
       done.B = true; step = 'C';
@@ -352,10 +387,14 @@
     function viewC(msg, cls) {
       view(
         '<div class="dl-ask">🎚️ 目標：' + LK().md(cCase.text) + '<br>' +
-        '⚠️ 兩格都要自己填（色環一圈是 0～' + HUE_MAX + '）。</div>' +
+        '⚠️ 兩格都要自己填（色環一圈是 0～' + HUE_MAX + '）。<br>' +
+        '<span class="dl-note"><b>第一格（下限）</b>＝旋鈕轉到<b>最左</b>時的顏色（色相）；<b>第二格（上限）</b>＝轉到<b>最右</b>時的顏色。</span>' +
+        '<div style="margin-top:8px;height:14px;border-radius:7px;background:' + wheelCss() + '"></div>' +
+        '<div style="position:relative;height:16px;font-size:12px;font-weight:900;color:#475569;margin-top:2px">' + wheelLabels() + '</div>' +
+        '</div>' +
         '<div class="mx-row">色相 ← 類比對應（' + PIN + '，' +
-          '<input class="mx-n" id="mx-lo" placeholder="下限">，' +
-          '<input class="mx-n" id="mx-hi" placeholder="上限">）</div>' +
+          '<input class="mx-n" id="mx-lo" placeholder="最左">，' +
+          '<input class="mx-n" id="mx-hi" placeholder="最右">）</div>' +
         '<div class="dl-row"><button class="dl-go" id="mx-runC">送出並執行</button></div>',
         msg, cls);
     }
@@ -400,7 +439,7 @@
     PIN: PIN, HUE_MAX: HUE_MAX, LEVEL: LEVEL, ADC_MAX: ADC_MAX,
     A_CASES: A_CASES, CASES_B: CASES_B, GOALS: GOALS, SAY: SAY,
     hex: hex, caseA: caseA, optsA: optsA, judgeA: judgeA, sayA: sayA,
-    caseB: caseB, judgeSay: judgeSay,
+    caseB: caseB, judgeSay: judgeSay, reviewSay: reviewSay,
     caseC: caseC, judgeC: judgeC, sayC: sayC,
     mount: mount
   };
